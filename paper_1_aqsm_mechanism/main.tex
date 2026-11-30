@@ -61,22 +61,18 @@
 
 \title{Encoder Memory Distortion and Query-Selection Diagnostics Under White-Box Perturbations in Real-Time Detection Transformers}
 
-\author[inst1]{Viet-Anh Le\corref{cor1}}
-\ead{levietanhtrump@gmail.com}
-
-\author[inst1]{Thuy-Quynh Thi Dao}
-\ead{quynhdtt@ptit.edu.vn}
-
-\author[inst1]{Trong-Khanh Nguyen}
-\ead{khanhnt@ptit.edu.vn}
-
-\cortext[cor1]{Corresponding author.}
-
-\affiliation[inst1]{organization={Faculty of Information Technology 1, Posts and Telecommunications Institute of Technology},
-            addressline={Km10 Nguyen Trai Street, Ha Dong District},
-            city={Hanoi},
-            postcode={100000},
-            country={Vietnam}}
+% \author[inst1]{Viet-Anh Le\corref{cor1}}
+% \ead{levietanhtrump@gmail.com}
+% \author[inst1]{Thuy-Quynh Thi Dao}
+% \ead{quynhdtt@ptit.edu.vn}
+% \author[inst1]{Trong-Khanh Nguyen}
+% \ead{khanhnt@ptit.edu.vn}
+% \cortext[cor1]{Corresponding author.}
+% \affiliation[inst1]{organization={Faculty of Information Technology 1, Posts and Telecommunications Institute of Technology},
+%             addressline={Km10 Nguyen Trai Street, Ha Dong District},
+%             city={Hanoi},
+%             postcode={100000},
+%             country={Vietnam}}
 
 \begin{abstract}
 Real-Time Detection Transformers (RT-DETR) eliminate Non-Maximum Suppression (NMS) by routing $N_q=300$ decoder queries from $8,400$ scored encoder anchors, raising whether selection-stage telemetry diagnoses adversarial accuracy loss independently of upstream feature distortion. Using a label-free encoder probe (Adversarial Query Selection Manipulation, AQSM), feature controls, and decoder baselines on ordered Microsoft Common Objects in Context (COCO) \texttt{val2017} prefixes (RT-DETR-R18VD, $N=300$; RT-DETR-R50VD, $N=200$), we show that neither selection metrics (top-300 overlap, rank correlation, and ground-truth proposal coverage) nor encoder cosine similarity alone orders detection loss across perturbation surfaces. Minimizing encoder cosine similarity with zero selection weight collapses subset mean Average Precision at $0.50$ Intersection over Union (mAP@50) to $0.00\%$ while evicting $77.87\%$--$87.58\%$ of top-15 clean proposals; conversely, Gaussian noise alters $22.94\%$--$24.97\%$ of top-300 indices while evicting only $0.76\%$--$2.60\%$ of top-15 proposals ($\Delta_{\mathrm{Hung}}=0.046$--$0.049$) and reducing mAP@50 by $4.54$ and $2.52$ percentage points. At $\epsilon=16/255$, encoder-only AQSM retains higher mAP@50 ($4.05\%$ and $10.15\%$) than decoder Query Vanishing ($1.32\%$ and $4.23\%$) and End-to-End Projected Gradient Descent (PGD; $0.35\%$ and $2.49\%$), yet Query Vanishing leaves higher pre-decoder cosine ($0.6888$--$0.7111$ vs.\ $0.6140$--$0.6766$), Spearman $\rho$ ($0.426$--$0.578$ vs.\ $0.266$--$0.564$), and $\mathrm{IoU}\ge 0.30$ coverage ($77.26\%$--$81.50\%$ vs.\ $60.29\%$--$64.29\%$). Frozen-memory interventions show content--box permutation preserves $94.4\%$--$99.6\%$ of clean mAP@50 whereas reference-center shifts match four-coordinate losses; supplementary checks find invariant GPU forward latency under flooding, high adaptive watchdog bypass, and negligible gain from un-retrained static queries.
