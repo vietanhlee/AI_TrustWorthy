@@ -266,14 +266,13 @@ def generate_single_attack_cache(
             pass
     out_temp_file.rename(out_file)
 
-    # Tạo bản sao tương thích alias và legacy cho R18
-    try:
-        if not alias_file.exists():
-            shutil.copyfile(out_file, alias_file)
-        if "r18" in model_tag and not legacy_file.exists():
-            shutil.copyfile(out_file, legacy_file)
-    except Exception:
-        pass
+    # Dọn các file alias/legacy không gắn cỡ mẫu cũ (nếu có) để tránh tốn gấp 2-3 lần dung lượng đĩa hoặc đọc nhầm cache cũ
+    for stale_path in (alias_file, legacy_file):
+        if stale_path != out_file and stale_path.exists():
+            try:
+                stale_path.unlink()
+            except Exception:
+                pass
 
     print(f"[CACHE GEN] Hoàn tất sinh {attack_name.upper()} (eps={eps_int}) trong {elapsed:.1f}s | File size: {out_file.stat().st_size / 1e6:.1f} MB")
     return out_file
