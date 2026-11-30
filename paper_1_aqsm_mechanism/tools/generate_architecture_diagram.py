@@ -35,9 +35,9 @@ def draw_system_architecture(output_pdf: Path, output_png: Path):
                                 edgecolor="#4a5568", facecolor="#ffffff", linewidth=1.2)
     ax.add_patch(b1)
     ax.text(10.5, 86, "Input Image $X$", ha="center", **subtitle_font)
-    ax.text(10.5, 80, "RGB $640 \\times 640$", ha="center", color="#2b6cb0", **body_font)
-    ax.text(10.5, 74, "Clean Input or\nAdv. Perturbation\n$X_{\\mathrm{adv}} = X + \\delta$\n($\\|\\delta\\|_\\infty \\leq 16/255$)",
-            ha="center", color="#4a5568", **small_font)
+    ax.text(10.5, 80, "RGB $640 \\times 640$", ha="center", color="#2b6cb0", fontsize=7.5, family="serif")
+    ax.text(10.5, 69, "Clean Input or\nAdv. Perturbation\n$X_{\\mathrm{adv}} = X + \\delta$\n($\\|\\delta\\|_\\infty \\leq 16/255$)",
+            ha="center", color="#4a5568", fontsize=6.8, family="serif")
 
     # Arrow 1 -> 2
     ax.annotate("", xy=(21, 71), xytext=(17.5, 71),
@@ -48,8 +48,8 @@ def draw_system_architecture(output_pdf: Path, output_png: Path):
                                 edgecolor="#2b6cb0", facecolor="#ffffff", linewidth=1.2)
     ax.add_patch(b2)
     ax.text(30, 86, "Hybrid Encoder", ha="center", **subtitle_font)
-    ax.text(30, 80, "ResNet-18 + CCFM", ha="center", color="#2b6cb0", **body_font)
-    ax.text(30, 74, "Multi-Scale Fusion:\n• $S_3: 80 \\times 80 = 6,400$\n• $S_4: 40 \\times 40 = 1,600$\n• $S_5: 20 \\times 20 = 400$\nTotal: $S = 8,400$ tokens",
+    ax.text(30, 80, "ResNet Backbone + CCFM", ha="center", color="#2b6cb0", fontsize=7.1, family="serif")
+    ax.text(30, 68, "Multi-Scale Fusion:\n• $S_3: 80 \\times 80 = 6,400$\n• $S_4: 40 \\times 40 = 1,600$\n• $S_5: 20 \\times 20 = 400$\nTotal: $S = 8,400$ tokens",
             ha="center", color="#4a5568", **small_font)
 
     # Arrow 2 -> 3
@@ -69,13 +69,13 @@ def draw_system_architecture(output_pdf: Path, output_png: Path):
                                      edgecolor="#2f855a", facecolor="#f0fff4", linewidth=1)
     ax.add_patch(p_clean)
     ax.text(53, 71.5, "Clean: Saliency Ranking", ha="center", color="#22543d", fontweight="bold", **small_font)
-    ax.text(53, 67.5, "Top-15 FG Anchors Admitted", ha="center", color="#276749", **small_font)
+    ax.text(53, 67.5, "Top-15 Clean-Score Proxies", ha="center", color="#276749", **small_font)
 
     p_adv = patches.FancyBboxPatch((44.5, 53), 17, 10.5, boxstyle="round,pad=0.2,rounding_size=0.5",
                                    edgecolor="#e53e3e", facecolor="#fff5f5", linewidth=1)
     ax.add_patch(p_adv)
     ax.text(53, 59.5, "AQSM: Query Eviction", ha="center", color="#9b2c2c", fontweight="bold", **small_font)
-    ax.text(53, 55, r"Margin Inversion ($\mathcal{L}_{\mathrm{AQSM}}$)" + "\n96.9% Top-15 FG Evicted",
+    ax.text(53, 55, r"Margin Inversion ($\mathcal{L}_{\mathrm{AQSM}}$)" + "\nClean-Score Proxies Displaced",
             ha="center", color="#c53030", **small_font)
 
     # Arrow 3 -> 4
@@ -87,8 +87,9 @@ def draw_system_architecture(output_pdf: Path, output_png: Path):
                                 edgecolor="#2b6cb0", facecolor="#ffffff", linewidth=1.2)
     ax.add_patch(b4)
     ax.text(75.25, 86, "Deformable Decoder", ha="center", **subtitle_font)
-    ax.text(75.25, 80, "3/6 Layers, 300 Queries", ha="center", color="#2b6cb0", **body_font)
-    ax.text(75.25, 72, "Cross-Attention:\n• Ref. Points: $B_{\\mathrm{init}}$\n• Sampling Offsets: $\\Delta p$\nSpatial Misrouting:\nFG Hit: $63.5\\% \\to 43.2\\%$\n(Offsets displaced to BG)",
+    ax.text(75.25, 80, "R18: 3 / R50: 6 Layers", ha="center", color="#2b6cb0", fontsize=6.8, family="serif")
+    ax.text(75.25, 76.5, "300 Queries", ha="center", color="#2b6cb0", fontsize=7.2, family="serif")
+    ax.text(75.25, 67, "Cross-Attention:\n• Ref. Points: $B_{\\mathrm{init}}$\n• Sampling Offsets: $\\Delta p$\nSpatial Misrouting:\nGT-box sampling hit changes",
             ha="center", color="#4a5568", **small_font)
 
     # Arrow 4 -> 5
@@ -100,8 +101,8 @@ def draw_system_architecture(output_pdf: Path, output_png: Path):
                                 edgecolor="#2f855a", facecolor="#ffffff", linewidth=1.2)
     ax.add_patch(b5)
     ax.text(92.25, 86, "Predictions", ha="center", **subtitle_font)
-    ax.text(92.25, 80, "No NMS", ha="center", color="#2f855a", fontweight="bold", **body_font)
-    ax.text(92.25, 70, "Classes $\\hat{P}$\nBoxes $\\hat{B}$\nFixed-Budget\nNMS-Free Graph",
+    ax.text(92.25, 80, "No NMS", ha="center", color="#2f855a", fontweight="bold", fontsize=7.5, family="serif")
+    ax.text(92.25, 68, "Classes $\\hat{P}$\nBoxes $\\hat{B}$\nFixed-Budget\nNMS-Free Graph",
             ha="center", color="#4a5568", **small_font)
 
     # -------------------------------------------------------------
@@ -120,9 +121,9 @@ def draw_system_architecture(output_pdf: Path, output_png: Path):
     ax.text(16, 29, "Proposal Dropoff Ratio $D(X)$", ha="center", color="#234e52", **subtitle_font)
     ax.text(16, 23.5, "$D(X) = \\frac{s_{(1)}^{\\mathrm{enc}} + \\epsilon_0}{s_{(300)}^{\\mathrm{enc}} + \\epsilon_0}$",
             ha="center", color="#0d9488", fontsize=10, fontweight="bold")
-    ax.text(16, 17, "Clean Baseline: $35.64 \\pm 23.63$\nAQSM Eviction: $6.70 \\pm 3.24$\nCompression: $\\mathbf{5.32\\times}$ Collapse",
+    ax.text(16, 15.5, "Dropoff statistic reported by Task 3\nCurrent values appear in Table 7",
             ha="center", color="#4a5568", **small_font)
-    ax.text(16, 10.5, "Calibrated Cutoff: $\\tau_D$ (Quantile 5%)", ha="center", color="#2c7a7b", **small_font)
+    ax.text(16, 9.5, "Task-specific calibration", ha="center", color="#2c7a7b", **small_font)
 
     # Feature 2: Selection Margin
     f2 = patches.FancyBboxPatch((31, 8), 24, 25, boxstyle="round,pad=0.5,rounding_size=1",
@@ -131,9 +132,9 @@ def draw_system_architecture(output_pdf: Path, output_png: Path):
     ax.text(43, 29, "Selection Score Margin $M(X)$", ha="center", color="#234e52", **subtitle_font)
     ax.text(43, 23.5, "$M(X) = s_{(1)}^{\\mathrm{enc}} - s_{(300)}^{\\mathrm{enc}}$",
             ha="center", color="#0d9488", fontsize=10, fontweight="bold")
-    ax.text(43, 17, "Clean Baseline: $0.7961 \\pm 0.130$\nAQSM Inversion: $0.6571 \\pm 0.092$\nMargin Gap: $\\Delta = -0.1390$",
+    ax.text(43, 15.5, "Selection-margin statistic reported\nby task-specific telemetry",
             ha="center", color="#4a5568", **small_font)
-    ax.text(43, 10.5, "Calibrated Cutoff: $\\tau_M$ (Quantile 5%)", ha="center", color="#2c7a7b", **small_font)
+    ax.text(43, 9.5, "Task-specific calibration", ha="center", color="#2c7a7b", **small_font)
 
     # Fusion Gate: Disjunctive Max-OR Rule
     fgate = patches.FancyBboxPatch((58, 8), 21, 25, boxstyle="round,pad=0.5,rounding_size=1",
@@ -142,9 +143,9 @@ def draw_system_architecture(output_pdf: Path, output_png: Path):
     ax.text(68.5, 29, "Calibrated Max-OR Gate", ha="center", color="#9c4221", **subtitle_font)
     ax.text(68.5, 23.5, "$S_{\\mathrm{fused}} = \\max(S_D, S_M)$",
             ha="center", color="#dd6b20", fontsize=9.5, fontweight="bold")
-    ax.text(68.5, 17, "Union Bound:\n$\\mathbb{P}(E_D \\cup E_M) \\leq 5\\% + 5\\% = 10\\%$\nEmpirical Clean FPR: $6.57\\%$\nZero Run-time Latency Overhead",
-            ha="center", color="#4a5568", **small_font)
-    ax.text(68.5, 10.5, "Fused Threshold: $\\tau = 0.975$", ha="center", color="#9c4221", **small_font)
+    ax.text(68.5, 15, "R18 Task 8: calibration $N=90$, test $N=210$\nTarget clean FPR: 5%\nObserved clean FPR: 10%\nSummary union-bound field: 22.38%",
+            ha="center", color="#4a5568", fontsize=6.5, family="serif")
+    ax.text(68.5, 9.5, "Fused threshold: 0.9667", ha="center", color="#9c4221", **small_font)
 
     # Decision Block
     fdec = patches.FancyBboxPatch((82, 8), 15, 25, boxstyle="round,pad=0.5,rounding_size=1",
@@ -181,8 +182,9 @@ def draw_system_architecture(output_pdf: Path, output_png: Path):
     plt.savefig(output_pdf)
     plt.savefig(output_png)
     plt.close()
-    print(f">>> Đã tạo Figure 1 mới: {output_pdf} và {output_png}")
+    print(f"Generated Figure 1: {output_pdf} và {output_png}")
 
 if __name__ == "__main__":
     fig_dir = Path("paper_1_aqsm_mechanism/fig")
     draw_system_architecture(fig_dir / "fig1_system_architecture.pdf", fig_dir / "fig1_system_architecture.png")
+

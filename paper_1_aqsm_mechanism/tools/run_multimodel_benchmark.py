@@ -31,6 +31,7 @@ WORKSPACE_DIR = Path(__file__).resolve().parent.parent.parent
 if str(WORKSPACE_DIR) not in sys.path:
     sys.path.insert(0, str(WORKSPACE_DIR))
 
+from paper_1_aqsm_mechanism.core.adv_cache import load_cached_adv_images
 from paper_1_aqsm_mechanism.core.attack_generator import DETRAttackGenerator
 from paper_1_aqsm_mechanism.core.coco_gt import (
     compute_pooled_coco_bootstrap_ci,
@@ -42,6 +43,7 @@ from paper_1_aqsm_mechanism.core.detr_wrapper import CROSS_DETECTOR_SPECS, Cross
 from paper_1_aqsm_mechanism.experiments.config import (
     COCO_ANN_FILE,
     COCO_VAL_DIR,
+    COHORT_SIZE,
     OUTPUTS_DIR,
     configure_cpu_threads,
     detect_hardware_environment,
@@ -50,8 +52,10 @@ from paper_1_aqsm_mechanism.experiments.config import (
     get_img_size,
     get_model_tag,
     get_pgd_num_steps,
+    get_pgd_restarts,
     get_pgd_step_size,
     resolve_model_name,
+    resolve_pgd_schedule,
     update_experiment_paths,
 )
 from paper_1_aqsm_mechanism.utils.io_helpers import save_json
@@ -109,6 +113,7 @@ def _benchmark_cnn_nms_model(
     device: torch.device,
     eps_255: int = 16,
     pgd_steps: int = 15,
+    n_boot: int = 500,
 ) -> Dict[str, Any]:
     """
     Benchmark phát hiện đối tượng thực nghiệm trên họ CNN+NMS (Torchvision RetinaNet/FasterRCNN)
@@ -170,7 +175,7 @@ def _benchmark_cnn_nms_model(
     # 1. Clean Baseline
     clean_preds, clean_lat = _run_eval_pass(cnn_model, clean_proxy, f"{model_tag}_clean")
     clean_eval = evaluate_coco_predictions(clean_preds, gt_list, num_classes=91)
-    clean_ci = compute_pooled_coco_bootstrap_ci(clean_preds, gt_list, n_boot=300, num_classes=91)
+    clean_ci = compute_pooled_coco_bootstrap_ci(clean_preds, gt_list, n_boot=n_boot, num_classes=91)
 
     # 2. Gaussian Noise Control
     eps_val = float(eps_255) / 255.0
@@ -256,7 +261,7 @@ def _benchmark_cnn_nms_model(
                 })
 
     pgd_eval = evaluate_coco_predictions(pgd_preds, gt_list, num_classes=91)
-    pgd_ci = compute_pooled_coco_bootstrap_ci(pgd_preds, gt_list, n_boot=300, num_classes=91)
+    pgd_ci = compute_pooled_coco_bootstrap_ci(pgd_preds, gt_list, n_boot=n_boot, num_classes=91)
 
     del cnn_model
     if torch.cuda.is_available():
@@ -305,6 +310,7 @@ def benchmark_single_model(
     device: torch.device,
     eps_255: int = 16,
     pgd_steps: int = 15,
+    n_boot: int = 500,
 ) -> Dict[str, Any]:
     """Đánh giá toàn diện một mô hình trên Clean, AQSM (nếu có dynamic selection) và Task PGD."""
     key = str(model_name_or_alias).strip().lower()
@@ -318,6 +324,7 @@ def benchmark_single_model(
             device=device,
             eps_255=eps_255,
             pgd_steps=pgd_steps,
+            n_boot=n_boot,
         )
     alias_hint = model_name_or_alias if key in CROSS_DETECTOR_SPECS else resolve_model_name(model_name_or_alias)
 
@@ -349,8 +356,7 @@ def benchmark_single_model(
     gt_list = dataset.gt_list
     n_eval = len(dataset)
 
-    base_alpha = float(get_pgd_step_size())
-    step_alpha = base_alpha if int(eps_255) >= 8 else min(base_alpha, 1.0 / 255.0)
+    _, step_alpha = resolve_pgd_schedule(float(eps_255) / 255.0, base_steps=pgd_steps)
     attacker = DETRAttackGenerator(
         wrapper,
         epsilon=float(eps_255) / 255.0,
@@ -391,7 +397,7 @@ def benchmark_single_model(
         )
 
     clean_eval = evaluate_coco_predictions(clean_preds, gt_list)
-    clean_ci = compute_pooled_coco_bootstrap_ci(clean_preds, gt_list, n_boot=300)
+    clean_ci = compute_pooled_coco_bootstrap_ci(clean_preds, gt_list, n_boot=n_boot)
     results["clean"] = {
         "mAP@50": round(float(clean_eval["mAP@50"]), 2),
         "mAP@50_ci95": clean_ci["mAP@50_ci95"],
@@ -401,16 +407,45 @@ def benchmark_single_model(
     }
     print(f"   Clean mAP@50: {results['clean']['mAP@50']:.2f}% | Latency: {results['clean']['mean_latency_ms']:.2f} ms")
 
-    # 4. Đánh giá AQSM Attack (chỉ khả dụng trên mô hình có encoder top-K selection)
+    # 4. Đánh giá AQSM Attack (ưu tiên tái sử dụng cache chuẩn nếu khớp model/cohort để đồng nhất 100% mAP)
     if wrapper.has_dynamic_selection:
-        print(">>> 2/3: Đánh giá AQSM Attack (eps=16/255)...")
+        print(f">>> 2/3: Đánh giá AQSM Attack (eps={eps_255}/255)...")
         aqsm_preds = []
         aqsm_evictions = []
         aqsm_cosines = []
+        cached_aqsm = None
+        try:
+            cached_aqsm, _ = load_cached_adv_images(
+                attack="aqsm",
+                eps_num=int(eps_255),
+                n_eval=n_eval,
+                clean_imgs=clean_proxy,
+                expected_image_ids=dataset.image_ids,
+                wrapper=wrapper,
+                allow_onthefly=False,
+                model_name=full_model_name,
+                steps=pgd_steps,
+            )
+            print(f"   [Cache Hit] Đã nạp cache AQSM cho {model_tag}.")
+        except Exception:
+            cached_aqsm = None
+
         for i in tqdm(range(0, n_eval, batch_size), desc=f"{model_tag}_aqsm"):
             end_idx = min(i + batch_size, n_eval)
             b_clean = clean_proxy[i:end_idx].to(device)
-            b_adv = attacker.generate_query_selection_attack(b_clean, steps=pgd_steps)
+            if cached_aqsm is not None:
+                b_adv = cached_aqsm[i:end_idx].to(device)
+            else:
+                b_ids = dataset.image_ids[i:end_idx] if hasattr(dataset, "image_ids") else None
+                b_adv = attacker.generate_query_selection_attack(
+                    b_clean,
+                    steps=pgd_steps,
+                    lambda_rank=1.2,
+                    lambda_elev=0.5,
+                    bg_seed=42,
+                    restarts=get_pgd_restarts(),
+                    image_ids=b_ids,
+                )
 
             with torch.no_grad():
                 c_out = model(pixel_values=b_clean, return_dict=True)
@@ -425,7 +460,7 @@ def benchmark_single_model(
             )
 
         aqsm_eval = evaluate_coco_predictions(aqsm_preds, gt_list)
-        aqsm_ci = compute_pooled_coco_bootstrap_ci(aqsm_preds, gt_list, n_boot=300)
+        aqsm_ci = compute_pooled_coco_bootstrap_ci(aqsm_preds, gt_list, n_boot=n_boot)
         results["aqsm"] = {
             "mAP@50": round(float(aqsm_eval["mAP@50"]), 2),
             "mAP@50_ci95": aqsm_ci["mAP@50_ci95"],
@@ -450,7 +485,14 @@ def benchmark_single_model(
         end_idx = min(i + batch_size, n_eval)
         b_clean = clean_proxy[i:end_idx].to(device)
         b_hf_labels = dataset.hf_labels[i:end_idx] if getattr(dataset, "hf_labels", None) is not None else None
-        b_adv = attacker.generate_standard_task_pgd(b_clean, hf_labels=b_hf_labels, steps=pgd_steps)
+        b_ids = dataset.image_ids[i:end_idx] if hasattr(dataset, "image_ids") else None
+        b_adv = attacker.generate_standard_task_pgd(
+            b_clean,
+            hf_labels=b_hf_labels,
+            steps=pgd_steps,
+            restarts=get_pgd_restarts(),
+            image_ids=b_ids,
+        )
 
         with torch.no_grad():
             c_out = model(pixel_values=b_clean, return_dict=True)
@@ -465,7 +507,7 @@ def benchmark_single_model(
         )
 
     pgd_eval = evaluate_coco_predictions(pgd_preds, gt_list)
-    pgd_ci = compute_pooled_coco_bootstrap_ci(pgd_preds, gt_list, n_boot=300)
+    pgd_ci = compute_pooled_coco_bootstrap_ci(pgd_preds, gt_list, n_boot=n_boot)
     results["task_pgd"] = {
         "mAP@50": round(float(pgd_eval["mAP@50"]), 2),
         "mAP@50_ci95": pgd_ci["mAP@50_ci95"],
@@ -554,12 +596,16 @@ def main():
     parser.add_argument("--folder_image", type=str, default=str(COCO_VAL_DIR), help="Thư mục ảnh COCO")
     parser.add_argument("--annotations", type=str, default=str(COCO_ANN_FILE), help="File instances_val2017.json")
     parser.add_argument("--output_dir", type=str, default=str(OUTPUTS_DIR), help="Thư mục xuất kết quả")
-    parser.add_argument("--max_samples", type=int, default=1000, help="Số ảnh đánh giá cho mỗi model (mặc định 1000)")
+    parser.add_argument("--max_samples", type=int, default=COHORT_SIZE, help=f"Số ảnh đánh giá cho mỗi model (mặc định {COHORT_SIZE})")
     parser.add_argument("--batch_size", type=int, default=None, help="Batch size suy luận")
     parser.add_argument("--device", type=str, default="auto", help="Thiết bị (auto / cuda / cpu)")
     parser.add_argument("--threads", type=int, default=8, help="Số luồng CPU")
     parser.add_argument("--eps_255", type=int, default=None, help="Biên độ nhiễu L_inf trên thang 255 (mặc định đọc từ cấu hình)")
     parser.add_argument("--pgd_steps", type=int, default=None, help="Số bước lặp PGD (mặc định đọc từ cấu hình)")
+    parser.add_argument("--pgd_restarts", type=int, default=None, help="Số lần restart PGD (mặc định: 1)")
+    parser.add_argument("--sampling_mode", type=str, default=None, choices=["sequential", "random"], help="Chiến lược chọn mẫu COCO")
+    parser.add_argument("--dataset_seed", type=int, default=None, help="Random seed chọn mẫu khi sampling_mode=random")
+    parser.add_argument("--n_boot", type=int, default=1000, help="Số lần bootstrap CI trên pooled mAP (mặc định: 1000)")
     args = parser.parse_args()
 
     eff_eps_255 = int(args.eps_255) if args.eps_255 is not None else int(round(get_epsilon_l_inf() * 255.0))
@@ -570,6 +616,9 @@ def main():
         output_dir=args.output_dir,
         pgd_steps=eff_pgd_steps,
         eps_l_inf=float(eff_eps_255) / 255.0,
+        sampling_mode=args.sampling_mode,
+        dataset_seed=args.dataset_seed,
+        pgd_restarts=args.pgd_restarts,
     )
 
     configure_cpu_threads(args.threads)
@@ -596,6 +645,7 @@ def main():
             device=device,
             eps_255=eff_eps_255,
             pgd_steps=eff_pgd_steps,
+            n_boot=int(args.n_boot),
         )
         all_results[res["model_tag"]] = res
 

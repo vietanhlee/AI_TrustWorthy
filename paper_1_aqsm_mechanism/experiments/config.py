@@ -9,13 +9,13 @@ Hỗ trợ:
   - Cung cấp các hàm getter truy xuất đường dẫn động (dynamic path getters) tránh lỗi đóng băng biến tại thời điểm import.
   - Tự động nhận diện thiết bị tính toán (CPU, Single-GPU CUDA, Multi-GPU DataParallel).
   - Tự động điều chỉnh kích thước lô (auto-tune batch size) theo dung lượng VRAM thực tế.
-  - Đảm bảo 100% dữ liệu thực nghiệm thật, không hardcode hay làm giả số liệu.
+  - Tập trung các cấu hình và đường dẫn dùng chung; mỗi kết quả cần được kiểm tra cùng artifact nguồn.
 """
 
 import os
 import platform
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Union
+from typing import Any, Dict, List, Optional, Tuple, Union
 import torch
 
 # Ngăn ngừa xung đột OpenMP trên hệ điều hành Windows
@@ -111,11 +111,15 @@ def update_experiment_paths(
     eps_l_inf: Optional[float] = None,
     pgd_step_size: Optional[float] = None,
     img_size: Optional[int] = None,
+    sampling_mode: Optional[str] = None,
+    dataset_seed: Optional[int] = None,
+    pgd_restarts: Optional[int] = None,
+    legacy_low_eps_steps: Optional[bool] = None,
 ) -> None:
     """
     Cập nhật động các đường dẫn và siêu tham số toàn cục phục vụ thực nghiệm linh hoạt.
     """
-    global COCO_VAL_DIR, COCO_ANN_FILE, OUTPUTS_DIR, LOGS_DIR, RAW_CSV_DIR, SUMMARY_JSON_DIR, AUDIT_STREAMS_DIR, ADV_CACHE_DIR, FIG_DIR, MODEL_NAME, NUM_DECODER_LAYERS, NUM_QUERIES, PGD_NUM_STEPS, EPSILON_L_INF, PGD_STEP_SIZE, IMG_SIZE
+    global COCO_VAL_DIR, COCO_ANN_FILE, OUTPUTS_DIR, LOGS_DIR, RAW_CSV_DIR, SUMMARY_JSON_DIR, AUDIT_STREAMS_DIR, ADV_CACHE_DIR, FIG_DIR, MODEL_NAME, NUM_DECODER_LAYERS, NUM_QUERIES, PGD_NUM_STEPS, EPSILON_L_INF, PGD_STEP_SIZE, IMG_SIZE, SAMPLING_MODE, DATASET_SEED, PGD_RESTARTS, LEGACY_LOW_EPS_STEPS
 
     if model is not None:
         MODEL_NAME = resolve_model_name(model)
@@ -133,6 +137,18 @@ def update_experiment_paths(
 
     if img_size is not None and int(img_size) > 0:
         IMG_SIZE = int(img_size)
+
+    if sampling_mode is not None:
+        SAMPLING_MODE = str(sampling_mode).strip().lower()
+
+    if dataset_seed is not None:
+        DATASET_SEED = int(dataset_seed)
+
+    if pgd_restarts is not None and int(pgd_restarts) >= 1:
+        PGD_RESTARTS = int(pgd_restarts)
+
+    if legacy_low_eps_steps is not None:
+        LEGACY_LOW_EPS_STEPS = bool(legacy_low_eps_steps)
 
     if folder_image is not None:
         COCO_VAL_DIR = Path(folder_image).resolve()
@@ -232,6 +248,63 @@ def get_img_size() -> int:
     return IMG_SIZE
 
 
+def get_sampling_mode() -> str:
+    return SAMPLING_MODE
+
+
+def get_dataset_seed() -> int:
+    return DATASET_SEED
+
+
+def get_pgd_restarts() -> int:
+    return PGD_RESTARTS
+
+
+def get_legacy_low_eps_steps() -> bool:
+    return LEGACY_LOW_EPS_STEPS
+
+
+def get_aqsm_lambda_rank() -> float:
+    return AQSM_LAMBDA_RANK
+
+
+def get_aqsm_lambda_elev() -> float:
+    return AQSM_DEFAULT_LAMBDA_ELEV
+
+
+def get_aqsm_bg_seed() -> int:
+    return AQSM_DEFAULT_BG_SEED
+
+
+def get_disjoint_cal_size() -> int:
+    return DISJOINT_CAL_SIZE
+
+
+def resolve_pgd_schedule(
+    eps_val: float,
+    base_steps: Optional[int] = None,
+    legacy_low_eps_steps: Optional[bool] = None,
+) -> Tuple[int, float]:
+    """
+    Chuẩn hóa lịch bước lặp PGD (steps, alpha) theo ngân sách nhiễu L_inf `eps_val`:
+      - Mặc định (`legacy_low_eps_steps=False`): giữ cố định số bước `T = base_steps` (15 bước)
+        cho mọi mức `eps_val` để tránh trộn lẫn hiệu ứng giữa ngân sách nhiễu và số bước lặp,
+        đồng thời tỉ lệ trơn kích thước bước `alpha = min(PGD_STEP_SIZE, max(eps_val / 4.0, 0.25 / 255.0))`.
+      - Chế độ tương thích ngược (`legacy_low_eps_steps=True`): cắt <= 10 bước ở `eps < 16/255`
+        chỉ phục vụ tái lập dữ liệu lưu trữ cũ khi được bật tường minh.
+    """
+    eff_base_steps = int(base_steps) if (base_steps is not None and int(base_steps) > 0) else int(get_pgd_num_steps())
+    use_legacy = get_legacy_low_eps_steps() if legacy_low_eps_steps is None else bool(legacy_low_eps_steps)
+    eps_f = float(eps_val)
+    eps_255 = int(round(eps_f * 255.0))
+    if use_legacy and eps_255 < 16:
+        steps_eff = min(10, eff_base_steps)
+        alpha_eff = (1.0 / 255.0) if eps_255 <= 4 else min(get_pgd_step_size(), max(eps_f / 4.0, 0.5 / 255.0))
+        return steps_eff, float(alpha_eff)
+    alpha_eff = min(float(get_pgd_step_size()), max(eps_f / 4.0, 0.25 / 255.0))
+    return eff_base_steps, float(alpha_eff)
+
+
 # -----------------------------------------------------------------------------
 # 2. CẤU HÌNH MÔ HÌNH RT-DETR (NATIVE 640x640 PRODUCTION PROFILE)
 # -----------------------------------------------------------------------------
@@ -250,20 +323,37 @@ NUM_CLASSES: int = 80        # Số lớp COCO object classes
 EPSILON_L_INF: float = float(os.environ.get("EDGE_SEC_EPS", str(16.0 / 255.0)))
 PGD_STEP_SIZE: float = float(os.environ.get("EDGE_SEC_ALPHA", str(2.0 / 255.0)))
 PGD_NUM_STEPS: int = int(os.environ.get("EDGE_SEC_STEPS", "15"))
+PGD_RESTARTS: int = int(os.environ.get("EDGE_SEC_PGD_RESTARTS", "1"))
+LEGACY_LOW_EPS_STEPS: bool = os.environ.get("EDGE_SEC_LEGACY_LOW_EPS_STEPS", "0") == "1"
 
 # Tham số hàm mất mát phân hạng bù trừ AQSM (Adversarial Query Selection Manipulation)
 AQSM_RANKING_MARGIN: float = 0.25   # gamma: lề phân hạng tối thiểu ép foreground tụt hạng
-AQSM_LAMBDA_RANK: float = 1.20      # lambda_rank: trọng số phạt phân hạng
-AQSM_LAMBDA_SUPP: float = 0.50      # lambda_supp: trọng số triệt tiêu độ tự tin tuyệt đối
+AQSM_LAMBDA_RANK: float = 1.20      # lambda_rank: trọng số phạt phân hạng chuẩn
+AQSM_LAMBDA_SUPP: float = 0.50      # legacy alias
+AQSM_DEFAULT_LAMBDA_SUPPR: float = 1.00
+AQSM_DEFAULT_LAMBDA_RANK: float = 1.20
+AQSM_DEFAULT_LAMBDA_ELEV: float = 0.50
+AQSM_DEFAULT_BG_SEED: int = 42
 
-# Ngân sách quét so sánh Matched-Budget
-SWEEP_EPSILONS: List[float] = [4.0 / 255.0, 8.0 / 255.0, 16.0 / 255.0]
+# Ngân sách quét so sánh Matched-Budget (bao phủ cả vùng chưa bão hòa 1..8/255 và vùng bão hòa 16/255)
+SWEEP_EPSILONS: List[float] = [
+    1.0 / 255.0,
+    2.0 / 255.0,
+    4.0 / 255.0,
+    8.0 / 255.0,
+    16.0 / 255.0,
+]
+LEGACY_SWEEP_EPSILONS: List[float] = [4.0 / 255.0, 8.0 / 255.0, 16.0 / 255.0]
+ESM_SMOOTH_EPS: float = 1e-4
 
 # -----------------------------------------------------------------------------
 # 4. THAM SỐ ĐO ĐẠC THỰC NGHIỆM VÀ PHÂN TÍCH NHÂN QUẢ (CAUSAL & TELEMETRY PROTOCOL)
 # -----------------------------------------------------------------------------
-COHORT_SIZE: int = 1000      # Giá trị mặc định danh định chuẩn cho cohort đánh giá
-RANDOM_SEED: int = 42        # Seed cố định bảo đảm khả năng tái lập 100%
+COHORT_SIZE: int = int(os.environ.get("EDGE_SEC_COHORT_SIZE", "500"))       # Cỡ mẫu chuẩn đồng nhất N = 500 ảnh
+DISJOINT_CAL_SIZE: int = int(os.environ.get("EDGE_SEC_DISJOINT_CAL_SIZE", "500"))  # Cỡ tập sạch hiệu chuẩn không giao N_cal = 500
+RANDOM_SEED: int = 42        # Seed cho các phép lấy mẫu; không loại trừ bất định do phần cứng/kernel
+SAMPLING_MODE: str = os.environ.get("EDGE_SEC_SAMPLING_MODE", "sequential").strip().lower()
+DATASET_SEED: int = int(os.environ.get("EDGE_SEC_DATASET_SEED", "42"))
 DEFAULT_MULTI_SEEDS: List[int] = [42, 100, 2024, 777, 9999]  # Danh sách 5 random seeds chuẩn cho đánh giá đa hạt giống (Task 4 & Task 10)
 N_BOOTSTRAP: int = 1000      # Số lần lấy mẫu Bootstrap tính khoảng tin cậy 95% CI
 

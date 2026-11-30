@@ -142,7 +142,7 @@ def audit_numerical_values(tex_content: str) -> List[str]:
 
     tab6_checks = [
         (f"{aqsm_top300_ovl:.2f}\\%", f"Table 6 AQSM Top-300 Overlap ({aqsm_top300_ovl:.2f}%)"),
-        (f"{aqsm_top15_evict:.2f}\\%", f"Table 6 AQSM Top-15 FG Eviction ({aqsm_top15_evict:.2f}%)"),
+        (f"{aqsm_top15_evict:.2f}\\%", f"Table 6 AQSM Top-15 clean-score-proxy eviction ({aqsm_top15_evict:.2f}%)"),
         (f"{aqsm_spearman:.3f}", f"Table 6 AQSM Spearman rho ({aqsm_spearman:.3f})"),
         (f"{aqsm_kendall:.3f}", f"Table 6 AQSM Kendall tau ({aqsm_kendall:.3f})"),
     ]

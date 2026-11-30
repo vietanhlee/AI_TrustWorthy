@@ -1,0 +1,7 @@
+Highlights
+----------
+* Selection-stage telemetry alone does not order cross-stage RT-DETR accuracy loss.
+* Corrupting encoder memory with zero selection weight evicts 78-88% of top queries.
+* Decoder Query Vanishing cuts mAP@50 below encoder probes at higher memory cosine.
+* Permuting query-box pairings keeps 94-99% clean mAP; center shifts drive loss.
+* Fixed-query GPU forward latency stays invariant within 1 ms under box flooding.

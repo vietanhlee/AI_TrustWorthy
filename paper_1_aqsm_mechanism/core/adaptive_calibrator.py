@@ -66,12 +66,14 @@ class AdaptiveAttackCalibrator:
           - ESM Dropoff ratio: s_(1) / s_(N_q)
           - ESM Margin: s_(N_q) - s_bg
         """
+        n_imgs = len(calibration_images)
         if self.cache_path.exists() and not force_recompute:
             try:
                 with open(self.cache_path, "r", encoding="utf-8") as fp:
                     cached = json.load(fp)
                 cached_model = cached.get("model_name")
-                if cached_model is None or cached_model == self.model_name:
+                cached_n = int(cached.get("n_calibration_images", -1))
+                if (cached_model is None or cached_model == self.model_name) and cached_n == n_imgs:
                     self.calibrated_params = cached
                     logger.info(f"[ADAPTIVE CALIBRATOR] Đã nạp tham số hiệu chuẩn sẵn có từ: {self.cache_path}")
                     return self.calibrated_params
@@ -79,7 +81,6 @@ class AdaptiveAttackCalibrator:
                 logger.warning(f"[ADAPTIVE CALIBRATOR] Không thể đọc cache {self.cache_path}: {e}. Đang tính toán lại...")
 
         self.model.eval()
-        n_imgs = len(calibration_images)
         logger.info(
             f"[ADAPTIVE CALIBRATOR] Khởi chạy hiệu chuẩn trên N={n_imgs} ảnh sạch COCO "
             f"(model={self.model_name}, num_queries={self.num_queries})..."
@@ -120,7 +121,7 @@ class AdaptiveAttackCalibrator:
 
                 top1_val = topk_vals[:, 0].cpu().numpy()
                 topq_val = topk_vals[:, -1].cpu().numpy()
-                dropoff_batch = top1_val / np.clip(topq_val, 1e-4, 1.0)
+                dropoff_batch = (top1_val + 1e-4) / (topq_val + 1e-4)
                 dropoffs.extend(dropoff_batch.tolist())
 
                 topq_mean = topk_vals.mean(dim=-1).cpu().numpy()

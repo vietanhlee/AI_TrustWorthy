@@ -321,10 +321,14 @@ def run_causal_surgery(
         }
 
     # =========================================================================
-    # BỔ SUNG KIỂM ĐỊNH PHI THAM SỐ (NON-PARAMETRIC CAUSAL INFERENCE)
-    # Khắc phục triệt để floor effect & vi phạm giả định chuẩn của ANOVA
+    # Bổ sung các đối chiếu ghép cặp phi tham số; các kiểm định này không
+    # loại bỏ floor effects và không thay thế mô tả RM-ANOVA ở trên.
     # =========================================================================
-    valid_mask = np.array([len(gt_list[i].get("boxes_xyxy", [])) > 0 for i in range(n_eval)])
+    # compute_per_image_coco_aps already returns AP on the 0--100 scale, so
+    # differences are in percentage points; also exclude rows with undefined AP.
+    valid_mask = np.ones(n_eval, dtype=bool)
+    for arm in arms:
+        valid_mask &= np.isfinite(per_image_aps[arm]["ap50"])
     n_valid = int(np.sum(valid_mask))
     non_parametric_stats: Dict[str, Any] = {}
     
@@ -340,10 +344,11 @@ def run_causal_surgery(
     if n_valid == 0:
         raise ValueError("Không có ảnh hợp lệ nào (non-NaN AP) trong cohort để thực hiện thống kê Task 1!")
     for c_key, a1, a2, desc in contrast_definitions:
-        diff_arr = (per_image_aps[a1]["ap50"][valid_mask] - per_image_aps[a2]["ap50"][valid_mask]) * 100.0
+        diff_arr = per_image_aps[a1]["ap50"][valid_mask] - per_image_aps[a2]["ap50"][valid_mask]
         mean_diff = float(np.mean(diff_arr))
         median_diff = float(np.median(diff_arr))
         std_diff = float(np.std(diff_arr, ddof=1))
+        # Paired standardized mean difference (Cohen's dz), using SD of paired differences.
         cohen_d = float(mean_diff / std_diff) if std_diff > 0 else 0.0
         
         # Paired Wilcoxon signed-rank test & Rank-Biserial Correlation
@@ -360,15 +365,14 @@ def run_causal_surgery(
             w_stat, w_p = 0.0, 1.0
             r_rb = 0.0
             
-        # Bootstrap BCa 95% Confidence Interval
+        # Percentile-bootstrap 95% confidence interval (this is not BCa).
         if len(diff_arr) > 0:
             boot_means = []
             for _ in range(2000):
                 s_idx = rng.randint(0, len(diff_arr), size=len(diff_arr))
                 boot_means.append(np.mean(diff_arr[s_idx]))
-            boot_means = np.sort(boot_means)
-            ci_low = float(boot_means[int(2000 * 0.025)])
-            ci_high = float(boot_means[int(2000 * 0.975)])
+            ci_low, ci_high = np.percentile(boot_means, [2.5, 97.5]).tolist()
+            ci_low, ci_high = float(ci_low), float(ci_high)
         else:
             ci_low, ci_high = 0.0, 0.0
         
@@ -377,19 +381,21 @@ def run_causal_surgery(
             "mean_diff_pp": round(mean_diff, 2),
             "median_diff_pp": round(median_diff, 2),
             "std_diff": round(std_diff, 2),
+            "cohen_dz": round(cohen_d, 2),
             "cohen_d": round(cohen_d, 2),
             "rank_biserial_r_rb": round(r_rb, 3),
             "paired_wilcoxon_stat": w_stat,
             "paired_wilcoxon_p_value": w_p,
             "bootstrap_95ci_pp": [round(ci_low, 2), round(ci_high, 2)],
         }
-        print(f"  * {desc} ({a1} - {a2}): Mean = {mean_diff:+.2f} pp, Median = {median_diff:+.2f} pp, Cohen's d = {cohen_d:.2f}, r_rb = {r_rb:+.3f}, Wilcoxon p = {w_p:.2e}")
+        print(f"  * {desc} ({a1} - {a2}): Mean = {mean_diff:+.2f} pp, Median = {median_diff:+.2f} pp, Cohen's dz = {cohen_d:.2f}, r_rb = {r_rb:+.3f}, Wilcoxon p = {w_p:.2e}")
 
     # Tính Per-image cell means cho từng nhánh can thiệp (Arm A, B, C_full, C_index, D_full, D_index)
     per_image_cell_means: Dict[str, Dict[str, float]] = {}
     for arm in arms:
-        val_50 = per_image_aps[arm]["ap50"][valid_mask] * 100.0
-        val_95 = per_image_aps[arm]["ap50_95"][valid_mask] * 100.0
+        # compute_per_image_coco_aps already returns percentage values (0--100).
+        val_50 = per_image_aps[arm]["ap50"][valid_mask]
+        val_95 = per_image_aps[arm]["ap50_95"][valid_mask]
         per_image_cell_means[arm] = {
             "ap50_mean": round(float(np.mean(val_50)), 2),
             "ap50_std": round(float(np.std(val_50, ddof=1)), 2) if len(val_50) > 1 else 0.0,

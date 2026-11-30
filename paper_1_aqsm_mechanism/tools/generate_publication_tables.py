@@ -183,7 +183,7 @@ def generate_table1(summary_dir: Path) -> Tuple[str, str, List[str], List[List[A
     ], default_dict={})
     variants = ablation_json.get("variants", {})
 
-    headers = ["AQSM Formulation / Loss Variant", "mAP@50 [Rel. Drop]", "Top-300 Overlap", "Evicted Top-15 FG", "Dominant Failure Mode"]
+    headers = ["AQSM Formulation / Loss Variant", "mAP@50 [Rel. Drop]", "Top-300 Overlap", "Evicted Top-15 Clean Proxy", "Dominant Failure Mode"]
     rows = [
         ["Clean Baseline (No Attack)", f"{clean_map:.2f}% [---]", "100.0%", "0.0%", "Nominal inference"],
     ]
@@ -212,12 +212,12 @@ def generate_table1(summary_dir: Path) -> Tuple[str, str, List[str], List[List[A
     eff_res_t1 = int(get_img_size())
     tex = r"""\begin{table}[!htbp]
 \centering
-\caption{Component-wise ablation of the Tripartite AQSM Objective on COCO val2017 (""" + n_str_t1 + rf"""${eff_res_t1} \times {eff_res_t1}$). Evaluates mAP@50, Top-300 proposal overlap with clean baseline, and Ground-Truth foreground eviction rate.""" + r"""}
+\caption{Component-wise ablation of the Tripartite AQSM Objective on COCO val2017 (""" + n_str_t1 + rf"""${eff_res_t1} \times {eff_res_t1}$). Evaluates mAP@50, Top-300 proposal overlap with clean baseline, and Ground-Truth clean-score proxy eviction rate.""" + r"""}
 \label{tab:tab1_ablation}
 \resizebox{\textwidth}{!}{%
 \begin{tabular}{lcccc}
 \toprule
-\textbf{AQSM Formulation / Loss Variant} & \textbf{mAP@50 [Rel. Drop]} & \textbf{Top-300 Overlap} & \textbf{Evicted Top-15 FG} & \textbf{Dominant Failure Mode} \\
+\textbf{AQSM Formulation / Loss Variant} & \textbf{mAP@50 [Rel. Drop]} & \textbf{Top-300 Overlap} & \textbf{Evicted Top-15 Clean Proxy} & \textbf{Dominant Failure Mode} \\
 \midrule
 Clean Baseline (No Attack) & """ + f"{clean_map:.2f}\\% [---]" + r""" & 100.0\% & 0.0\% & Nominal inference \\""" + tex_mid_block + r"""
 \midrule
@@ -736,7 +736,7 @@ def generate_table6(summary_dir: Path) -> Tuple[str, str, List[str], List[List[A
     t_steps_t6 = int(dyn_data.get("pgd_steps", get_pgd_num_steps()))
     eff_res_t6 = int(get_img_size())
 
-    headers = ["Condition", "Top-300 Overlap", "Spearman rho", "Kendall tau", "Evicted Top-15 FG", "GT Coverage (Center)", "GT Coverage (IoU >= 0.30)"]
+    headers = ["Condition", "Top-300 Overlap", "Spearman rho", "Kendall tau", "Evicted Top-15 Clean Proxy", "GT Coverage (Center)", "GT Coverage (IoU >= 0.30)"]
     rows = [
         ["Clean Baseline", "100.0% [Ref.]", "1.000", "1.000", "0.0%", f"{clean_cg:.2f}%", f"{clean_iou30:.2f}%"],
         [f"PGD Vanishing (T = {t_steps_t6})", f"{van_ov:.2f}%", f"{van_rho:.3f}", f"{van_tau:.3f}", f"{van_ev:.2f}%", f"{van_cg:.2f}%", f"{van_iou30:.2f}%"],
@@ -758,12 +758,12 @@ def generate_table6(summary_dir: Path) -> Tuple[str, str, List[str], List[List[A
 
     tex = r"""\begin{table}[!htbp]
 \centering
-\caption{Query selection overlap, global rank correlation, foreground eviction, and Ground-Truth object coverage inside selected proposals on COCO val2017 ($""" + f"{eff_res_t6} \\times {eff_res_t6}" + r"""$""" + n_str_t6 + r"""). GT Coverage denotes the percentage of target objects covered by at least one selected query anchor""" + fghit_note + r""".}
+\caption{Query selection overlap, global rank correlation, clean-score proxy eviction, and Ground-Truth object coverage inside selected proposals on COCO val2017 ($""" + f"{eff_res_t6} \\times {eff_res_t6}" + r"""$""" + n_str_t6 + r"""). GT Coverage denotes the percentage of target objects covered by at least one selected query anchor""" + fghit_note + r""".}
 \label{tab:tab6_query_dynamics}
 \resizebox{\textwidth}{!}{%
 \begin{tabular}{lcccccc}
 \toprule
-\textbf{Condition} & \textbf{Top-300 Overlap} & \textbf{Spearman $\rho$} & \textbf{Kendall $\tau$} & \textbf{Evicted Top-15 FG} & \textbf{GT Coverage (Center)} & \textbf{GT Coverage ($\text{IoU} \ge 0.30$)} \\
+\textbf{Condition} & \textbf{Top-300 Overlap} & \textbf{Spearman $\rho$} & \textbf{Kendall $\tau$} & \textbf{Evicted Top-15 Clean Proxy} & \textbf{GT Coverage (Center)} & \textbf{GT Coverage ($\text{IoU} \ge 0.30$)} \\
 \midrule
 Clean Baseline & 100.0\% [Ref.] & 1.000 & 1.000 & 0.0\% & """ + f"{clean_cg:.2f}\\%" + r""" & """ + f"{clean_iou30:.2f}\\%" + r""" \\
 """ + noise_tex_t6 + f"PGD Vanishing ($T = {t_steps_t6}$) & " + f"{van_ov:.2f}\\%" + r""" & """ + f"{van_rho:.3f}" + r""" & """ + f"{van_tau:.3f}" + r""" & """ + f"{van_ev:.2f}\\%" + r""" & """ + f"{van_cg:.2f}\\%" + r""" & """ + f"{van_iou30:.2f}\\%" + r""" \\

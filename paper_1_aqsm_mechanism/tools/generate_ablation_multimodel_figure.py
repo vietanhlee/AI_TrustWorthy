@@ -43,7 +43,7 @@ def generate_fig9(r18_dir: Path, r50_dir: Path, fig_dir: Path) -> None:
     items = [
         ("Clean", ab18["clean_baseline"], ab50["clean_baseline"]),
         ("Gaussian\nNoise", ab18["gaussian_noise_control"], ab50["gaussian_noise_control"]),
-        ("Mem-Isol.\nQuery", ab18["memory_isolated_query_control"], ab50["memory_isolated_query_control"]),
+        ("Mem-Reg.\nQuery Ctrl", ab18["memory_isolated_query_control"], ab50["memory_isolated_query_control"]),
         (r"$\mathcal{L}_{\mathrm{elev}}$", ab18["tripartite_loss_ablation"]["L_elev"], ab50["tripartite_loss_ablation"]["L_elev"]),
         (r"$\mathcal{L}_{\mathrm{rank}}$", ab18["tripartite_loss_ablation"]["L_rank"], ab50["tripartite_loss_ablation"]["L_rank"]),
         (r"$\mathcal{L}_{\mathrm{suppr}}+\mathcal{L}_{\mathrm{rank}}$", ab18["tripartite_loss_ablation"]["L_suppr+L_rank"], ab50["tripartite_loss_ablation"]["L_suppr+L_rank"]),
@@ -51,8 +51,8 @@ def generate_fig9(r18_dir: Path, r50_dir: Path, fig_dir: Path) -> None:
         ("Full\nAQSM", ab18["tripartite_loss_ablation"]["Full_Tripartite"], ab50["tripartite_loss_ablation"]["Full_Tripartite"]),
         (r"$\mathcal{L}_{\mathrm{suppr}}$", ab18["tripartite_loss_ablation"]["L_suppr"], ab50["tripartite_loss_ablation"]["L_suppr"]),
         (r"$\mathcal{L}_{\mathrm{suppr}}+\mathcal{L}_{\mathrm{elev}}$", ab18["tripartite_loss_ablation"]["L_suppr+L_elev"], ab50["tripartite_loss_ablation"]["L_suppr+L_elev"]),
-        ("Attn [27]", ab18["encoder_attention_baseline_27"], ab50["encoder_attention_baseline_27"]),
-        ("Pure\nMemory", ab18["pure_memory_control"], ab50["pure_memory_control"]),
+        ("Enc. Attn.\n(Jayasundara)", ab18["encoder_attention_baseline_27"], ab50["encoder_attention_baseline_27"]),
+        ("Mem-Disrupt.\nCtrl", ab18["pure_memory_control"], ab50["pure_memory_control"]),
     ]
 
     x = np.arange(len(items))
@@ -65,7 +65,7 @@ def generate_fig9(r18_dir: Path, r50_dir: Path, fig_dir: Path) -> None:
 
     ax1.set_xticks(x)
     ax1.set_xticklabels([it[0] for it in items], rotation=28, ha="right", fontsize=7.8)
-    ax1.set_ylabel("COCO mAP@50 (%)", fontweight="bold")
+    ax1.set_ylabel("Subset mAP@50 (%)", fontweight="bold")
     ax1.set_title("(a) Tripartite Ablation & Pixel-Space Controls", fontweight="bold")
     ax1.set_ylim(0, 86.0)
     ax1.grid(axis="y", linestyle="--", alpha=0.45)
@@ -79,7 +79,7 @@ def generate_fig9(r18_dir: Path, r50_dir: Path, fig_dir: Path) -> None:
                      xytext=(0, 2), textcoords="offset points", ha="center", va="bottom", fontsize=6.4, rotation=90)
 
     # ------------------------------------------------------------------
-    # Panel (b): Cross-Architecture Benchmark (Unified N=300)
+    # Panel (b): Exploratory Six-Checkpoint Comparison (Unified C4, N=300)
     # ------------------------------------------------------------------
     arch_specs = [
         ("rtdetr_r18vd", "RT-DETR\nR18VD"),
@@ -97,13 +97,13 @@ def generate_fig9(r18_dir: Path, r50_dir: Path, fig_dir: Path) -> None:
     pgd_vals = [float(mm[k]["task_pgd"]["mAP@50"]) for k, _ in arch_specs]
 
     c_bars = ax2.bar(x2 - w2, clean_vals, w2, label="Clean Baseline", color="#16a34a", edgecolor="black", alpha=0.88)
-    a_bars = ax2.bar(x2, aqsm_vals, w2, label="AQSM (Encoder Probe)", color="#dc2626", edgecolor="black", alpha=0.88)
-    p_bars = ax2.bar(x2 + w2, pgd_vals, w2, label="Standard Task PGD", color="#f59e0b", edgecolor="black", alpha=0.88)
+    a_bars = ax2.bar(x2, aqsm_vals, w2, label="AQSM", color="#dc2626", edgecolor="black", alpha=0.88)
+    p_bars = ax2.bar(x2 + w2, pgd_vals, w2, label="End-to-End PGD", color="#f59e0b", edgecolor="black", alpha=0.88)
 
     ax2.set_xticks(x2)
     ax2.set_xticklabels([lbl for _, lbl in arch_specs], fontsize=8.0)
-    ax2.set_ylabel("COCO mAP@50 (%)", fontweight="bold")
-    ax2.set_title(r"(b) Cross-Architecture Generalization ($N=300$)", fontweight="bold")
+    ax2.set_ylabel("Subset mAP@50 (%)", fontweight="bold")
+    ax2.set_title(r"(b) Exploratory Six-Checkpoint Run ($N=300$)", fontweight="bold")
     ax2.set_ylim(0, 86.0)
     ax2.grid(axis="y", linestyle="--", alpha=0.45)
     ax2.legend(loc="upper right", frameon=True)

@@ -32,6 +32,7 @@ WORKSPACE_DIR = Path(__file__).resolve().parent.parent.parent.parent
 if str(WORKSPACE_DIR) not in sys.path:
     sys.path.insert(0, str(WORKSPACE_DIR))
 
+from paper_1_aqsm_mechanism.core.adv_cache import load_cached_adv_images
 from paper_1_aqsm_mechanism.core.attack_generator import DETRAttackGenerator
 from paper_1_aqsm_mechanism.core.coco_gt import (
     compute_per_image_coco_aps,
@@ -51,10 +52,10 @@ from paper_1_aqsm_mechanism.experiments.config import (
     get_img_size,
     get_model_tag,
     get_pgd_num_steps,
-    get_pgd_step_size,
     get_raw_csv_dir,
     get_summary_json_dir,
     resolve_model_name,
+    resolve_pgd_schedule,
     update_experiment_paths,
 )
 from paper_1_aqsm_mechanism.utils.cli import create_base_parser
@@ -125,7 +126,9 @@ def run_multiseed_stability(args) -> Dict[str, Any]:
     gt_list = dataset.gt_list
     n_eval = len(dataset)
 
-    # 1. Thu thập Clean Baseline Predictions & Clean Reference Points
+    pp_mode = "hf_multilabel" if getattr(wrapper, "is_sigmoid", True) else "detr_softmax"
+
+    # 1. Thu thập Clean Baseline Predictions & Clean Reference Points (thống nhất score_thresh=0.0, max_dets=100)
     clean_preds: List[Dict[str, Any]] = []
     clean_refs_all: List[np.ndarray] = []
     for start in tqdm(range(0, n_eval, batch_size), desc="Clean Reference"):
@@ -138,8 +141,9 @@ def run_multiseed_stability(args) -> Dict[str, Any]:
         preds = postprocess_rtdetr_predictions(
             outputs.logits,
             outputs.pred_boxes,
-            score_thresh=0.01,
-            mode="hf_multilabel",
+            score_thresh=0.0,
+            max_dets=100,
+            mode=pp_mode,
         )
         clean_preds.extend(preds)
         clean_refs_all.extend([refs[b] for b in range(end - start)])
@@ -156,9 +160,8 @@ def run_multiseed_stability(args) -> Dict[str, Any]:
     ]
     clean_fg_hit_mean = float(np.mean(clean_anchor_hits)) if clean_anchor_hits else 0.0
 
-    # 2. Đánh giá AQSM theo từng seed
-    base_alpha = float(get_pgd_step_size())
-    step_alpha = base_alpha if eps_255_val >= 8 else min(base_alpha, 1.0 / 255.0)
+    # 2. Đánh giá AQSM theo từng seed (tái sử dụng cache chuẩn tại seed=42 để khớp tuyệt đối giữa mọi bảng)
+    _, step_alpha = resolve_pgd_schedule(float(eps_255_val) / 255.0, base_steps=pgd_steps_val)
     attacker = DETRAttackGenerator(
         wrapper,
         epsilon=float(eps_255_val) / 255.0,
@@ -176,14 +179,39 @@ def run_multiseed_stability(args) -> Dict[str, Any]:
         hungarian_dists: List[float] = []
         anchor_hits: List[float] = []
 
+        cached_seed42_proxy = None
+        if int(seed) == 42:
+            try:
+                cached_seed42_proxy, _ = load_cached_adv_images(
+                    attack="aqsm",
+                    eps_num=eps_255_val,
+                    n_eval=n_eval,
+                    clean_imgs=clean_tensors,
+                    expected_image_ids=dataset.image_ids,
+                    cache_dir=args.cache_dir,
+                    wrapper=wrapper,
+                    allow_onthefly=False,
+                    steps=pgd_steps_val,
+                )
+                print(f"  [Seed 42] Tái sử dụng trực tiếp tensor AQSM chuẩn từ cache đĩa (đảm bảo đồng nhất 100% mAP giữa các bảng).")
+            except Exception:
+                cached_seed42_proxy = None
+
         for start in tqdm(range(0, n_eval, batch_size), desc=f"AQSM Seed {seed}"):
             end = min(start + batch_size, n_eval)
-            batch_imgs = clean_tensors[start:end].to(device)
-            adv_batch = attacker.generate_query_selection_attack(
-                batch_imgs,
-                steps=pgd_steps_val,
-                bg_seed=seed,
-            )
+            if cached_seed42_proxy is not None:
+                adv_batch = cached_seed42_proxy[start:end].to(device)
+            else:
+                batch_imgs = clean_tensors[start:end].to(device)
+                b_ids = dataset.image_ids[start:end] if hasattr(dataset, "image_ids") else None
+                adv_batch = attacker.generate_query_selection_attack(
+                    batch_imgs,
+                    steps=pgd_steps_val,
+                    lambda_rank=1.2,
+                    lambda_elev=0.5,
+                    bg_seed=seed,
+                    image_ids=b_ids,
+                )
             with torch.no_grad():
                 outputs = model(pixel_values=adv_batch, return_dict=True)
                 comp = extract_encoder_components(model, adv_batch)
@@ -191,8 +219,9 @@ def run_multiseed_stability(args) -> Dict[str, Any]:
             preds = postprocess_rtdetr_predictions(
                 outputs.logits,
                 outputs.pred_boxes,
-                score_thresh=0.01,
-                mode="hf_multilabel",
+                score_thresh=0.0,
+                max_dets=100,
+                mode=pp_mode,
             )
             adv_preds.extend(preds)
 

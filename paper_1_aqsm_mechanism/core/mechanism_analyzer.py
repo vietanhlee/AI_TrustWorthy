@@ -430,6 +430,52 @@ def compute_directional_misrouting_metrics(
     }
 
 
+def compute_weighted_selection_turnover(
+    sc: np.ndarray,
+    ic: np.ndarray,
+    ia: np.ndarray,
+) -> Dict[str, float]:
+    """
+    Tính bộ chỉ số xáo trộn chọn lọc truy vấn có trọng số (Rank-Weighted & Confidence-Weighted Turnover)
+    hoàn toàn độc lập với ngưỡng cắt K=15 của hàm mất mát AQSM:
+      - `unweighted_turnover_pct`: 100 * (1 - |I_clean cap I_adv| / N_q)
+      - `conf_weighted_turnover_pct`: Tỷ trọng tổng độ tự tin sạch trong Top-N_q bị đánh bật khỏi tập được chọn I_adv.
+      - `dcg_rank_weighted_turnover_pct`: Chiết khấu logarit liên tục DCG (1 / log2(r + 2), r=0..N_q-1) cho các hạng sạch bị đánh bật khỏi I_adv.
+      - `top25_evicted_from_nq_pct`, `top50_evicted_from_nq_pct`, `top100_evicted_from_nq_pct`:
+        Tỷ lệ % ứng viên dẫn đầu (top-25/50/100 sạch) bị loại hoàn toàn khỏi Top-N_q đối kháng.
+    """
+    n_q_eff = max(1, len(ic))
+    ia_set = set(np.asarray(ia, dtype=np.int64).tolist())
+    ic_arr = np.asarray(ic, dtype=np.int64)
+    retained_mask = np.array([int(idx) in ia_set for idx in ic_arr], dtype=np.float64)
+    evicted_mask = 1.0 - retained_mask
+
+    unweighted_turn = float(np.mean(evicted_mask)) * 100.0
+
+    clean_sel_scores = np.maximum(np.asarray(sc, dtype=np.float64)[ic_arr], 0.0)
+    score_sum = float(np.sum(clean_sel_scores))
+    if score_sum > 1e-12:
+        conf_turn = float(np.sum(clean_sel_scores * evicted_mask) / score_sum) * 100.0
+    else:
+        conf_turn = unweighted_turn
+
+    ranks_1based = np.arange(1, n_q_eff + 1, dtype=np.float64)
+    dcg_weights = 1.0 / np.log2(ranks_1based + 1.0)
+    dcg_turn = float(np.sum(dcg_weights * evicted_mask) / np.maximum(np.sum(dcg_weights), 1e-12)) * 100.0
+
+    k25 = min(25, n_q_eff)
+    k50 = min(50, n_q_eff)
+    k100 = min(100, n_q_eff)
+    return {
+        "unweighted_turnover_pct": unweighted_turn,
+        "conf_weighted_turnover_pct": conf_turn,
+        "dcg_rank_weighted_turnover_pct": dcg_turn,
+        "top25_evicted_from_nq_pct": float(np.mean(evicted_mask[:k25])) * 100.0,
+        "top50_evicted_from_nq_pct": float(np.mean(evicted_mask[:k50])) * 100.0,
+        "top100_evicted_from_nq_pct": float(np.mean(evicted_mask[:k100])) * 100.0,
+    }
+
+
 def analyze_query_selection_batch(
     clean_comp: Dict[str, Any],
     adv_comp: Dict[str, Any],
@@ -536,6 +582,9 @@ def analyze_query_selection_batch(
         idx_s_nq = min(n_q_eff - 1, len(sc_sorted) - 1)
         c_margin = float(np.mean(sc_sorted[:n_q_eff]) - np.mean(sc_sorted[n_q_eff:])) if len(sc_sorted) > n_q_eff else 0.0
         a_margin = float(np.mean(sa_sorted[:n_q_eff]) - np.mean(sa_sorted[n_q_eff:])) if len(sa_sorted) > n_q_eff else 0.0
+        c_step_gap = float(sc_sorted[idx_s_nq] - sc_sorted[idx_s_nq + 1]) if len(sc_sorted) > idx_s_nq + 1 else 0.0
+        a_step_gap = float(sa_sorted[idx_s_nq] - sa_sorted[idx_s_nq + 1]) if len(sa_sorted) > idx_s_nq + 1 else 0.0
+        weighted_turn = compute_weighted_selection_turnover(sc, ic, ia)
 
         # Thống kê gom cụm không gian ANND và Spatial Dispersion cho Top-N_q anchors
         clean_spatial = compute_spatial_clustering_metrics(anchors_sig[ic])
@@ -547,6 +596,12 @@ def analyze_query_selection_batch(
             "top300_jaccard": float(inter_300 / max(union_300, 1)),
             "top100_overlap": float(len(set_c_100 & set_a_100) / float(min(100, n_q_eff))),
             "top50_overlap": float(len(set_c_50 & set_a_50) / float(min(50, n_q_eff))),
+            "unweighted_turnover_pct": weighted_turn["unweighted_turnover_pct"],
+            "conf_weighted_turnover_pct": weighted_turn["conf_weighted_turnover_pct"],
+            "dcg_rank_weighted_turnover_pct": weighted_turn["dcg_rank_weighted_turnover_pct"],
+            "top25_evicted_from_nq_pct": weighted_turn["top25_evicted_from_nq_pct"],
+            "top50_evicted_from_nq_pct": weighted_turn["top50_evicted_from_nq_pct"],
+            "top100_evicted_from_nq_pct": weighted_turn["top100_evicted_from_nq_pct"],
             "n_proposals": int(len(sc)),
             "spearman_all_proposals": float(sp_all) if not np.isnan(sp_all) else 0.0,
             "kendall_all_proposals": float(kt_all) if not np.isnan(kt_all) else 0.0,
@@ -585,13 +640,21 @@ def analyze_query_selection_batch(
             "clean_s1": float(sc_sorted[0]),
             "clean_s50": float(sc_sorted[idx_s50]),
             "clean_s300": float(sc_sorted[idx_s_nq]),
-            "clean_dropoff": float(sc_sorted[0] / (sc_sorted[idx_s_nq] + 1e-4)),
+            "clean_dropoff": float((sc_sorted[0] + 1e-4) / (sc_sorted[idx_s_nq] + 1e-4)),
             "clean_enc_margin": c_margin,
+            "clean_selection_mean_margin": c_margin,
+            "clean_boundary_step_gap": c_step_gap,
+            "clean_top_to_cutoff_span": float(sc_sorted[0] - sc_sorted[idx_s_nq]),
+            "clean_top_nq_curve": sc_sorted[:n_q_eff].astype(np.float64),
             "adv_s1": float(sa_sorted[0]),
             "adv_s50": float(sa_sorted[idx_s50]),
             "adv_s300": float(sa_sorted[idx_s_nq]),
-            "adv_dropoff": float(sa_sorted[0] / (sa_sorted[idx_s_nq] + 1e-4)),
+            "adv_dropoff": float((sa_sorted[0] + 1e-4) / (sa_sorted[idx_s_nq] + 1e-4)),
             "adv_enc_margin": a_margin,
+            "adv_selection_mean_margin": a_margin,
+            "adv_boundary_step_gap": a_step_gap,
+            "adv_top_to_cutoff_span": float(sa_sorted[0] - sa_sorted[idx_s_nq]),
+            "adv_top_nq_curve": sa_sorted[:n_q_eff].astype(np.float64),
         })
 
     return records

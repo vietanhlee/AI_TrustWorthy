@@ -107,9 +107,9 @@ def find_artifact_file(candidate_dirs: List[Path], filenames: List[str]) -> Opti
 
 def plot_score_spectrum_figure(json_path: Path, output_pdf: Path, output_png: Path) -> None:
     """
-    Vẽ Figure 3: Phổ điểm đề xuất Encoder và phân phối logit.
-    Đọc trực tiếp 100% từ encoder_query_dynamics.json hoặc query_selection_dynamics.json.
-    Sử dụng nội suy pchip đơn điệu khớp chính xác các mốc thực nghiệm s1, s50, s300.
+    Vẽ Figure 3: Phổ điểm đề xuất Encoder theo thứ hạng.
+    Ưu tiên đọc trực tiếp mảng thực nghiệm đầy đủ 300 hạng (`clean_rank_curve_mean`, `adv_rank_curve_mean`
+    kèm dải +/- 1 SEM) từ `encoder_query_dynamics.json`; chỉ fallback sang nội suy 3 mốc nếu đọc file legacy cũ.
     """
     data = load_json(json_path)
 
@@ -120,40 +120,62 @@ def plot_score_spectrum_figure(json_path: Path, output_pdf: Path, output_png: Pa
     if not spec:
         raise KeyError(f"Không tìm thấy trường 'score_spectrum' trong {json_path}.")
 
-    clean_s1 = _require_stat(spec["clean_s1"], "spec.clean_s1")
-    clean_s50 = _require_stat(spec["clean_s50"], "spec.clean_s50")
-    clean_s300 = _require_stat(spec["clean_s300"], "spec.clean_s300")
+    clean_curve_raw = spec.get("clean_rank_curve_mean")
+    adv_curve_raw = spec.get("adv_rank_curve_mean")
+    clean_sem_raw = spec.get("clean_rank_curve_sem")
+    adv_sem_raw = spec.get("adv_rank_curve_sem")
 
-    adv_s1 = _require_stat(spec["adv_s1"], "spec.adv_s1")
-    adv_s50 = _require_stat(spec["adv_s50"], "spec.adv_s50")
-    adv_s300 = _require_stat(spec["adv_s300"], "spec.adv_s300")
+    if isinstance(clean_curve_raw, list) and isinstance(adv_curve_raw, list) and len(clean_curve_raw) >= 10:
+        n_r = min(len(clean_curve_raw), len(adv_curve_raw))
+        ranks = np.arange(1, n_r + 1)
+        decay_clean = np.asarray(clean_curve_raw[:n_r], dtype=np.float64)
+        decay_adv = np.asarray(adv_curve_raw[:n_r], dtype=np.float64)
+        sem_clean = np.asarray(clean_sem_raw[:n_r], dtype=np.float64) if isinstance(clean_sem_raw, list) and len(clean_sem_raw) >= n_r else None
+        sem_adv = np.asarray(adv_sem_raw[:n_r], dtype=np.float64) if isinstance(adv_sem_raw, list) and len(adv_sem_raw) >= n_r else None
+    else:
+        clean_s1 = _require_stat(spec["clean_s1"], "spec.clean_s1")
+        clean_s50 = _require_stat(spec["clean_s50"], "spec.clean_s50")
+        clean_s300 = _require_stat(spec["clean_s300"], "spec.clean_s300")
 
-    ranks = np.arange(1, 301)
-    rank_anchors = [1, 50, 300]
-    decay_clean = pchip_interpolate(rank_anchors, [clean_s1, clean_s50, clean_s300], ranks)
-    decay_adv = pchip_interpolate(rank_anchors, [adv_s1, adv_s50, adv_s300], ranks)
+        adv_s1 = _require_stat(spec["adv_s1"], "spec.adv_s1")
+        adv_s50 = _require_stat(spec["adv_s50"], "spec.adv_s50")
+        adv_s300 = _require_stat(spec["adv_s300"], "spec.adv_s300")
+
+        ranks = np.arange(1, 301)
+        rank_anchors = [1, 50, 300]
+        decay_clean = pchip_interpolate(rank_anchors, [clean_s1, clean_s50, clean_s300], ranks)
+        decay_adv = pchip_interpolate(rank_anchors, [adv_s1, adv_s50, adv_s300], ranks)
+        sem_clean = None
+        sem_adv = None
 
     fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(9.5, 3.8))
 
-    # Subplot 1: Toàn bộ Top-300
+    # Subplot 1: Toàn bộ Top-N_q
     ax1.plot(ranks, decay_clean, label="Clean Baseline", color="#2ca02c", linewidth=2.0)
-    ax1.plot(ranks, decay_adv, label="AQSM (Ours)", color="#d62728", linewidth=2.0, linestyle="--")
+    ax1.plot(ranks, decay_adv, label="AQSM", color="#d62728", linewidth=2.0, linestyle="--")
+    if sem_clean is not None and sem_adv is not None:
+        ax1.fill_between(ranks, np.clip(decay_clean - sem_clean, 0.0, 1.0), np.clip(decay_clean + sem_clean, 0.0, 1.0), color="#2ca02c", alpha=0.18)
+        ax1.fill_between(ranks, np.clip(decay_adv - sem_adv, 0.0, 1.0), np.clip(decay_adv + sem_adv, 0.0, 1.0), color="#d62728", alpha=0.18)
 
     ax1.set_xlabel("Query Candidate Rank (Sorted by Confidence)")
     ax1.set_ylabel("Sigmoid Proposal Score $s^{(i)}$")
-    ax1.set_title("(a) Proposal Score Spectrum Across Top-300", fontweight="bold", fontsize=10)
-    ax1.set_xlim(1, 300)
+    ax1.set_title(f"(a) Proposal Score Spectrum Across Top-{len(ranks)}", fontweight="bold", fontsize=10)
+    ax1.set_xlim(1, len(ranks))
     ax1.set_ylim(0.0, 1.0)
     ax1.grid(True, linestyle="--", alpha=0.5)
     ax1.legend(loc="upper right", frameon=True)
 
     # Subplot 2: Ranks 1-50 Zoom
-    ax2.plot(ranks[:50], decay_clean[:50], label="Clean Baseline", color="#2ca02c", linewidth=2.0)
-    ax2.plot(ranks[:50], decay_adv[:50], label="AQSM (Ours)", color="#d62728", linewidth=2.0, linestyle="--")
-    ax2.set_xlabel("Top Candidate Rank (1 - 50)")
+    z_end = min(50, len(ranks))
+    ax2.plot(ranks[:z_end], decay_clean[:z_end], label="Clean Baseline", color="#2ca02c", linewidth=2.0)
+    ax2.plot(ranks[:z_end], decay_adv[:z_end], label="AQSM", color="#d62728", linewidth=2.0, linestyle="--")
+    if sem_clean is not None and sem_adv is not None:
+        ax2.fill_between(ranks[:z_end], np.clip(decay_clean[:z_end] - sem_clean[:z_end], 0.0, 1.0), np.clip(decay_clean[:z_end] + sem_clean[:z_end], 0.0, 1.0), color="#2ca02c", alpha=0.18)
+        ax2.fill_between(ranks[:z_end], np.clip(decay_adv[:z_end] - sem_adv[:z_end], 0.0, 1.0), np.clip(decay_adv[:z_end] + sem_adv[:z_end], 0.0, 1.0), color="#d62728", alpha=0.18)
+    ax2.set_xlabel(f"Top Candidate Rank (1 - {z_end})")
     ax2.set_ylabel("Sigmoid Score $s^{(i)}$")
-    ax2.set_title("(b) Foreground Proposal Zoom (Ranks #1 to #50)", fontweight="bold", fontsize=10)
-    ax2.set_xlim(1, 50)
+    ax2.set_title(f"(b) Foreground Proposal Zoom (Ranks #1 to #{z_end})", fontweight="bold", fontsize=10)
+    ax2.set_xlim(1, z_end)
     ax2.set_ylim(0.0, 1.0)
     ax2.grid(True, linestyle="--", alpha=0.5)
     ax2.legend(loc="upper right", frameon=True)
@@ -219,28 +241,62 @@ def plot_causal_swap_figure(json_path: Path, output_pdf: Path, output_png: Path)
         ax1.annotate(f"{h:.1f}%", xy=(rect.get_x() + rect.get_width() / 2, h),
                      xytext=(0, 3), textcoords="offset points", ha="center", va="bottom", fontsize=8)
 
-    # Subplot (b): ANOVA Factorial Effect Attribution
+    # Subplot (b): Paired Marginal Effects (pp, 95% Bootstrap CI)
     anova = data.get("anova_repeated_measures_full") or data["anova_repeated_measures_index"]
-    eta_sq = anova["attribution_shares"]["partial_eta_squared"]
+    me_dict = anova["marginal_effects"]
 
     factors = ["Memory ($M$)", "Query ($Q$)", "Interaction\n($M \\times Q$)"]
-    eta_vals = [
-        float(eta_sq["Memory_M"]),
-        float(eta_sq["Query_Q"]),
-        float(eta_sq["Interaction_MxQ"]),
+    me_vals = [
+        float(me_dict["ME_M"]),
+        float(me_dict["ME_Q"]),
+        float(me_dict["Interaction_MxQ"]),
     ]
+    ci_bounds = [
+        me_dict["ME_M_ci95"],
+        me_dict["ME_Q_ci95"],
+        me_dict["Interaction_ci95"],
+    ]
+    yerr_low = [abs(val - float(ci[0])) for val, ci in zip(me_vals, ci_bounds)]
+    yerr_high = [abs(float(ci[1]) - val) for val, ci in zip(me_vals, ci_bounds)]
 
     colors = ["#d62728", "#ff7f0e", "#2ca02c"]
-    bars_b = ax2.bar(factors, eta_vals, width=0.5, color=colors, edgecolor="black", alpha=0.85)
-    ax2.set_ylabel("Partial Eta-Squared ($\\eta_p^2$)", fontweight="bold")
-    ax2.set_title("(b) Effect Size (ANOVA Decomposition)", fontweight="bold", fontsize=10)
-    ax2.set_ylim(0.0, 1.0)
+    bars_b = ax2.bar(
+        factors,
+        me_vals,
+        yerr=[yerr_low, yerr_high],
+        capsize=4,
+        width=0.5,
+        color=colors,
+        edgecolor="black",
+        alpha=0.85,
+    )
+    ax2.axhline(0.0, color="black", linewidth=0.9, linestyle="-")
+    ax2.set_ylabel("Marginal Effect on $AP_i$ (pp)", fontweight="bold")
+    ax2.set_title("(b) Paired Factorial Effects [95% CI]", fontweight="bold", fontsize=10)
+    y2_min = min(float(ci[0]) for ci in ci_bounds) - 12.0
+    y2_max = max(float(ci[1]) for ci in ci_bounds) + 12.0
+    ax2.set_ylim(min(-55.0, y2_min), max(24.0, y2_max))
     ax2.grid(axis="y", linestyle="--", alpha=0.5)
 
-    for bar in bars_b:
-        h = bar.get_height()
-        ax2.annotate(f"{h:.3f}", xy=(bar.get_x() + bar.get_width() / 2, h),
-                     xytext=(0, 3), textcoords="offset points", ha="center", va="bottom", fontsize=8.5, fontweight="bold")
+    for bar, val, err_lo, err_hi in zip(bars_b, me_vals, yerr_low, yerr_high):
+        if val >= 0:
+            y_pos = val + err_hi
+            offset_y = 3
+            va_align = "bottom"
+        else:
+            y_pos = val - err_lo
+            offset_y = -4
+            va_align = "top"
+        ax2.annotate(
+            f"{val:+.1f} pp",
+            xy=(bar.get_x() + bar.get_width() / 2, y_pos),
+            xytext=(0, offset_y),
+            textcoords="offset points",
+            ha="center",
+            va=va_align,
+            fontsize=8.5,
+            fontweight="bold",
+        )
 
     output_pdf.parent.mkdir(parents=True, exist_ok=True)
     plt.tight_layout()
@@ -259,7 +315,7 @@ def plot_multiscale_and_overlap_figure(
     """
     Vẽ Figure 5 / 6:
       (a) Multi-Scale Cosine Similarity qua S3 (80x80), S4 (40x40), S5 (20x20)
-      (b) Query selection overlap, foreground eviction, Center-in-GT, và IoU>=0.30 coverage.
+      (b) Query selection overlap, eviction of top-15 clean-score proposals, Center-in-GT, và IoU>=0.30 coverage.
     """
     mem_data = load_json(memory_json_path)
     query_data = load_json(query_json_path)
@@ -286,9 +342,14 @@ def plot_multiscale_and_overlap_figure(
 
     if has_gaussian:
         ax1.bar(x - 1.5 * width, noise_cos, width, label="Gaussian Noise", color="#7f7f7f", edgecolor="black", alpha=0.85)
-    ax1.bar(x - 0.5 * width, vanish_cos, width, label="PGD Vanishing", color="#1f77b4", edgecolor="black", alpha=0.85)
-    ax1.bar(x + 0.5 * width, taskpgd_cos, width, label="Task PGD", color="#ff7f0e", edgecolor="black", alpha=0.85)
-    ax1.bar(x + 1.5 * width, aqsm_cos, width, label="AQSM (Ours)", color="#d62728", edgecolor="black", alpha=0.85)
+        ax1.bar(x - 0.5 * width, vanish_cos, width, label="Query Vanishing", color="#1f77b4", edgecolor="black", alpha=0.85)
+        ax1.bar(x + 0.5 * width, taskpgd_cos, width, label="End-to-End PGD", color="#ff7f0e", edgecolor="black", alpha=0.85)
+        ax1.bar(x + 1.5 * width, aqsm_cos, width, label="AQSM", color="#d62728", edgecolor="black", alpha=0.85)
+    else:
+        width3 = 0.24
+        ax1.bar(x - width3, vanish_cos, width3, label="Query Vanishing", color="#1f77b4", edgecolor="black", alpha=0.85)
+        ax1.bar(x, taskpgd_cos, width3, label="End-to-End PGD", color="#ff7f0e", edgecolor="black", alpha=0.85)
+        ax1.bar(x + width3, aqsm_cos, width3, label="AQSM", color="#d62728", edgecolor="black", alpha=0.85)
 
     ax1.set_ylabel("Cosine Similarity vs. Clean", fontweight="bold")
     ax1.set_title("(a) Multi-Scale Feature Degradation ($S_3, S_4, S_5$)", fontweight="bold", fontsize=10)
@@ -302,7 +363,7 @@ def plot_multiscale_and_overlap_figure(
     aqsm_q = q_res["aqsm"]
     cov = aqsm_q["object_coverage"]
 
-    metrics = ["Top-300\nOverlap", "Top-15 FG\nEvicted", "Center-in-GT\nCoverage", "GT IoU $\\geq$ 0.30\nCoverage"]
+    metrics = ["Top-300\nOverlap", "Top-15 Clean-Score\nProposals Evicted", "Center-in-GT\nCoverage", "GT IoU $\\geq$ 0.30\nCoverage"]
 
     clean_vals = [
         100.0,
@@ -322,7 +383,7 @@ def plot_multiscale_and_overlap_figure(
     width2 = 0.35
 
     bar_c = ax2.bar(x2 - width2 / 2, clean_vals, width2, label="Clean Baseline", color="#2ca02c", edgecolor="black", alpha=0.85)
-    bar_a = ax2.bar(x2 + width2 / 2, aqsm_vals, width2, label="AQSM (Ours)", color="#d62728", edgecolor="black", alpha=0.85)
+    bar_a = ax2.bar(x2 + width2 / 2, aqsm_vals, width2, label="AQSM", color="#d62728", edgecolor="black", alpha=0.85)
 
     ax2.set_ylabel("Percentage (%)", fontweight="bold")
     ax2.set_title("(b) Query Overlap & Proposal Coverage Dynamics", fontweight="bold", fontsize=10)
@@ -357,7 +418,7 @@ def plot_attention_telemetry_figure(json_path: Path, output_pdf: Path, output_pn
     data = load_json(json_path)
 
     conditions = ["clean", "vanishing", "taskpgd", "aqsm"]
-    cond_labels = ["Clean Baseline", "Query Vanishing", "Task PGD", "AQSM (Ours)"]
+    cond_labels = ["Clean Baseline", "Query Vanishing", "End-to-End PGD", "AQSM"]
 
     entropy_means = []
     entropy_stds = []
@@ -402,10 +463,10 @@ def plot_attention_telemetry_figure(json_path: Path, output_pdf: Path, output_pn
         ax1.annotate(f"{h:.4f}", xy=(bar.get_x() + bar.get_width() / 2, h + err_s),
                      xytext=(0, 4), textcoords="offset points", ha="center", va="bottom", fontsize=8)
 
-    # Subplot (b): Spatial FG Hit Rate
+    # Subplot (b): Spatial GT-Box Hit Rate
     bars2 = ax2.bar(x, hit_means, yerr=hit_stds, capsize=4, width=0.5,
                     color=colors, edgecolor="black", alpha=0.85)
-    ax2.set_ylabel("Spatial Foreground Hit Rate (%)", fontweight="bold")
+    ax2.set_ylabel("Spatial GT-Box Hit Rate (%)", fontweight="bold")
     ax2.set_title("(b) Sampling Location Spatial Alignment", fontweight="bold", fontsize=10)
     ax2.set_xticks(x)
     ax2.set_xticklabels(cond_labels, fontsize=8.5)
@@ -471,12 +532,12 @@ def plot_matched_budget_figure(json_path: Path, output_pdf: Path, output_png: Pa
     fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(10.0, 3.8))
 
     # Subplot (a): mAP@50 Breakdown
-    ax1.plot(eps_numeric, aqsm_pts, "o-", color="#d62728", linewidth=2.2, label="AQSM (Ours)")
+    ax1.plot(eps_numeric, aqsm_pts, "o-", color="#d62728", linewidth=2.2, label="AQSM")
     ax1.plot(eps_numeric, vanish_pts, "s--", color="#1f77b4", linewidth=1.8, label="Query Vanishing")
-    ax1.plot(eps_numeric, taskpgd_pts, "^-.", color="#ff7f0e", linewidth=1.8, label="Task PGD")
+    ax1.plot(eps_numeric, taskpgd_pts, "^-.", color="#ff7f0e", linewidth=1.8, label="End-to-End PGD")
 
-    ax1.set_xlabel("Perturbation Budget $L_\\infty$ Epsilon", fontweight="bold")
-    ax1.set_ylabel("COCO mAP@50 (%)", fontweight="bold")
+    ax1.set_xlabel("Perturbation Budget $\\ell_\\infty$ ($\\epsilon$)", fontweight="bold")
+    ax1.set_ylabel("Subset mAP@50 (%)", fontweight="bold")
     ax1.set_title("(a) Perturbation Budget Sweep: mAP@50", fontweight="bold", fontsize=10)
     ax1.set_xticks(eps_numeric)
     ax1.set_xticklabels(x_tick_labels)
@@ -486,12 +547,12 @@ def plot_matched_budget_figure(json_path: Path, output_pdf: Path, output_png: Pa
     ax1.legend(loc="upper right", frameon=True)
 
     # Subplot (b): mAP@50:95 Breakdown
-    ax2.plot(eps_numeric, aqsm_map95, "o-", color="#d62728", linewidth=2.2, label="AQSM (Ours)")
+    ax2.plot(eps_numeric, aqsm_map95, "o-", color="#d62728", linewidth=2.2, label="AQSM")
     ax2.plot(eps_numeric, vanish_map95, "s--", color="#1f77b4", linewidth=1.8, label="Query Vanishing")
-    ax2.plot(eps_numeric, taskpgd_map95, "^-.", color="#ff7f0e", linewidth=1.8, label="Task PGD")
+    ax2.plot(eps_numeric, taskpgd_map95, "^-.", color="#ff7f0e", linewidth=1.8, label="End-to-End PGD")
 
-    ax2.set_xlabel("Perturbation Budget $L_\\infty$ Epsilon", fontweight="bold")
-    ax2.set_ylabel("COCO mAP@50:95 (%)", fontweight="bold")
+    ax2.set_xlabel("Perturbation Budget $\\ell_\\infty$ ($\\epsilon$)", fontweight="bold")
+    ax2.set_ylabel("Subset mAP@50:95 (%)", fontweight="bold")
     ax2.set_title("(b) Perturbation Budget Sweep: mAP@50:95", fontweight="bold", fontsize=10)
     ax2.set_xticks(eps_numeric)
     ax2.set_xticklabels(x_tick_labels)
@@ -515,15 +576,15 @@ def plot_defense_evaluation_figure(
     hardening_json_path: Optional[Path] = None,
 ) -> None:
     """
-    Vẽ Figure 8 / 9: Hiệu năng phòng thủ ESM & Đề xuất Gia cố Kiến trúc SQA (3 subplots).
+    Vẽ Figure 8 / 9: ESM, adaptive evasion, and exploratory zero-shot SQA controls (3 subplots).
       (a) ESM Detection Performance (Table 11)
       (b) White-Box Adaptive Robustness / Evasion (Carlini-Tramèr)
-      (c) SQA Architectural Hardening (Table 12) - Canvas Spatial Dispersion
+      (c) exploratory zero-shot SQA controls (Table 12) - Canvas Spatial Dispersion
     """
     data = load_json(json_path)
 
     attacks = ["aqsm", "vanishing", "taskpgd"]
-    labels = ["AQSM (Ours)", "Query Vanishing", "Task PGD"]
+    labels = ["AQSM", "Query Vanishing", "End-to-End PGD"]
 
     atk_dict = data["attacks"]
     clean_fpr = float(data["empirical_clean_fpr_pct"])
@@ -537,7 +598,7 @@ def plot_defense_evaluation_figure(
     x = np.arange(len(labels))
     bars = ax1.bar(x, tpr_vals, width=0.45, color=["#d62728", "#1f77b4", "#ff7f0e"], edgecolor="black", alpha=0.85)
     ax1.set_ylabel(f"Detection TPR (%) [Clean FPR = {clean_fpr:.2f}%]", fontweight="bold")
-    ax1.set_title("(a) ESM Detection Performance (Table 11)", fontweight="bold", fontsize=10)
+    ax1.set_title("(a) Stationary ESM Detection TPR", fontweight="bold", fontsize=10)
     ax1.set_xticks(x)
     ax1.set_xticklabels(labels, fontsize=8.5)
     ax1.set_ylim(0, 105)
@@ -579,7 +640,7 @@ def plot_defense_evaluation_figure(
             ax2.plot(lambdas, evasion_success, "s--", color="#2ca02c", linewidth=2.0, label="Evasion Success (%)")
             ax2.set_xlabel("Adaptive Evasion Weight $\\lambda$", fontweight="bold")
             ax2.set_ylabel("Rate (%)", fontweight="bold")
-            ax2.set_title("(b) White-Box Adaptive Robustness", fontweight="bold", fontsize=10)
+            ax2.set_title("(b) White-Box Adaptive ESM Evasion", fontweight="bold", fontsize=10)
             ax2.set_ylim(-5, 110)
             ax2.grid(True, linestyle="--", alpha=0.5)
             ax2.legend(loc="center right", frameon=True, fontsize=8.5)
@@ -589,14 +650,14 @@ def plot_defense_evaluation_figure(
         ax2.axis("off")
 
     # =========================================================================
-    # Subplot (c): SQA Architectural Hardening (Table 12)
+    # Subplot (c): exploratory zero-shot SQA controls
     # =========================================================================
     sqa_conditions = [
         "Standard\n(300 Dyn.)",
         "Control 1\n(Dyn. 330)",
-        "Control 2\n(Random 30)",
-        "Proposed SQA\n(Grid-30)",
-        "Adaptive\n(on SQA)"
+        "Control 2\n(Rand. 30)",
+        "SQA Calib.\n(Grid-30)",
+        "Adaptive\n(Calib.+Noise)"
     ]
     sqa_map50 = None
     if hardening_json_path and Path(hardening_json_path).exists():
@@ -628,8 +689,8 @@ def plot_defense_evaluation_figure(
         sqa_colors = ["#d62728", "#64748b", "#f59e0b", "#10b981", "#8b5cf6"]
         bars_sqa = ax3.bar(x_sqa, sqa_map50, width=0.45, color=sqa_colors, edgecolor="black", alpha=0.88)
 
-        ax3.set_ylabel("COCO mAP@50 (%) under AQSM", fontweight="bold")
-        ax3.set_title("(c) SQA Architectural Hardening (Table 12)", fontweight="bold", fontsize=10)
+        ax3.set_ylabel("Subset mAP@50 (%) under AQSM", fontweight="bold")
+        ax3.set_title("(c) Zero-Shot SQA Controls (AQSM)", fontweight="bold", fontsize=10)
         ax3.set_xticks(x_sqa)
         ax3.set_xticklabels(sqa_conditions, fontsize=8.0)
         ax3.set_ylim(0, max(max(sqa_map50, default=18.0) * 1.25, 24.0))
@@ -643,20 +704,9 @@ def plot_defense_evaluation_figure(
             ax3.annotate(f"{h:.2f}%", xy=(bar.get_x() + bar.get_width() / 2, h),
                          xytext=(0, 3), textcoords="offset points", ha="center", va="bottom", fontsize=8.0, fontweight="bold")
 
-        # Recovery highlight badge on Proposed SQA bar (dynamically calculated)
-        recovery_delta = sqa_map50[3] - sqa_map50[0]
-        badge_label = f"+{recovery_delta:.2f} pp\nRecovery" if recovery_delta >= 0 else f"{recovery_delta:.2f} pp"
-        sqa_bar = bars_sqa[3]
-        ax3.annotate(
-            badge_label,
-            xy=(sqa_bar.get_x() + sqa_bar.get_width() / 2, sqa_map50[3]),
-            xytext=(0, 15), textcoords="offset points",
-            ha="center", va="bottom", fontsize=8.0, fontweight="bold", color="#065f46",
-            bbox=dict(boxstyle="round,pad=0.25", facecolor="#d1fae5", edgecolor="#10b981", alpha=0.95)
-        )
     else:
-        ax3.set_title("(c) SQA Architectural Hardening (Table 12)", fontweight="bold", fontsize=10)
-        ax3.text(0.5, 0.5, "SQA Controls Pending\n(Run Task 8 with --run_sqa_ablation)", ha="center", va="center", fontsize=9.0, color="#64748b", transform=ax3.transAxes)
+        ax3.set_title("(c) Zero-Shot SQA Controls (AQSM)", fontweight="bold", fontsize=10)
+        ax3.text(0.5, 0.5, "SQA controls pending\n(Run Task 8 with --run_sqa_ablation)", ha="center", va="center", fontsize=9.0, color="#64748b", transform=ax3.transAxes)
         ax3.set_axis_off()
 
     output_pdf.parent.mkdir(parents=True, exist_ok=True)

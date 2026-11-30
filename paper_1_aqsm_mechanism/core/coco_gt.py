@@ -705,6 +705,7 @@ def precompute_coco_match_cache(
 def evaluate_coco_from_match_cache(
     cache: Dict[str, Any],
     indices: Optional[Sequence[int]] = None,
+    return_class_matrix: bool = False,
 ) -> Dict[str, Any]:
     """Tính nhanh COCO mAP@50, mAP@75 và mAP@50:95 từ cache đã precompute."""
     idx_arr = np.arange(cache["n_img"], dtype=np.int64) if indices is None else np.asarray(indices, dtype=np.int64)
@@ -755,15 +756,23 @@ def evaluate_coco_from_match_cache(
     valid_classes = ~np.isnan(class_ap_mat[:, 0])
     n_active_classes = int(np.sum(valid_classes))
     if n_active_classes == 0:
-        return {"mAP@50": 0.0, "mAP@75": 0.0, "mAP@50:95": 0.0, "active_classes": 0}
+        out_empty: Dict[str, Any] = {"mAP@50": 0.0, "mAP@75": 0.0, "mAP@50:95": 0.0, "active_classes": 0}
+        if return_class_matrix:
+            out_empty["class_ap_mat"] = class_ap_mat
+            out_empty["valid_classes"] = valid_classes
+        return out_empty
 
     ap_per_iou = np.mean(class_ap_mat[valid_classes], axis=0) * 100.0
-    return {
+    out_res: Dict[str, Any] = {
         "mAP@50": float(ap_per_iou[0]),
         "mAP@75": float(ap_per_iou[5]),
         "mAP@50:95": float(np.mean(ap_per_iou)),
         "active_classes": n_active_classes,
     }
+    if return_class_matrix:
+        out_res["class_ap_mat"] = class_ap_mat
+        out_res["valid_classes"] = valid_classes
+    return out_res
 
 
 def compute_pooled_coco_bootstrap_ci(
@@ -774,8 +783,9 @@ def compute_pooled_coco_bootstrap_ci(
     num_classes: int = 80,
 ) -> Dict[str, Any]:
     """
-    Tính khoảng tin cậy 95% Bootstrap theo ảnh (Image-level Bootstrap CI) cho Pooled COCO mAP@50
-    và mAP@50:95 bằng cách sử dụng match cache tiền tính toán để đạt tốc độ cao mà vẫn khớp bit-for-bit.
+    Tính khoảng tin cậy 95% Bootstrap theo ảnh (Image-level Bootstrap CI) cho Pooled COCO mAP@50,
+    mAP@50 cố định tập lớp toàn cohort (`mAP@50_fixed_classes_ci95`), và trung bình AP từng ảnh
+    (`per_image_ap50_mean` + `per_image_ap50_ci95`, không lệch mẫu hiếm).
     """
     n_img = len(gt_list)
     if n_img == 0:
@@ -784,30 +794,172 @@ def compute_pooled_coco_bootstrap_ci(
             "n_boot": 0,
             "mAP@50": 0.0,
             "mAP@50_ci95": [0.0, 0.0],
+            "mAP@50_fixed_classes_ci95": [0.0, 0.0],
             "mAP@50:95": 0.0,
             "mAP@50:95_ci95": [0.0, 0.0],
+            "per_image_ap50_mean": 0.0,
+            "per_image_ap50_ci95": [0.0, 0.0],
         }
     cache = precompute_coco_match_cache(preds, gt_list, num_classes=num_classes)
-    point = evaluate_coco_from_match_cache(cache)
+    point = evaluate_coco_from_match_cache(cache, return_class_matrix=True)
+    full_mat = point["class_ap_mat"]
+    valid_full = point["valid_classes"]
+
     rng = np.random.RandomState(int(seed))
     boot_m50 = np.empty(max(1, int(n_boot)), dtype=np.float64)
+    boot_m50_fixed = np.empty(max(1, int(n_boot)), dtype=np.float64)
     boot_m95 = np.empty(max(1, int(n_boot)), dtype=np.float64)
     for b_idx in range(max(1, int(n_boot))):
         sample_idx = rng.randint(0, n_img, size=n_img)
-        ev_b = evaluate_coco_from_match_cache(cache, indices=sample_idx)
+        ev_b = evaluate_coco_from_match_cache(cache, indices=sample_idx, return_class_matrix=True)
         boot_m50[b_idx] = ev_b["mAP@50"]
         boot_m95[b_idx] = ev_b["mAP@50:95"]
+        if np.any(valid_full):
+            col50 = ev_b["class_ap_mat"][valid_full, 0].copy()
+            missing = np.isnan(col50)
+            if np.any(missing):
+                col50[missing] = full_mat[valid_full, 0][missing]
+            boot_m50_fixed[b_idx] = float(np.mean(col50)) * 100.0
+        else:
+            boot_m50_fixed[b_idx] = 0.0
+
+    # Bootstrap không chệch trên per-image macro AP_i
+    ap50_i, _ = compute_per_image_coco_aps(preds, gt_list)
+    valid_ap_i = ap50_i[~np.isnan(ap50_i)]
+    if len(valid_ap_i) > 0:
+        rng_img = np.random.RandomState(int(seed) + 1)
+        boot_img = np.array(
+            [valid_ap_i[rng_img.randint(0, len(valid_ap_i), size=len(valid_ap_i))].mean() for _ in range(max(1, int(n_boot)))],
+            dtype=np.float64,
+        )
+        img_mean = round(float(np.mean(valid_ap_i)), 2)
+        img_ci = [round(float(np.percentile(boot_img, 2.5)), 2), round(float(np.percentile(boot_img, 97.5)), 2)]
+    else:
+        img_mean = 0.0
+        img_ci = [0.0, 0.0]
 
     ci50 = [round(float(np.percentile(boot_m50, 2.5)), 2), round(float(np.percentile(boot_m50, 97.5)), 2)]
+    ci50_fixed = [round(float(np.percentile(boot_m50_fixed, 2.5)), 2), round(float(np.percentile(boot_m50_fixed, 97.5)), 2)]
     ci95 = [round(float(np.percentile(boot_m95, 2.5)), 2), round(float(np.percentile(boot_m95, 97.5)), 2)]
     return {
         "n_images": int(n_img),
         "n_boot": int(max(1, int(n_boot))),
         "mAP@50": round(float(point["mAP@50"]), 2),
         "mAP@50_ci95": ci50,
+        "mAP@50_fixed_classes_ci95": ci50_fixed,
         "mAP@50_boot_std": round(float(np.std(boot_m50, ddof=1)) if len(boot_m50) > 1 else 0.0, 2),
         "mAP@50:95": round(float(point["mAP@50:95"]), 2),
         "mAP@50:95_ci95": ci95,
+        "per_image_ap50_mean": img_mean,
+        "per_image_ap50_ci95": img_ci,
+    }
+
+
+def evaluate_coco_with_pycocotools(
+    preds: Sequence[Dict[str, np.ndarray]],
+    gt_list: Sequence[Dict[str, Any]],
+    num_classes: int = 80,
+    canvas_size: float = 640.0,
+) -> Dict[str, Any]:
+    """
+    Đối chiếu chéo bộ chấm `evaluate_coco_predictions` với `pycocotools.cocoeval.COCOeval` chuẩn chính thức.
+    Nếu môi trường chưa cài `pycocotools`, trả về cleanly `{available: False}` để không làm gãy luồng.
+    """
+    custom_res = evaluate_coco_predictions(preds, gt_list, num_classes=num_classes)
+    try:
+        from pycocotools.coco import COCO
+        from pycocotools.cocoeval import COCOeval
+    except ImportError as exc:
+        return {
+            "available": False,
+            "reason": f"pycocotools chưa được cài đặt ({exc})",
+            "custom_mAP@50": round(float(custom_res["mAP@50"]), 4),
+            "custom_mAP@50:95": round(float(custom_res["mAP@50:95"]), 4),
+        }
+
+    import contextlib
+    import io
+
+    eff_classes = _infer_effective_num_classes(preds, gt_list, num_classes)
+    images_meta = []
+    annotations_meta = []
+    detections_meta = []
+    ann_id = 1
+    cat_ids_seen = set()
+
+    for img_idx, (gt, pr) in enumerate(zip(gt_list, preds)):
+        img_id = int(gt.get("image_id", img_idx + 1))
+        images_meta.append({"id": img_id, "width": int(canvas_size), "height": int(canvas_size)})
+
+        gt_boxes = np.asarray(gt.get("boxes_xyxy", np.zeros((0, 4))), dtype=np.float64)
+        gt_labels = np.asarray(gt.get("labels", np.zeros((0,), dtype=np.int64)), dtype=np.int64)
+        gt_crowd = np.asarray(gt.get("iscrowd", np.zeros((len(gt_boxes),), dtype=bool)), dtype=bool)
+        for b, lbl, cr in zip(gt_boxes, gt_labels, gt_crowd):
+            x1, y1, x2, y2 = b * canvas_size
+            w, h = max(0.0, float(x2 - x1)), max(0.0, float(y2 - y1))
+            cid = int(lbl)
+            cat_ids_seen.add(cid)
+            annotations_meta.append({
+                "id": ann_id,
+                "image_id": img_id,
+                "category_id": cid,
+                "bbox": [float(x1), float(y1), w, h],
+                "area": float(w * h),
+                "iscrowd": int(bool(cr)),
+            })
+            ann_id += 1
+
+        pr_boxes = np.asarray(pr.get("boxes", np.zeros((0, 4))), dtype=np.float64)
+        pr_scores = np.asarray(pr.get("scores", np.zeros((0,), dtype=np.float64)), dtype=np.float64)
+        pr_labels = np.asarray(pr.get("labels", np.zeros((0,), dtype=np.int64)), dtype=np.int64)
+        for b, sc, lbl in zip(pr_boxes, pr_scores, pr_labels):
+            x1, y1, x2, y2 = b * canvas_size
+            w, h = max(0.0, float(x2 - x1)), max(0.0, float(y2 - y1))
+            cid = int(lbl)
+            cat_ids_seen.add(cid)
+            detections_meta.append({
+                "image_id": img_id,
+                "category_id": cid,
+                "bbox": [float(x1), float(y1), w, h],
+                "score": float(sc),
+            })
+
+    all_cats = sorted(set(range(eff_classes)) | cat_ids_seen)
+    categories_meta = [{"id": cid, "name": f"cls_{cid}"} for cid in all_cats]
+
+    coco_gt = COCO()
+    coco_gt.dataset = {
+        "images": images_meta,
+        "annotations": annotations_meta,
+        "categories": categories_meta,
+    }
+    with contextlib.redirect_stdout(io.StringIO()):
+        coco_gt.createIndex()
+        coco_dt = coco_gt.loadRes(detections_meta) if detections_meta else COCO()
+        if not detections_meta:
+            coco_dt.dataset = {"images": images_meta, "annotations": [], "categories": categories_meta}
+            coco_dt.createIndex()
+        coco_eval = COCOeval(coco_gt, coco_dt, "bbox")
+        coco_eval.evaluate()
+        coco_eval.accumulate()
+        coco_eval.summarize()
+
+    pycoco_m50_95 = max(0.0, float(coco_eval.stats[0])) * 100.0
+    pycoco_m50 = max(0.0, float(coco_eval.stats[1])) * 100.0
+    pycoco_m75 = max(0.0, float(coco_eval.stats[2])) * 100.0
+    cust_m50 = float(custom_res["mAP@50"])
+    cust_m95 = float(custom_res["mAP@50:95"])
+
+    return {
+        "available": True,
+        "n_images": len(gt_list),
+        "custom_mAP@50": round(cust_m50, 4),
+        "pycocotools_mAP@50": round(pycoco_m50, 4),
+        "abs_diff_mAP@50": round(abs(cust_m50 - pycoco_m50), 4),
+        "custom_mAP@50:95": round(cust_m95, 4),
+        "pycocotools_mAP@50:95": round(pycoco_m50_95, 4),
+        "abs_diff_mAP@50:95": round(abs(cust_m95 - pycoco_m50_95), 4),
+        "pycocotools_mAP@75": round(pycoco_m75, 4),
     }
 
 

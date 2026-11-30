@@ -34,13 +34,13 @@ param (
     [int]$Threads = 8,
 
     [Parameter(Mandatory = $false)]
-    [int]$MaxSamples = 1000,
+    [int]$MaxSamples = 500,
 
     [Parameter(Mandatory = $false)]
     [string]$Model = "r18",
 
     [Parameter(Mandatory = $false)]
-    [string]$Tasks = "0,1,2,3,4,5,6,8,10,7,9",
+    [string]$Tasks = "0,1,2,3,4,5,6,8,10,11,7,9",
 
     [Parameter(Mandatory = $false)]
     [switch]$SkipCacheGen,

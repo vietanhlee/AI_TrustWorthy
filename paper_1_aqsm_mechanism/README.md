@@ -1,8 +1,7 @@
-# Mechanistic Breakdown of Dynamic Query Selection in Real-Time DEtection TRansformer
+# Encoder Memory and Query Selection under White-Box Perturbations in RT-DETR
 
-Mã nguồn thực nghiệm chuẩn công nghiệp (Production-Grade Experiment Suite) phục vụ bài báo khoa học:
-> **"Mechanistic Breakdown of Dynamic Query Selection in Real-Time DEtection TRansformer"**
-> *Submitted to Elsevier Expert Systems with Applications (EAAI).*
+Code, experiment runners, and stored artifacts supporting the current paper draft:
+> **"Encoder Memory and Query Selection under White-Box Perturbations in RT-DETR"**
 
 ---
 
@@ -15,7 +14,7 @@ paper_1_aqsm_mechanism/
 ├── run_all_experiments.py       # Master Experiment Orchestrator điều phối toàn diện
 ├── kaggle_run_experiments.py    # Runner tối ưu cho môi trường Kaggle GPU / Colab
 ├── main.tex                     # Bản thảo LaTeX hoàn chỉnh theo chuẩn Elsevier EAAI
-├── main.pdf                     # Bản PDF xuất bản (26 trang A4)
+├── main.pdf                     # Bản PDF xuất bản (17 trang A4)
 ├── refs_EAAI.bib                # Danh mục tài liệu tham khảo BibTeX chuẩn hóa
 ├── elsarticle.cls               # Document class chuẩn của nhà xuất bản Elsevier
 │
@@ -32,45 +31,43 @@ paper_1_aqsm_mechanism/
 ├── experiments/                 # Các kịch bản và engine thực nghiệm
 │   ├── config.py                # Cấu hình tập trung, siêu tham số & Hardware Auto-Detection
 │   ├── generate_adv_cache_640.py# Task 0: Sinh bộ nhớ đệm mẫu đối kháng Native 640x640
-│   ├── causal_surgery_engine.py # Engine can thiệp nhân quả 2x2 Factorial Swap
 │   ├── telemetry_analyzer.py    # Engine đo đạc Deformable Attention Telemetry
-│   ├── matched_budget_sweep.py  # Engine quét ngân sách nhiễu Matched-Budget
-│   ├── latency_profiler.py      # Engine đo đạc độ trễ phần cứng tự động theo thiết bị
-│   ├── generate_figures_and_tables.py # Engine tự động kết xuất biểu đồ vector xuất bản
 │   ├── audit_logger.py          # Audit stream logger chuẩn hóa JSONL
-│   ├── attack_engine.py         # Diagnostic Threat Engine helper
-│   └── tasks/                   # 8 Tasks thực nghiệm độc lập
+│   └── tasks/                   # Các task thực nghiệm độc lập
 │       ├── task1_causal_surgery.py          # Phẫu thuật nhân quả 6-Arm (Table 3, 4)
 │       ├── task2_encoder_query_dynamics.py  # Động lực học Encoder & Query (Table 5, 6)
 │       ├── task3_deformable_telemetry.py    # Attention Telemetry (Table 7)
 │       ├── task4_controlled_misrouting.py   # Bác bỏ giả thuyết Tautology (Table 8)
 │       ├── task5_matched_sweep.py           # Quét ngân sách đối kháng (Table 9)
-│       ├── task6_latency_profiler.py        # Hardware Latency Telemetry (Table 10)
+│       ├── task6_latency_profiler.py         # Đo độ trễ theo stage và cấu hình phần cứng
 │       ├── task7_generate_figures.py        # Xuất bản Figures 3-8 (PDF & PNG)
-│       └── task8_defense_evaluation.py      # Đánh giá ESM & Adaptive PGD (Table 11)
+│       ├── task8_defense_evaluation.py      # Đánh giá monitor và adaptive PGD
+│       ├── task9_generate_tables.py         # Kết xuất bảng từ các artifact
+│       ├── task10_multiseed_stability.py    # Độ ổn định qua nhiều seed
+│       └── task11_ablation_and_baselines.py # Ablation và baseline bổ sung
 │
-├── tools/                       # 9 công cụ chuẩn hóa phục vụ kiểm định và xuất bản
-│   ├── audit_data_provenance.py                 # Kiểm toán tính toàn vẹn 100% dữ liệu N=1,000
+├── tools/                       # Scripts phân tích, kiểm tra và xuất bản
+│   ├── audit_data_provenance.py                 # Đối chiếu metadata và artifact của các cohort đã lưu
 │   ├── generate_publication_tables.py           # Tự động xuất 12 bảng biểu chuẩn Elsevier EAAI
 │   ├── fill_experiment_results_to_paper.py      # Turnkey Tool tự động điền kết quả vào main.tex
 │   ├── run_multimodel_benchmark.py              # Benchmark so sánh RT-DETR-R18 vs RT-DETR-R50
 │   ├── evaluate_sqa_controls.py                 # Đánh giá controls và tấn công thích ứng SQA
 │   ├── compute_set_distance_and_instance_coverage.py # Khoảng cách tập hợp Hungarian / nearest-anchor
 │   ├── compute_nonparametric_statistics.py      # Thống kê phi tham số Wilcoxon & Paired Bootstrap CI
+│   ├── generate_fig12_gemini.py                 # Công cụ sinh Figure 1 & 2 qua Gemini Interactions API
 │   ├── generate_architecture_diagram.py         # Sinh sơ đồ kiến trúc vector
 │   └── generate_publication_diagrams.py         # Sinh biểu đồ phân tích xuất bản
 │
 ├── outputs/                     # Thư mục lưu trữ kết quả thực nghiệm tự động
-│   ├── tables/                  # 12 bảng LaTeX (.tex), Markdown (.md) và bảng CSV
+│   ├── tables/                  # Các bảng LaTeX (.tex), Markdown (.md) và bảng CSV
 │   ├── summary_json/            # Dữ liệu JSON tổng hợp (Ánh xạ 1:1 với Tables trong bài báo)
 │   ├── raw_csv/                 # Dữ liệu thô trên từng ảnh phục vụ kiểm toán khoa học
 │   ├── audit_streams/           # Log kiểm toán chi tiết từng bước dạng JSONL
 │   ├── logs/                    # Log thực thi của từng task
-│   └── final_experiment_manifest.json # Nghiệm thu tổng thể chuỗi thực nghiệm
+│   └── data_provenance_manifest.json # Manifest đối chiếu nguồn gốc số liệu thực nghiệm
 │
 ├── fig/                         # Hình ảnh biểu đồ vector PDF & PNG độ phân giải 300 DPI
-├── cache/adv_cache_640/         # Bộ nhớ đệm mẫu đối kháng .npz nén theo model tag
-└── legacy_archive/              # Thư mục lưu trữ các script lịch sử và patch tạm thời
+└── cache/adv_cache_640/         # Bộ nhớ đệm mẫu đối kháng .npz nén theo model tag
 ```
 
 ---
@@ -79,7 +76,7 @@ paper_1_aqsm_mechanism/
 
 ### Cách 1: Chạy toàn bộ chuỗi thực nghiệm trên GPU (Kaggle / Colab / Server)
 ```bash
-# Chạy với RT-DETR-R18 (chuẩn N = 1,000 ảnh, 0 GB đĩa với VRAM streaming)
+# Chạy với RT-DETR-R18 (ví dụ N = 1,000 ảnh; kết quả đã lưu trong bài dùng cohort chính N = 300)
 python kaggle_run_experiments.py \
   --model r18 \
   --max_samples 1000 \
@@ -103,7 +100,7 @@ python tools/run_multimodel_benchmark.py \
   --device cuda
 ```
 
-### Cách 3: Tự động điền 100% số liệu vào bài báo (Turnkey Tool)
+### Cách 3: Điền số liệu từ các artifact hiện có vào bản thảo
 Sau khi có kết quả tải về, chạy lệnh sau để tự động điền toàn bộ 12 bảng biểu vào `main.tex`:
 ```bash
 python tools/fill_experiment_results_to_paper.py --results_dir /path/to/results/summary_json
@@ -117,7 +114,7 @@ python tools/fill_experiment_results_to_paper.py --results_dir /path/to/results/
 |---|---|---|---|
 | **Table 1** | `summary_json/tripartite_ablation_results.json` | `raw_csv/table1_ablation.csv` | Ablation 3 thành phần hàm mất mát AQSM ($\mathcal{L}_{\mathrm{rank}}, \mathcal{L}_{\mathrm{suppr}}, \mathcal{L}_{\mathrm{elev}}$) |
 | **Table 2** | `summary_json/main_benchmark_results.json` | `raw_csv/table2_main_benchmark.csv` | Benchmark COCO val2017 qua các cấp độ đối kháng và kiểm chứng môi trường |
-| **Table 3 & Table 4** | `summary_json/causal_swap_results_*.json` | `raw_csv/causal_anova_per_image_*.csv` | 2×2 Factorial Tensor-Swap, Repeated-Measures ANOVA $F$-test, partial $\eta_p^2$ và 95% Paired Bootstrap CI |
+| **Table 3 & Table 4** | `summary_json/causal_swap_results_*.json` | `raw_csv/causal_anova_per_image_*.csv` | 2×2 factorial tensor-swap, repeated-measures ANOVA summaries, partial $\eta_p^2$ và paired percentile-bootstrap intervals |
 | **Table 5** | `summary_json/encoder_memory_analysis.json` | `raw_csv/encoder_query_dynamics_raw.csv` | Multi-Scale Cosine Similarity qua các tầng $S_3, S_4, S_5$ và phân tầng Foreground vs Background |
 | **Table 6** | `summary_json/query_selection_dynamics.json` | `raw_csv/encoder_query_dynamics_raw.csv` | Overlap Top-300, Top-100, Top-50; Tỷ lệ trục xuất Evicted Top-15; Object Coverage IoU $\ge 0.50$ |
 | **Table 7** | `summary_json/deformable_attention_telemetry.json` | `raw_csv/attention_telemetry_per_image.csv` | Attention Weights Entropy ($H_{\text{norm}}$), Spatial Hit Rate, Reference Coordinate Drift |
@@ -131,5 +128,5 @@ python tools/fill_experiment_results_to_paper.py --results_dir /path/to/results/
 ---
 
 ## 4. Các điểm lưu ý về tính liêm chính khoa học
-1. **Tuyệt đối không hardcode số liệu**: Mọi con số đều được tính toán trực tiếp từ trọng số mô hình gốc (`PekingU/rtdetr_r18vd` và `PekingU/rtdetr_r50vd`).
-2. **Quy trình kiểm toán độc lập**: Hệ thống tích hợp sẵn script `audit_data_provenance.py` để kiểm tra chéo tự động giữa JSON artifacts và nội dung `main.tex`, đảm bảo độ tin cậy và khả năng tái lập 100%.
+1. Kết quả được sinh bởi các runner và cấu hình trong repository; manifest mô tả cohort, checkpoint, ngân sách tấn công và artifact tương ứng. Cấu hình mặc định/siêu tham số trong code không đồng nghĩa mọi số trong bản thảo được tái sinh tự động.
+2. `audit_data_provenance.py` đối chiếu các artifact đã lưu với các trường trong manifest và bản thảo `main.tex`. Việc chạy audit phục vụ kiểm tra tính nhất quán giữa JSON/CSV và văn bản LaTeX trên cohort chính $N=300$ (RT-DETR-R18VD) và $N=200$ (RT-DETR-R50VD).

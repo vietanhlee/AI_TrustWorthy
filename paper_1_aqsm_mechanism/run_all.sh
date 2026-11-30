@@ -10,12 +10,12 @@ set -e
 # Default settings
 FOLDER_IMAGE=""
 ANNOTATIONS=""
-NUM_IMAGES=0
+NUM_IMAGES=500
 MAX_SAMPLES=0
 MODEL="r18"
 DEVICE="auto"
 BATCH_SIZE=0
-TASKS="0,1,2,3,4,5,6,8,10,7,9"
+TASKS="0,1,2,3,4,5,6,8,10,11,7,9"
 OUTPUT_DIR="outputs"
 CACHE_DIR="cache/adv_cache_640"
 FIG_DIR="fig"

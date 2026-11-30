@@ -31,64 +31,58 @@
   },
   "per_image_cell_means": {
     "Arm_A": {
-      "ap50_mean": 8396.85,
-      "ap50_std": 2016.73,
-      "ap50_sem": 116.63,
-      "ap50_median": 9174.92,
-      "ap95_mean": 6726.47,
-      "ap95_std": 2292.37,
-      "ap95_sem": 132.57,
-      "ap95_median": 6918.19
+      "ap50_mean": 83.97,
+      "ap50_std": 20.17,
+      "ap50_sem": 1.17,
+      "ap50_median": 91.75,
+      "ap95_mean": 67.26,
+      "ap95_std": 22.92,
+      "ap95_sem": 1.33
     },
     "Arm_B": {
-      "ap50_mean": 1307.92,
-      "ap50_std": 2358.23,
-      "ap50_sem": 136.38,
+      "ap50_mean": 13.08,
+      "ap50_std": 23.58,
+      "ap50_sem": 1.36,
       "ap50_median": 0.0,
-      "ap95_mean": 674.78,
-      "ap95_std": 1378.35,
-      "ap95_sem": 79.71,
-      "ap95_median": 0.0
+      "ap95_mean": 6.75,
+      "ap95_std": 13.78,
+      "ap95_sem": 0.8
     },
     "Arm_C_full": {
-      "ap50_mean": 3095.63,
-      "ap50_std": 2947.23,
-      "ap50_sem": 170.44,
-      "ap50_median": 2348.73,
-      "ap95_mean": 1820.77,
-      "ap95_std": 2029.37,
-      "ap95_sem": 117.36,
-      "ap95_median": 1011.53
+      "ap50_mean": 30.96,
+      "ap50_std": 29.47,
+      "ap50_sem": 1.7,
+      "ap50_median": 23.49,
+      "ap95_mean": 18.21,
+      "ap95_std": 20.29,
+      "ap95_sem": 1.17
     },
     "Arm_C_index": {
-      "ap50_mean": 1798.83,
-      "ap50_std": 2564.87,
-      "ap50_sem": 148.33,
-      "ap50_median": 643.56,
-      "ap95_mean": 947.55,
-      "ap95_std": 1599.5,
-      "ap95_sem": 92.5,
-      "ap95_median": 195.69
+      "ap50_mean": 17.99,
+      "ap50_std": 25.65,
+      "ap50_sem": 1.48,
+      "ap50_median": 6.44,
+      "ap95_mean": 9.48,
+      "ap95_std": 16.0,
+      "ap95_sem": 0.93
     },
     "Arm_D_full": {
-      "ap50_mean": 4597.41,
-      "ap50_std": 3245.19,
-      "ap50_sem": 187.67,
-      "ap50_median": 4686.47,
-      "ap95_mean": 3378.44,
-      "ap95_std": 2849.57,
-      "ap95_sem": 164.8,
-      "ap95_median": 2869.4
+      "ap50_mean": 45.97,
+      "ap50_std": 32.45,
+      "ap50_sem": 1.88,
+      "ap50_median": 46.86,
+      "ap95_mean": 33.78,
+      "ap95_std": 28.5,
+      "ap95_sem": 1.65
     },
     "Arm_D_index": {
-      "ap50_mean": 5629.34,
-      "ap50_std": 3128.54,
-      "ap50_sem": 180.93,
-      "ap50_median": 5228.96,
-      "ap95_mean": 4257.76,
-      "ap95_std": 2868.16,
-      "ap95_sem": 165.87,
-      "ap95_median": 3877.89
+      "ap50_mean": 56.29,
+      "ap50_std": 31.29,
+      "ap50_sem": 1.81,
+      "ap50_median": 52.29,
+      "ap95_mean": 42.58,
+      "ap95_std": 28.68,
+      "ap95_sem": 1.66
     }
   },
   "arm_definitions": {
@@ -383,5 +377,93 @@
       ]
     }
   },
-  "timestamp": "2026-11-26 10:31:51"
+  "timestamp": "2026-11-26 10:31:51",
+  "n_valid_images": 299,
+  "non_parametric_stats": {
+    "Arm_D_full_vs_Arm_B": {
+      "description": "Causal Recovery of Clean Memory",
+      "mean_diff_pp": 32.89,
+      "median_diff_pp": 27.43,
+      "std_diff": 30.32,
+      "cohen_d": 1.09,
+      "rank_biserial_r_rb": 1.0,
+      "paired_wilcoxon_stat": 4.0,
+      "paired_wilcoxon_p_value": 1.8318087368112229e-40,
+      "bootstrap_95ci_pp": [
+        29.41,
+        36.45
+      ],
+      "bootstrap_method": "paired_percentile",
+      "bootstrap_resamples": 2000,
+      "cohen_dz": 1.09
+    },
+    "Arm_D_index_vs_Arm_A": {
+      "description": "Eviction Penalty under Clean Memory",
+      "mean_diff_pp": -27.68,
+      "median_diff_pp": -24.75,
+      "std_diff": 26.26,
+      "cohen_d": -1.05,
+      "rank_biserial_r_rb": -0.98,
+      "paired_wilcoxon_stat": 278.0,
+      "paired_wilcoxon_p_value": 1.9446638168653722e-38,
+      "bootstrap_95ci_pp": [
+        -30.54,
+        -24.72
+      ],
+      "bootstrap_method": "paired_percentile",
+      "bootstrap_resamples": 2000,
+      "cohen_dz": -1.05
+    },
+    "Arm_C_full_vs_Arm_A": {
+      "description": "Memory Damage under Clean Queries",
+      "mean_diff_pp": -53.01,
+      "median_diff_pp": -52.23,
+      "std_diff": 29.92,
+      "cohen_d": -1.77,
+      "rank_biserial_r_rb": -0.999,
+      "paired_wilcoxon_stat": 26.0,
+      "paired_wilcoxon_p_value": 1.3817900294768158e-46,
+      "bootstrap_95ci_pp": [
+        -56.34,
+        -49.64
+      ],
+      "bootstrap_method": "paired_percentile",
+      "bootstrap_resamples": 2000,
+      "cohen_dz": -1.77
+    },
+    "Arm_B_vs_Arm_A": {
+      "description": "Total Joint Attack Damage",
+      "mean_diff_pp": -70.89,
+      "median_diff_pp": -75.57,
+      "std_diff": 28.14,
+      "cohen_d": -2.52,
+      "rank_biserial_r_rb": -1.0,
+      "paired_wilcoxon_stat": 0.0,
+      "paired_wilcoxon_p_value": 6.267557798734352e-49,
+      "bootstrap_95ci_pp": [
+        -74.02,
+        -67.5
+      ],
+      "bootstrap_method": "paired_percentile",
+      "bootstrap_resamples": 2000,
+      "cohen_dz": -2.52
+    },
+    "Arm_D_index_vs_Arm_D_full": {
+      "description": "Index vs Full Query Prior",
+      "mean_diff_pp": 10.32,
+      "median_diff_pp": 0.85,
+      "std_diff": 22.43,
+      "cohen_d": 0.46,
+      "rank_biserial_r_rb": 0.637,
+      "paired_wilcoxon_stat": 3609.5,
+      "paired_wilcoxon_p_value": 6.441413140578356e-15,
+      "bootstrap_95ci_pp": [
+        7.87,
+        12.88
+      ],
+      "bootstrap_method": "paired_percentile",
+      "bootstrap_resamples": 2000,
+      "cohen_dz": 0.46
+    }
+  }
 }

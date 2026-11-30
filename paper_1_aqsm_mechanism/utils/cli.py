@@ -6,6 +6,7 @@ giúp các Task 1 -> Task 8 và Orchestrator kế thừa đồng nhất, loại 
 """
 
 import argparse
+import os
 from typing import Optional
 
 from paper_1_aqsm_mechanism.experiments.config import (
@@ -16,6 +17,24 @@ from paper_1_aqsm_mechanism.experiments.config import (
     get_model_name,
     get_outputs_dir,
 )
+
+
+class _SyncSamplingModeAction(argparse.Action):
+    def __call__(self, parser, namespace, values, option_string=None):
+        setattr(namespace, self.dest, values)
+        if values is not None:
+            os.environ["EDGE_SEC_SAMPLING_MODE"] = str(values)
+            from paper_1_aqsm_mechanism.experiments.config import update_experiment_paths
+            update_experiment_paths(sampling_mode=str(values))
+
+
+class _SyncDatasetSeedAction(argparse.Action):
+    def __call__(self, parser, namespace, values, option_string=None):
+        setattr(namespace, self.dest, values)
+        if values is not None:
+            os.environ["EDGE_SEC_DATASET_SEED"] = str(int(values))
+            from paper_1_aqsm_mechanism.experiments.config import update_experiment_paths
+            update_experiment_paths(dataset_seed=int(values))
 
 
 def create_base_parser(
@@ -89,6 +108,21 @@ def create_base_parser(
         type=int,
         default=COHORT_SIZE,
         help=f"Số lượng mẫu ảnh tối đa cần đánh giá (mặc định: {COHORT_SIZE} ảnh, <= 0 để chạy toàn bộ dataset)",
+    )
+    parser.add_argument(
+        "--sampling_mode",
+        type=str,
+        default=None,
+        choices=["sequential", "random"],
+        action=_SyncSamplingModeAction,
+        help="Chiến lược chọn mẫu COCO val2017 ('sequential' hoặc 'random', mặc định đọc từ cấu hình/env)",
+    )
+    parser.add_argument(
+        "--dataset_seed",
+        type=int,
+        default=None,
+        action=_SyncDatasetSeedAction,
+        help="Random seed khi --sampling_mode random (mặc định: 42)",
     )
 
     return parser

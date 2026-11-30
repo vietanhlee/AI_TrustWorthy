@@ -21,6 +21,7 @@ from pathlib import Path
 from typing import Any, Dict, List, Tuple
 
 import numpy as np
+from scipy import stats as scipy_stats
 import torch
 from tqdm import tqdm
 
@@ -470,6 +471,32 @@ def profile_pipeline_latency(
             f"(p95={c_stats['p95_ms']:6.2f} ms) | Active boxes={active_mean}"
         )
 
+    paired_latency_comparisons: Dict[str, Any] = {}
+    base_runs = np.asarray(times_by_cond["Clean_Baseline"], dtype=np.float64)
+    rng_lat_ci = np.random.Generator(np.random.PCG64(RANDOM_SEED))
+    for cmp_cond in ["AQSM_Attack", "Task_PGD", "RT_DETR_Flooding_Sponge"]:
+        cmp_runs = np.asarray(times_by_cond[cmp_cond], dtype=np.float64)
+        n_pair = min(len(base_runs), len(cmp_runs))
+        if n_pair >= 2:
+            diff_ms = cmp_runs[:n_pair] - base_runs[:n_pair]
+            mean_d = float(np.mean(diff_ms))
+            std_d = float(np.std(diff_ms, ddof=1))
+            boot_idx = rng_lat_ci.integers(0, n_pair, size=(1000, n_pair))
+            boot_means = diff_ms[boot_idx].mean(axis=1)
+            ci_lo, ci_hi = float(np.percentile(boot_means, 2.5)), float(np.percentile(boot_means, 97.5))
+            if np.any(diff_ms != 0):
+                w_stat, w_p = scipy_stats.wilcoxon(diff_ms, alternative="two-sided")
+            else:
+                w_stat, w_p = 0.0, 1.0
+            paired_latency_comparisons[f"{cmp_cond}_vs_Clean"] = {
+                "n_paired_runs": int(n_pair),
+                "delta_mean_ms": round(mean_d, 4),
+                "delta_std_ms": round(std_d, 4),
+                "paired_bootstrap_ci95_ms": [round(ci_lo, 4), round(ci_hi, 4)],
+                "wilcoxon_w": float(w_stat),
+                "wilcoxon_p": float(w_p),
+            }
+
     cnn_baseline_res = _measure_cnn_nms_sponge_baseline(
         clean_imgs=sample_imgs_dev,
         device=device,
@@ -563,6 +590,7 @@ def profile_pipeline_latency(
             "End_to_End_Total": stats_tot,
         },
         "adversarial_latency_comparison": adv_latency_summary,
+        "paired_latency_comparisons": paired_latency_comparisons,
         "cnn_nms_sponge_baseline": cnn_baseline_res,
         "n_distinct_images_profiled": n_lat_imgs,
         "interleaved_protocol": True,

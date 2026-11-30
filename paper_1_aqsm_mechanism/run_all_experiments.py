@@ -23,13 +23,17 @@ Thực thi khép kín toàn bộ chuỗi thực nghiệm:
 """
 
 import argparse
+import hashlib
 import os
 os.environ["KMP_DUPLICATE_LIB_OK"] = "TRUE"
+import platform
 import subprocess
 import sys
 import time
 from pathlib import Path
 from typing import Any, Dict, List, Optional
+
+import numpy as np
 
 WORKSPACE_DIR = Path(__file__).resolve().parent.parent
 if str(WORKSPACE_DIR) not in sys.path:
@@ -39,7 +43,9 @@ from paper_1_aqsm_mechanism.experiments.config import (
     ADV_CACHE_DIR,
     COCO_ANN_FILE,
     COCO_VAL_DIR,
+    COHORT_SIZE,
     DEFAULT_MULTI_SEEDS,
+    DISJOINT_CAL_SIZE,
     FIG_DIR,
     LOGS_DIR,
     MODEL_NAME,
@@ -129,7 +135,12 @@ def _build_task_registry(
             "--steps", str(args.pgd_steps),
             "--threads", str(args.threads),
             "--device", str(args.device),
+            "--pgd_restarts", str(getattr(args, "pgd_restarts", 1)),
+            "--sampling_mode", str(getattr(args, "sampling_mode", "sequential")),
+            "--dataset_seed", str(getattr(args, "dataset_seed", 42)),
         ]
+        if getattr(args, "legacy_low_eps_steps", False):
+            t0_args.append("--legacy_low_eps_steps")
         if args.include_sweep:
             t0_args.append("--include_sweep")
         if args.batch_size is not None:
@@ -152,8 +163,10 @@ def _build_task_registry(
             "--threads", str(args.threads),
             "--device", str(args.device),
             "--n_runs", n_runs_val,
-            "--latency_images", str(getattr(args, "latency_images", 20)),
+            "--latency_images", str(getattr(args, "latency_images", 50)),
             "--cnn_baseline", str(getattr(args, "cnn_baseline", "retinanet")),
+            "--sampling_mode", str(getattr(args, "sampling_mode", "sequential")),
+            "--dataset_seed", str(getattr(args, "dataset_seed", 42)),
         ]
         if getattr(args, "model", None) is not None:
             t6_args.extend(["--model", str(args.model)])
@@ -166,9 +179,19 @@ def _build_task_registry(
             "--fig_dir", str(args.fig_dir),
         ]
 
+    # Task 5 args (Multi-Family Unsaturated Matched-Budget Sweep)
+    def build_task5_args() -> List[str]:
+        t5_args = list(common_args)
+        if getattr(args, "sweep_epsilons", None):
+            t5_args.extend(["--epsilons", str(args.sweep_epsilons)])
+        if getattr(args, "core_attacks_only", False):
+            t5_args.append("--core_attacks_only")
+        return t5_args
+
     # Task 8 args
     def build_task8_args() -> List[str]:
         t8_args = list(common_args)
+        t8_args.extend(["--n_cal_disjoint", str(getattr(args, "n_cal_disjoint", DISJOINT_CAL_SIZE))])
         if getattr(args, "run_sqa_ablation", False):
             t8_args.append("--run_sqa_ablation")
         return t8_args
@@ -200,7 +223,12 @@ def _build_task_registry(
     def build_task11_args() -> List[str]:
         t11_args = list(common_args)
         t11_args.extend(["--pgd_steps", str(args.pgd_steps)])
-        t11_args.extend(["--n_boot", str(getattr(args, "n_boot", 500))])
+        t11_args.extend(["--n_boot", str(getattr(args, "n_boot", 1000))])
+        if getattr(args, "run_mem_penalty_sweep", False):
+            t11_args.append("--run_mem_penalty_sweep")
+        if getattr(args, "run_pgd_convergence", False):
+            t11_args.append("--run_pgd_convergence")
+            t11_args.extend(["--convergence_samples", str(getattr(args, "convergence_samples", 60))])
         return t11_args
 
     return {
@@ -242,9 +270,9 @@ def _build_task_registry(
         },
         5: {
             "name": "Task 5 (Matched Sweep)",
-            "title": "Task 5: Matched-Budget Perturbation Sweep (Table 9, Figure 8)",
+            "title": "Task 5: Multi-Family Unsaturated Matched-Budget Sweep (Table 9)",
             "script": tasks_dir / "task5_matched_sweep.py",
-            "args_builder": lambda: list(common_args),
+            "args_builder": build_task5_args,
             "log_file": logs_dir / "task5_matched_sweep.log",
         },
         6: {
@@ -292,6 +320,91 @@ def _build_task_registry(
     }
 
 
+def _save_cohort_manifest(
+    folder_image: Path,
+    max_samples: Optional[int],
+    sampling_mode: str,
+    dataset_seed: int,
+    summary_dir: Path,
+) -> Dict[str, Any]:
+    """Lưu danh sách ID ảnh chính xác của cohort phục vụ đối chứng tái lập."""
+    valid_exts = {".jpg", ".jpeg", ".png", ".bmp"}
+    all_paths = sorted([p for p in folder_image.iterdir() if p.suffix.lower() in valid_exts]) if folder_image.is_dir() else []
+    total_avail = len(all_paths)
+    if max_samples is not None and int(max_samples) > 0:
+        n_pick = min(int(max_samples), total_avail)
+        if sampling_mode == "random" and n_pick < total_avail:
+            rng_ds = np.random.Generator(np.random.PCG64(int(dataset_seed)))
+            chosen_idx = sorted(rng_ds.choice(total_avail, size=n_pick, replace=False).tolist())
+            selected_paths = [all_paths[idx] for idx in chosen_idx]
+        else:
+            selected_paths = all_paths[:n_pick]
+    else:
+        selected_paths = all_paths
+
+    selected_names = [p.name for p in selected_paths]
+    selected_ids: List[int] = []
+    for p in selected_paths:
+        try:
+            selected_ids.append(int(p.stem))
+        except ValueError:
+            continue
+    digest = hashlib.sha256(",".join(selected_names).encode("utf-8")).hexdigest()
+    cohort_info = {
+        "sampling_mode": sampling_mode,
+        "dataset_seed": int(dataset_seed),
+        "total_available": total_avail,
+        "n_selected": len(selected_names),
+        "cohort_sha256": digest,
+        "image_ids": selected_ids,
+        "file_names_sample": selected_names[:10],
+    }
+    summary_dir.mkdir(parents=True, exist_ok=True)
+    save_json(cohort_info, summary_dir / "cohort_image_ids.json")
+    return cohort_info
+
+
+def _collect_repro_metadata(args: argparse.Namespace, chosen_model: str) -> Dict[str, Any]:
+    """Thu thập phiên bản phần mềm, git commit và cấu hình AQSM chuẩn cho manifest."""
+    import torch
+    meta: Dict[str, Any] = {
+        "python_version": platform.python_version(),
+        "torch_version": torch.__version__,
+        "model": chosen_model,
+        "sampling_mode": getattr(args, "sampling_mode", "sequential"),
+        "dataset_seed": getattr(args, "dataset_seed", 42),
+        "pgd_steps": int(args.pgd_steps),
+        "pgd_restarts": int(getattr(args, "pgd_restarts", 1)),
+        "legacy_low_eps_steps": bool(getattr(args, "legacy_low_eps_steps", False)),
+        "aqsm_canonical_params": {
+            "lambda_suppr": 1.0,
+            "lambda_rank": 1.2,
+            "lambda_elev": 0.5,
+            "bg_seed": 42,
+            "batch_size_invariant": True,
+        },
+        "cli_args": vars(args),
+    }
+    for pkg in ("transformers", "pycocotools", "scipy", "numpy"):
+        try:
+            mod = __import__(pkg)
+            meta[f"{pkg}_version"] = getattr(mod, "__version__", "unknown")
+        except Exception:
+            meta[f"{pkg}_version"] = None
+    try:
+        git_out = subprocess.run(
+            ["git", "rev-parse", "--short", "HEAD"],
+            capture_output=True,
+            text=True,
+            timeout=5,
+            cwd=str(WORKSPACE_DIR),
+        )
+        meta["git_commit"] = git_out.stdout.strip() if git_out.returncode == 0 else None
+    except Exception:
+        meta["git_commit"] = None
+    return meta
+
+
 def main():
     parser = argparse.ArgumentParser(
         description="Master Experiment Orchestrator: Chạy toàn bộ thực nghiệm Paper 1 (AQSM Mechanism)"
@@ -300,7 +413,7 @@ def main():
     parser.add_argument("--folder_image", type=str, default=str(COCO_VAL_DIR), help="Đường dẫn thư mục chứa ảnh COCO val2017 (5000 ảnh)")
     parser.add_argument("--annotations", type=str, default=str(COCO_ANN_FILE), help="Đường dẫn file instances_val2017.json")
     parser.add_argument("--model", type=str, default=str(MODEL_NAME), help="Kiến trúc hoặc checkpoint RT-DETR ('r18', 'r50', 'PekingU/rtdetr_r18vd', 'PekingU/rtdetr_r50vd')")
-    parser.add_argument("--max_samples", type=int, default=1000, help="Giới hạn số lượng ảnh chạy thực nghiệm (mặc định 1000 ảnh, 5000 cho full COCO)")
+    parser.add_argument("--max_samples", type=int, default=COHORT_SIZE, help=f"Giới hạn số lượng ảnh chạy thực nghiệm (mặc định {COHORT_SIZE} ảnh đồng nhất, 5000 cho full COCO)")
     parser.add_argument("--num_images", type=int, default=None, help="Alias tương đương --max_samples (số lượng ảnh)")
 
     # 2. Tham số lưu trữ đầu ra
@@ -315,17 +428,28 @@ def main():
 
     # 4. Tham số lựa chọn task
     parser.add_argument("--tasks", type=str, default="0,1,2,3,4,5,6,8,10,11,7,9", help="Danh sách các tasks cần chạy (phân tách bởi dấu phẩy, mặc định: 0,1,2,3,4,5,6,8,10,11,7,9)")
-    parser.add_argument("--latency_images", type=int, default=20, help="Số ảnh COCO đa dạng dùng cho profiling xen kẽ ở Task 6 (mặc định: 20)")
+    parser.add_argument("--latency_images", type=int, default=50, help="Số ảnh COCO đa dạng dùng cho profiling xen kẽ ở Task 6 (mặc định: 50)")
     parser.add_argument("--cnn_baseline", type=str, default="retinanet", choices=["none", "retinanet", "fasterrcnn"], help="Detector CNN+NMS đối chứng ở Task 6 (mặc định: retinanet)")
-    parser.add_argument("--n_boot", type=int, default=500, help="Số lần bootstrap CI trên pooled mAP ở Task 11 (mặc định: 500)")
-    parser.add_argument("--skip_cache_gen", action="store_true", default=False, help="Bỏ qua Task 0 nếu cache đã tồn tại")
+    parser.add_argument("--n_boot", type=int, default=1000, help="Số lần bootstrap CI trên pooled mAP ở Task 11 (mặc định: 1000)")
+    parser.add_argument("--skip_cache_gen", action="store_true", default=False, help="Bỏ qua Task 0 (dùng On-The-Fly VRAM streaming 0 GB đĩa nếu chưa có cache)")
     parser.add_argument("--force_recompute", action="store_true", default=False, help="Bắt buộc sinh lại cache từ đầu kể cả khi đã có")
-    parser.add_argument("--include_sweep", action="store_true", default=False, help="Sinh thêm cache eps 4 và 8 cho Task 5")
+    parser.add_argument("--include_sweep", action="store_true", default=False, help="Tiền sinh thêm cache eps 1,2,4,8 ra đĩa (mặc định False để Task 5 chạy streaming 0 GB đĩa)")
+    parser.add_argument("--sweep_epsilons", type=str, default="1,2,4,8,16", help="Danh sách epsilon /255 cho Task 5 (mặc định: '1,2,4,8,16')")
+    parser.add_argument("--core_attacks_only", action="store_true", default=False, help="Chỉ quét 3 tấn công gốc trong Task 5 thay vì đủ 8 họ + nhiễu Gauss")
+    parser.add_argument("--n_cal_disjoint", type=int, default=DISJOINT_CAL_SIZE, help=f"Cỡ tập ảnh sạch hiệu chuẩn không giao từ val2017 cho Task 8 (mặc định: {DISJOINT_CAL_SIZE})")
     parser.add_argument("--run_sqa_ablation", action="store_true", default=False, help="Chạy trực tiếp Live GPU Forward Pass cho SQA và các controls trong Task 8")
     default_seeds_str = ",".join(map(str, DEFAULT_MULTI_SEEDS))
     parser.add_argument("--run_multiseed", action="store_true", default=False, help="Bật Task 10 chạy thực nghiệm AQSM đa seed tự động khi truyền tập --tasks tùy chỉnh")
     parser.add_argument("--seeds", type=str, default=default_seeds_str, help=f"Danh sách random seeds cho Task 4 & Task 10 (mặc định: {default_seeds_str})")
     parser.add_argument("--pgd_steps", type=int, default=15, help="Số bước lặp PGD sinh mẫu đối kháng (mặc định 15)")
+    parser.add_argument("--pgd_restarts", type=int, default=1, help="Số lần restart PGD mỗi ảnh (mặc định: 1)")
+    parser.add_argument("--legacy_low_eps_steps", action="store_true", default=False, help="Giữ cắt bước <=10 cho eps<16 nếu cần tái lập cũ")
+    parser.add_argument("--sampling_mode", type=str, default="sequential", choices=["sequential", "random"], help="Chiến lược chọn mẫu COCO ('sequential' hoặc 'random')")
+    parser.add_argument("--dataset_seed", type=int, default=42, help="Seed chọn mẫu ngẫu nhiên khi --sampling_mode random (mặc định: 42)")
+    parser.add_argument("--run_mem_penalty_sweep", action="store_true", default=False, help="Quét phạt memory lambda_mem in {5,20,50} trong Task 11")
+    parser.add_argument("--run_pgd_convergence", action="store_true", default=False, help="Chạy kiểm định hội tụ PGD T in {15,30,50} và restarts in {1,3} ở Task 11")
+    parser.add_argument("--convergence_samples", type=int, default=60, help="Số ảnh con kiểm định hội tụ PGD (mặc định: 60)")
+    parser.add_argument("--skip_stats_audit", action="store_true", default=False, help="Bỏ qua bước hậu kiểm thống kê phi tham số cuối pipeline")
     parser.add_argument("--eps_255", type=float, default=None, help="Ngân sách nhiễu L_inf trên thang 255 (mặc định theo cấu hình)")
     parser.add_argument("--img_size", type=int, default=None, help="Kích thước ảnh vuông đầu vào (mặc định theo cấu hình)")
     args = parser.parse_args()
@@ -336,6 +460,10 @@ def main():
     chosen_model = resolve_model_name(args.model)
     os.environ["EDGE_SEC_MODEL"] = str(chosen_model)
     os.environ["EDGE_SEC_STEPS"] = str(args.pgd_steps)
+    os.environ["EDGE_SEC_SAMPLING_MODE"] = str(args.sampling_mode)
+    os.environ["EDGE_SEC_DATASET_SEED"] = str(args.dataset_seed)
+    os.environ["EDGE_SEC_PGD_RESTARTS"] = str(args.pgd_restarts)
+    os.environ["EDGE_SEC_LEGACY_LOW_EPS_STEPS"] = "1" if args.legacy_low_eps_steps else "0"
     eps_l_inf_arg = (float(args.eps_255) / 255.0) if args.eps_255 is not None else None
     if eps_l_inf_arg is not None:
         os.environ["EDGE_SEC_EPS"] = str(eps_l_inf_arg)
@@ -351,6 +479,10 @@ def main():
         pgd_steps=args.pgd_steps,
         eps_l_inf=eps_l_inf_arg,
         img_size=args.img_size,
+        sampling_mode=args.sampling_mode,
+        dataset_seed=args.dataset_seed,
+        pgd_restarts=args.pgd_restarts,
+        legacy_low_eps_steps=args.legacy_low_eps_steps,
     )
 
     t_global_start = time.time()
@@ -393,11 +525,24 @@ def main():
         "--device", str(args.device),
         "--model", str(chosen_model),
         "--max_samples", str(args.max_samples if args.max_samples is not None else 0),
+        "--sampling_mode", str(args.sampling_mode),
+        "--dataset_seed", str(args.dataset_seed),
     ]
     if args.batch_size is not None:
         common_args.extend(["--batch_size", str(args.batch_size)])
 
     base_dir = Path(__file__).resolve().parent
+    summary_dir_path = Path(args.output_dir) / "summary_json"
+    cohort_manifest = _save_cohort_manifest(
+        folder_image=folder_p,
+        max_samples=args.max_samples,
+        sampling_mode=args.sampling_mode,
+        dataset_seed=args.dataset_seed,
+        summary_dir=summary_dir_path,
+    )
+    if args.skip_cache_gen:
+        print(f">>> [Zero-Disk Mode] --skip_cache_gen bật: bỏ qua Task 0, các task dùng On-The-Fly VRAM streaming khi thiếu cache (Cohort={cohort_manifest['n_selected']} ảnh, sampling={args.sampling_mode}).")
+
     registry = _build_task_registry(base_dir, args, common_args)
 
     tasks_to_run = [int(t.strip()) for t in args.tasks.split(",") if t.strip().isdigit()]
@@ -434,7 +579,27 @@ def main():
             print(f"\n[LỖI NGHIÊM TRỌNG] {task_spec['name']} thất bại: {e}")
             raise
 
+    # Tự động hậu kiểm thống kê phi tham số & Holm-Bonferroni nếu đầy đủ CSV thô
+    stats_script = base_dir / "tools" / "compute_nonparametric_statistics.py"
+    raw_dir_chk = Path(args.output_dir) / "raw_csv"
+    causal_csv_chk = raw_dir_chk / "causal_anova_per_image_aqsm.csv"
+    tel_csv_chk = (raw_dir_chk / "attention_telemetry_per_image.csv").exists() or (raw_dir_chk / "deformable_attention_telemetry.csv").exists()
+    if not getattr(args, "skip_stats_audit", False) and stats_script.exists() and causal_csv_chk.exists() and tel_csv_chk:
+        try:
+            dur_stats = run_subtask(
+                script_path=stats_script,
+                args_list=["--output_dir", str(args.output_dir)],
+                task_name="Post-Run Statistical Audit & Holm-Bonferroni",
+                log_file=Path(args.output_dir) / "logs" / "stats_audit.log",
+            )
+            task_durations["Statistical Audit"] = dur_stats
+            task_statuses["Statistical Audit"] = "PASS"
+        except Exception as e_st:
+            task_statuses["Statistical Audit"] = f"WARN: {e_st}"
+            print(f"[CẢNH BÁO] Hậu kiểm thống kê không thể hoàn tất: {e_st}")
+
     total_elapsed = time.time() - t_global_start
+    repro_meta = _collect_repro_metadata(args, chosen_model=chosen_model)
 
     # Xuất manifest tổng kết
     manifest_data = {
@@ -447,7 +612,11 @@ def main():
             "total_images": img_count,
             "evaluated_images": effective_count,
             "annotations_file": str(Path(args.annotations).resolve()),
+            "sampling_mode": args.sampling_mode,
+            "dataset_seed": args.dataset_seed,
+            "cohort_sha256": cohort_manifest.get("cohort_sha256"),
         },
+        "reproducibility_metadata": repro_meta,
         "hardware_environment": hw_info,
         "task_execution_times_sec": task_durations,
         "task_statuses": task_statuses,

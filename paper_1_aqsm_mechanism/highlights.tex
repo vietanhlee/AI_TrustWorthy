@@ -1,0 +1,20 @@
+\documentclass[preprint,10pt]{elsarticle}
+\usepackage[a4paper,margin=2.2cm]{geometry}
+\usepackage{enumitem}
+\journal{Image and Vision Computing}
+
+\begin{document}
+
+\section*{Highlights}
+
+\textbf{Encoder Memory Distortion and Query-Selection Diagnostics Under White-Box Perturbations in Real-Time Detection Transformers}
+
+\begin{itemize}[leftmargin=1.5em,itemsep=6pt]
+    \item Selection-stage telemetry alone does not order cross-stage RT-DETR accuracy loss.
+    \item Corrupting encoder memory with zero selection weight evicts 78--88\% of top queries.
+    \item Decoder Query Vanishing cuts mAP@50 below encoder probes at higher memory cosine.
+    \item Permuting query-box pairings keeps 94--99\% clean mAP; center shifts drive loss.
+    \item Fixed-query GPU forward latency stays invariant within 1 ms under box flooding.
+\end{itemize}
+
+\end{document}

@@ -211,12 +211,30 @@ def run_encoder_query_dynamics_evaluation(
         cov_iou30_c = [r["cov_iou30_clean"] * 100.0 for r in all_query_records]
         cov_iou30_a = [r["cov_iou30_adv"] * 100.0 for r in all_query_records]
 
+        # 2b. Đường cong phổ điểm thực nghiệm 300 hạng (thay thế hoàn toàn nội suy 3 điểm)
+        clean_curves = np.stack([np.asarray(r["clean_top_nq_curve"], dtype=np.float64) for r in all_query_records], axis=0)
+        adv_curves = np.stack([np.asarray(r["adv_top_nq_curve"], dtype=np.float64) for r in all_query_records], axis=0)
+        ddof_curve = 1 if len(all_query_records) > 1 else 0
+        sqrt_n_curve = np.sqrt(max(1, len(all_query_records)))
+        clean_rank_curve_mean = np.round(np.mean(clean_curves, axis=0), 6).tolist()
+        clean_rank_curve_sem = np.round(np.std(clean_curves, axis=0, ddof=ddof_curve) / sqrt_n_curve, 6).tolist()
+        adv_rank_curve_mean = np.round(np.mean(adv_curves, axis=0), 6).tolist()
+        adv_rank_curve_sem = np.round(np.std(adv_curves, axis=0, ddof=ddof_curve) / sqrt_n_curve, 6).tolist()
+
         results_by_attack[atk_name] = {
             "n_proposals": n_proposals_val,
             "top300_overlap_pct": summarize_metric_list(top300_ov),
             "top100_overlap_pct": summarize_metric_list(top100_ov),
             "top50_overlap_pct": summarize_metric_list(top50_ov),
             "evicted_top15_fg_pct": summarize_metric_list(evicted),
+            "weighted_turnover": {
+                "unweighted_turnover_pct": summarize_metric_list([r["unweighted_turnover_pct"] for r in all_query_records]),
+                "conf_weighted_turnover_pct": summarize_metric_list([r["conf_weighted_turnover_pct"] for r in all_query_records]),
+                "dcg_rank_weighted_turnover_pct": summarize_metric_list([r["dcg_rank_weighted_turnover_pct"] for r in all_query_records]),
+                "top25_evicted_from_nq_pct": summarize_metric_list([r["top25_evicted_from_nq_pct"] for r in all_query_records]),
+                "top50_evicted_from_nq_pct": summarize_metric_list([r["top50_evicted_from_nq_pct"] for r in all_query_records]),
+                "top100_evicted_from_nq_pct": summarize_metric_list([r["top100_evicted_from_nq_pct"] for r in all_query_records]),
+            },
             "median_rank_shift_top15": summarize_metric_list(rank_shift_top15),
             "median_rank_shift_fg_tokens": summarize_metric_list(rank_shift_fg),
             "spearman_rho_all_proposals": summarize_metric_list(sp_rho),
@@ -255,6 +273,14 @@ def run_encoder_query_dynamics_evaluation(
                 "adv_s300": summarize_metric_list([r["adv_s300"] for r in all_query_records]),
                 "adv_dropoff": summarize_metric_list([r["adv_dropoff"] for r in all_query_records]),
                 "adv_margin": summarize_metric_list([r["adv_enc_margin"] for r in all_query_records]),
+                "clean_boundary_step_gap": summarize_metric_list([r["clean_boundary_step_gap"] for r in all_query_records]),
+                "adv_boundary_step_gap": summarize_metric_list([r["adv_boundary_step_gap"] for r in all_query_records]),
+                "clean_top_to_cutoff_span": summarize_metric_list([r["clean_top_to_cutoff_span"] for r in all_query_records]),
+                "adv_top_to_cutoff_span": summarize_metric_list([r["adv_top_to_cutoff_span"] for r in all_query_records]),
+                "clean_rank_curve_mean": clean_rank_curve_mean,
+                "clean_rank_curve_sem": clean_rank_curve_sem,
+                "adv_rank_curve_mean": adv_rank_curve_mean,
+                "adv_rank_curve_sem": adv_rank_curve_sem,
             },
         }
 
@@ -277,6 +303,9 @@ def run_encoder_query_dynamics_evaluation(
                 q_r["top100_overlap"],
                 q_r["top50_overlap"],
                 q_r["evicted_top15_ratio"],
+                round(q_r["conf_weighted_turnover_pct"], 4),
+                round(q_r["dcg_rank_weighted_turnover_pct"], 4),
+                round(q_r["top25_evicted_from_nq_pct"], 4),
                 q_r["median_rank_shift_top15"],
                 q_r.get("spearman_all_proposals", q_r.get("spearman_2100", 0.0)),
                 q_r.get("kendall_all_proposals", q_r.get("kendall_2100", 0.0)),
@@ -304,6 +333,7 @@ def run_encoder_query_dynamics_evaluation(
         "attack", "image_index", "image_id",
         "cos_s3", "cos_s4", "cos_s5", "cos_fg", "cos_bg", "cos_all",
         "top300_overlap", "top100_overlap", "top50_overlap", "evicted_top15",
+        "conf_weighted_turnover_pct", "dcg_rank_weighted_turnover_pct", "top25_evicted_from_nq_pct",
         "rank_shift_top15", "spearman_all_proposals", "kendall_all_proposals", "spearman_2100", "kendall_2100",
         "cov_center_clean", "cov_center_adv", "cov_iou50_clean", "cov_iou50_adv",
         "clean_dropoff", "adv_dropoff",

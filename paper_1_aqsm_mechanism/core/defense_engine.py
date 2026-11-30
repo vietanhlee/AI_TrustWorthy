@@ -66,13 +66,17 @@ class SingleFeatureMonitor:
 class EncoderSelectionMonitor:
     """
     Bộ giám sát quá trình chọn Query tại cửa ngõ Hybrid Encoder (ESM):
-    Đo đạc 2 đặc trưng thống kê chủ chốt từ phân phối xác suất sigmoid của candidates:
-    1. `enc_dropoff`: Tỷ số giữa candidate xếp thứ 1 và candidate xếp thứ 300:
-       dropoff = max(s_1, 1e-4) / max(s_300, 1e-4)
-       Dưới đòn AQSM, object thật bị dìm và background bị nâng, làm phân phối bị bẹt hoặc đảo lộn.
-    2. `enc_margin`: Khoảng cách tin cậy giữa candidate thứ 300 và candidate thứ 301:
-       margin = s_300 - s_301
+    Đo đạc 2 đặc trưng thống kê trơn, khả vi và nhất quán hoàn toàn với bộ tối ưu Adaptive Evasion:
+    1. `enc_dropoff`: Tỷ số có làm trơn giữa candidate xếp thứ 1 và candidate xếp thứ N_q:
+       dropoff = (s_(1) + 1e-4) / (s_(N_q) + 1e-4)
+    2. `enc_margin` (`selection_mean_margin`): Chênh lệch điểm trung bình giữa nhóm Top-N_q được chọn
+       và nhóm nền còn lại (S - N_q ứng viên):
+       margin = mean(s_(1:N_q)) - mean(s_(N_q+1:S))
+       Đặc trưng này ổn định thống kê hơn nhiều so với bước nhảy rời rạc s_(300) - s_(301) (~1e-4)
+       và khớp chính xác mục tiêu khả vi trong `AdaptiveAttackCalibrator` & `generate_adaptive_esm_attack`.
     """
+
+    SMOOTH_EPS: float = 1e-4
 
     def __init__(self, target_fpr: float = 0.05, num_queries: int = 300):
         self.target_fpr = target_fpr
@@ -83,14 +87,18 @@ class EncoderSelectionMonitor:
         self.cal_max_scores: np.ndarray = np.array([], dtype=np.float64)
         self.is_fitted: bool = False
 
-    @staticmethod
-    def extract_features_from_logits(
+    @classmethod
+    def extract_detailed_features_from_logits(
+        cls,
         enc_logits: torch.Tensor,
         num_queries: int = 300,
-    ) -> Tuple[np.ndarray, np.ndarray]:
+    ) -> Tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
         """
-        Trích xuất (dropoffs, margins) từ enc_outputs_class [B, S, C] hoặc [B, S].
-        Tự động thích ứng với số lượng query N_q (300 với RT-DETR, 100 với DETR) và số ứng viên S.
+        Trích xuất đầy đủ 4 đại lượng phổ điểm chọn lọc (không gây nhầm lẫn tên gọi):
+          - `dropoffs`: (s_(1) + 1e-4) / (s_(N_q) + 1e-4)
+          - `selection_margins`: mean(s_(1:N_q)) - mean(s_(N_q+1:S))
+          - `boundary_step_gaps`: s_(N_q) - s_(N_q+1)
+          - `top_to_cutoff_spans`: s_(1) - s_(N_q)
         """
         probs = torch.sigmoid(enc_logits)
         if probs.dim() == 3:
@@ -98,16 +106,38 @@ class EncoderSelectionMonitor:
         else:
             max_probs = probs
 
-        # Sắp xếp giảm dần theo hàng (tự điều chỉnh theo số query N_q và số ứng viên S)
         sorted_probs, _ = torch.sort(max_probs, dim=-1, descending=True)
-        k_idx = min(max(0, int(num_queries) - 1), max(0, sorted_probs.shape[1] - 1))
-        s_1 = sorted_probs[:, 0].detach().cpu().numpy()
-        s_nq = sorted_probs[:, k_idx].detach().cpu().numpy()
-        s_nq_next = sorted_probs[:, k_idx + 1].detach().cpu().numpy() if sorted_probs.shape[1] > k_idx + 1 else np.zeros_like(s_nq)
+        total_s = int(sorted_probs.shape[1])
+        n_q = min(max(1, int(num_queries)), max(1, total_s))
+        k_idx = n_q - 1
 
-        dropoffs = np.maximum(s_1, 1e-6) / np.maximum(s_nq, 1e-6)
-        margins = s_nq - s_nq_next
-        return dropoffs, margins
+        s_np = sorted_probs.detach().cpu().numpy().astype(np.float64)
+        s_1 = s_np[:, 0]
+        s_nq = s_np[:, k_idx]
+        s_nq_next = s_np[:, k_idx + 1] if total_s > k_idx + 1 else np.zeros_like(s_nq)
+
+        dropoffs = (s_1 + cls.SMOOTH_EPS) / (s_nq + cls.SMOOTH_EPS)
+        top_mean = np.mean(s_np[:, :n_q], axis=1)
+        bg_mean = np.mean(s_np[:, n_q:], axis=1) if total_s > n_q else np.zeros_like(top_mean)
+        selection_margins = top_mean - bg_mean
+        boundary_step_gaps = s_nq - s_nq_next
+        top_to_cutoff_spans = s_1 - s_nq
+        return dropoffs, selection_margins, boundary_step_gaps, top_to_cutoff_spans
+
+    @classmethod
+    def extract_features_from_logits(
+        cls,
+        enc_logits: torch.Tensor,
+        num_queries: int = 300,
+    ) -> Tuple[np.ndarray, np.ndarray]:
+        """
+        Trích xuất cặp đặc trưng chính (dropoffs, selection_margins) từ enc_outputs_class [B, S, C] hoặc [B, S].
+        """
+        dropoffs, selection_margins, _, _ = cls.extract_detailed_features_from_logits(
+            enc_logits,
+            num_queries=num_queries,
+        )
+        return dropoffs, selection_margins
 
     def fit(self, enc_logits_list: Sequence[torch.Tensor]) -> None:
         all_dropoffs = []
@@ -441,3 +471,110 @@ class ActiveBoxCountMonitor:
             }
 
         return out
+
+
+class EncoderMemoryMonitor:
+    """
+    Bộ giám sát tính toàn vẹn biểu diễn đặc trưng Hybrid Encoder (Encoder Memory Monitor - EMM)
+    không cần ảnh sạch tham chiếu (reference-free):
+      1. `scale_norm_ratio`: Tỷ số chuẩn L2 trung bình của token giữa tầng phân giải mịn S3 và tầng thô cuối pyramid.
+      2. `spatial_roughness`: Độ gồ ghề không gian (sai phân L2 tương đối giữa các token lân cận trên tầng mịn S3).
+    Hỗ trợ đồng thời trích xuất đặc trưng khả vi (PyTorch tensor) cho kiểm thử Adaptive White-Box Evasion.
+    """
+
+    def __init__(self, target_fpr: float = 0.05):
+        self.target_fpr = float(target_fpr)
+        self.ratio_mon = SingleFeatureMonitor(target_fpr=target_fpr)
+        self.rough_mon = SingleFeatureMonitor(target_fpr=target_fpr)
+        self.fused_thresh: float = 0.0
+        self.cal_ratio_bounds: Tuple[float, float] = (0.5, 2.0)
+        self.cal_rough_bounds: Tuple[float, float] = (0.1, 1.5)
+        self.is_fitted: bool = False
+
+    @staticmethod
+    def extract_features_torch(encoder_hidden_states: Any) -> Tuple[torch.Tensor, torch.Tensor]:
+        """Trích xuất (scale_norm_ratio, spatial_roughness) dưới dạng tensor PyTorch khả vi [B]."""
+        if isinstance(encoder_hidden_states, (list, tuple)) and len(encoder_hidden_states) >= 2:
+            fine = encoder_hidden_states[0]
+            coarse = encoder_hidden_states[-1]
+            # Chấp nhận cả [B, C, H, W] và [B, S, C]
+            if fine.ndim == 4:
+                fine_norm = torch.sqrt(torch.sum(fine ** 2, dim=1) + 1e-8).mean(dim=(1, 2))
+                dx = torch.sqrt(torch.sum((fine[:, :, :, 1:] - fine[:, :, :, :-1]) ** 2, dim=1) + 1e-8).mean(dim=(1, 2))
+                dy = torch.sqrt(torch.sum((fine[:, :, 1:, :] - fine[:, :, :-1, :]) ** 2, dim=1) + 1e-8).mean(dim=(1, 2))
+                rough = 0.5 * (dx + dy) / (fine_norm + 1e-6)
+            else:
+                fine_norm = torch.sqrt(torch.sum(fine ** 2, dim=-1) + 1e-8).mean(dim=-1)
+                d1 = torch.sqrt(torch.sum((fine[:, 1:, :] - fine[:, :-1, :]) ** 2, dim=-1) + 1e-8).mean(dim=-1)
+                rough = d1 / (fine_norm + 1e-6)
+            if coarse.ndim == 4:
+                coarse_norm = torch.sqrt(torch.sum(coarse ** 2, dim=1) + 1e-8).mean(dim=(1, 2))
+            else:
+                coarse_norm = torch.sqrt(torch.sum(coarse ** 2, dim=-1) + 1e-8).mean(dim=-1)
+            ratio = fine_norm / (coarse_norm + 1e-6)
+            return ratio, rough
+
+        # Fallback khi nhận tensor đơn [B, S, C] hoặc [B, C, H, W]
+        h = encoder_hidden_states[0] if isinstance(encoder_hidden_states, (list, tuple)) else encoder_hidden_states
+        if h.ndim == 4:
+            tok_norm = torch.sqrt(torch.sum(h ** 2, dim=1) + 1e-8).mean(dim=(1, 2))
+            dx = torch.sqrt(torch.sum((h[:, :, :, 1:] - h[:, :, :, :-1]) ** 2, dim=1) + 1e-8).mean(dim=(1, 2))
+            dy = torch.sqrt(torch.sum((h[:, :, 1:, :] - h[:, :, :-1, :]) ** 2, dim=1) + 1e-8).mean(dim=(1, 2))
+            rough = 0.5 * (dx + dy) / (tok_norm + 1e-6)
+            return torch.ones_like(rough), rough
+
+        n_tok = h.shape[1]
+        split_idx = max(1, int(round(0.75 * n_tok)))
+        fine = h[:, :split_idx, :]
+        coarse = h[:, split_idx:, :] if split_idx < n_tok else h
+        fine_norm = torch.sqrt(torch.sum(fine ** 2, dim=-1) + 1e-8).mean(dim=-1)
+        coarse_norm = torch.sqrt(torch.sum(coarse ** 2, dim=-1) + 1e-8).mean(dim=-1)
+        ratio = fine_norm / (coarse_norm + 1e-6)
+        if fine.shape[1] > 1:
+            d1 = torch.sqrt(torch.sum((fine[:, 1:, :] - fine[:, :-1, :]) ** 2, dim=-1) + 1e-8).mean(dim=-1)
+            rough = d1 / (fine_norm + 1e-6)
+        else:
+            rough = torch.zeros_like(ratio)
+        return ratio, rough
+
+    @classmethod
+    def extract_features(cls, encoder_hidden_states: Any) -> Tuple[np.ndarray, np.ndarray]:
+        """Trích xuất mảng NumPy (scale_norm_ratio, spatial_roughness) theo từng ảnh."""
+        with torch.no_grad():
+            r_t, s_t = cls.extract_features_torch(encoder_hidden_states)
+        return r_t.detach().cpu().numpy().astype(np.float64), s_t.detach().cpu().numpy().astype(np.float64)
+
+    def fit(self, hidden_batches: Sequence[Any]) -> None:
+        all_ratios: List[float] = []
+        all_roughs: List[float] = []
+        for hb in hidden_batches:
+            r, s = self.extract_features(hb)
+            all_ratios.extend(r.tolist())
+            all_roughs.extend(s.tolist())
+
+        self.ratio_mon.fit(all_ratios)
+        self.rough_mon.fit(all_roughs)
+        self.cal_ratio_bounds = (self.ratio_mon.lower_thresh, self.ratio_mon.upper_thresh)
+        self.cal_rough_bounds = (self.rough_mon.lower_thresh, self.rough_mon.upper_thresh)
+        s_r = self.ratio_mon.score(all_ratios)
+        s_g = self.rough_mon.score(all_roughs)
+        max_scores = np.maximum(s_r, s_g)
+        self.fused_thresh = float(np.percentile(max_scores, (1.0 - self.target_fpr) * 100.0)) if max_scores.size > 0 else 1.0
+        self.is_fitted = True
+
+    def score_batches(self, hidden_batches: Sequence[Any]) -> np.ndarray:
+        if not self.is_fitted:
+            raise RuntimeError("EncoderMemoryMonitor chưa được fit trên dữ liệu hiệu chuẩn!")
+        all_ratios: List[float] = []
+        all_roughs: List[float] = []
+        for hb in hidden_batches:
+            r, s = self.extract_features(hb)
+            all_ratios.extend(r.tolist())
+            all_roughs.extend(s.tolist())
+        return np.maximum(self.ratio_mon.score(all_ratios), self.rough_mon.score(all_roughs))
+
+    def score(self, encoder_hidden_states: Any) -> np.ndarray:
+        return self.score_batches([encoder_hidden_states])
+
+    def predict(self, encoder_hidden_states: Any) -> np.ndarray:
+        return (self.score(encoder_hidden_states) >= self.fused_thresh).astype(int)

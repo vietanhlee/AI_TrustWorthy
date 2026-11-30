@@ -269,7 +269,7 @@ class TestEndToEndPipelineSmoke(unittest.TestCase):
         with patch.object(
             task5_matched_sweep,
             "load_cached_adv_images",
-            side_effect=lambda attack, **kw: (atk_map[attack], {"source": "smoke"}),
+            side_effect=lambda attack, **kw: (atk_map[attack], {"source": "smoke"}) if attack in atk_map else (_ for _ in ()).throw(FileNotFoundError(attack)),
         ):
             res = task5_matched_sweep.run_matched_budget_sweep(
                 wrapper=self.wrapper,
@@ -277,11 +277,15 @@ class TestEndToEndPipelineSmoke(unittest.TestCase):
                 gt_list=self.dataset.gt_list,
                 image_ids=self.dataset.image_ids,
                 epsilons=[4.0 / 255.0, 8.0 / 255.0, 16.0 / 255.0],
+                attacks=("aqsm", "vanishing", "taskpgd", "box_misalign"),
+                pgd_steps=1,
                 batch_size=4,
                 cache_dir=self.cache_dir,
             )
         self.assertIn("sweep_results", res)
         self.assertIn("aqsm", res["sweep_results"])
+        self.assertIn("two_stage_diagnostic_regression", res)
+        self.assertIn("pycocotools_parity", res)
 
     def test_06_task6_latency_profiler_smoke(self):
         from paper_1_aqsm_mechanism.experiments.tasks import task6_latency_profiler
@@ -307,6 +311,8 @@ class TestEndToEndPipelineSmoke(unittest.TestCase):
             "--device", "cpu",
             "--n_runs", "2",
             "--warmup", "1",
+            "--latency_images", "2",
+            "--cnn_baseline", "none",
             "--threads", "2",
         ]
         with patch.object(task6_latency_profiler, "RTDETRModelWrapper", side_effect=self._make_wrapper_factory()), \

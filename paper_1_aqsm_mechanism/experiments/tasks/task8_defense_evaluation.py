@@ -25,15 +25,22 @@ WORKSPACE_DIR = Path(__file__).resolve().parent.parent.parent.parent
 if str(WORKSPACE_DIR) not in sys.path:
     sys.path.insert(0, str(WORKSPACE_DIR))
 
+from paper_1_aqsm_mechanism.core.adaptive_calibrator import AdaptiveAttackCalibrator
 from paper_1_aqsm_mechanism.core.adv_cache import load_cached_adv_images
 from paper_1_aqsm_mechanism.core.coco_gt import (
+    compute_per_image_coco_aps,
     evaluate_coco_predictions,
     postprocess_rtdetr_predictions,
 )
-from paper_1_aqsm_mechanism.core.dataset_loader import FlexibleCOCODataset
+from paper_1_aqsm_mechanism.core.dataset_loader import (
+    FlexibleCOCODataset,
+    load_disjoint_clean_calibration_proxy,
+)
 from paper_1_aqsm_mechanism.core.defense_engine import (
     ActiveBoxCountMonitor,
+    EncoderMemoryMonitor,
     EncoderSelectionMonitor,
+    SingleFeatureMonitor,
     SpatialConsistencyMonitor,
     evaluate_defense_cohort,
 )
@@ -50,6 +57,7 @@ from paper_1_aqsm_mechanism.experiments.config import (
     configure_cpu_threads,
     detect_hardware_environment,
     get_device,
+    get_disjoint_cal_size,
     get_epsilon_l_inf,
     get_img_size,
     get_pgd_num_steps,
@@ -60,6 +68,40 @@ from paper_1_aqsm_mechanism.experiments.config import (
 )
 from paper_1_aqsm_mechanism.utils.cli import create_base_parser
 from paper_1_aqsm_mechanism.utils.io_helpers import save_json
+
+
+def _evaluate_unified_attack_failure_flags(
+    clean_top_confs: np.ndarray,
+    adv_top_confs: np.ndarray,
+    clean_ap50_vec: Optional[np.ndarray] = None,
+    adv_ap50_vec: Optional[np.ndarray] = None,
+) -> Tuple[np.ndarray, np.ndarray]:
+    """
+    Định nghĩa thống nhất tiêu chuẩn đòn tấn công còn hiệu lực trên từng ảnh (per-image failure)
+    áp dụng đồng bộ cho MỌI bộ giám sát (ESM, SCM, BCM, EMM, Ensemble):
+      1. `conf_suppressed_flags` (tiêu chí dìm độ tự tin): max_q p_adv < 0.35 hoặc < 0.5 * max_q p_clean.
+      2. `ap_collapsed_flags` (tiêu chí sụt giảm phát hiện có kiểm chứng IoU):
+         - Với ảnh có nhãn GT hợp lệ: AP@50_adv < 0.5 * AP@50_clean (nếu AP@50_clean > 0),
+           hoặc giữ AP@50_adv == 0 kèm conf_suppressed_flags (nếu AP@50_clean == 0).
+         - Với ảnh không có GT: fallback sang `conf_suppressed_flags`.
+    """
+    n_b = len(adv_top_confs)
+    conf_flags = (adv_top_confs < 0.35) | (adv_top_confs < clean_top_confs * 0.5)
+    if clean_ap50_vec is None or adv_ap50_vec is None or len(clean_ap50_vec) != n_b or len(adv_ap50_vec) != n_b:
+        return conf_flags.astype(bool), conf_flags.astype(bool)
+
+    ap_flags = np.zeros(n_b, dtype=bool)
+    for i in range(n_b):
+        c_ap = clean_ap50_vec[i]
+        a_ap = adv_ap50_vec[i]
+        if np.isfinite(c_ap) and np.isfinite(a_ap):
+            if c_ap > 1e-4:
+                ap_flags[i] = bool(a_ap < 0.5 * c_ap)
+            else:
+                ap_flags[i] = bool(a_ap <= 1e-4 and conf_flags[i])
+        else:
+            ap_flags[i] = bool(conf_flags[i])
+    return conf_flags.astype(bool), ap_flags
 
 
 def _compute_scm_differentiable_penalty(
@@ -97,6 +139,7 @@ def run_adaptive_monitor_suite_test(
     esm_monitor: Optional[EncoderSelectionMonitor] = None,
     scm_monitor: Optional[SpatialConsistencyMonitor] = None,
     box_monitor: Optional[ActiveBoxCountMonitor] = None,
+    emm_monitor: Optional[EncoderMemoryMonitor] = None,
     n_samples: int = 50,
     lambdas: Sequence[float] = (0.5, 1.0, 2.0),
     batch_size: int = 4,
@@ -110,11 +153,8 @@ def run_adaptive_monitor_suite_test(
     Thực nghiệm White-Box Adaptive Evasion thực thụ nhắm vào:
       - target_mode == 'scm': Né tránh SpatialConsistencyMonitor.
       - target_mode == 'bcm': Né tránh ActiveBoxCountMonitor (soft-clamping cardinality penalty).
-      - target_mode == 'ensemble': Né tránh đồng thời cả 3 kênh (ESM + SCM + BCM Max-OR Union).
-
-    Báo cáo đầy đủ TPR bị phát hiện thật, Raw Bypass (%), Attack Effectiveness (%) và
-    Joint Conditioned Evasion Success (%) (= không bị phát hiện VÀ đồng thời làm sụp đổ phát hiện)
-    cũng như Post-Attack mAP@50 (%).
+      - target_mode == 'emm': Né tránh EncoderMemoryMonitor (tỷ số chuẩn L2 đa tầng & spatial roughness).
+      - target_mode == 'ensemble': Né tránh đồng thời các kênh đã gắn.
     """
     model = wrapper.model
     device = wrapper.device
@@ -145,14 +185,29 @@ def run_adaptive_monitor_suite_test(
         bcm_target = float(np.median(box_monitor.cal_counts)) if box_monitor.cal_counts.size > 0 else 8.0
     else:
         bcm_low, bcm_high, bcm_target = 2.0, 20.0, 8.0
+    emm_ratio_bounds = emm_monitor.cal_ratio_bounds if (emm_monitor is not None and emm_monitor.is_fitted) else (0.5, 2.0)
+    emm_rough_bounds = emm_monitor.cal_rough_bounds if (emm_monitor is not None and emm_monitor.is_fitted) else (0.1, 1.5)
 
     results: Dict[str, Any] = {}
     print(f"\n[Adaptive {target_mode.upper()} Evasion] Đánh giá trên N={n_eval} ảnh (batch_size={batch_size}, steps={n_steps})...")
 
+    clean_ap50_slice: Optional[np.ndarray] = None
+    if gt_list is not None and n_eval > 0:
+        clean_slice_preds: List[Dict[str, Any]] = []
+        with torch.no_grad():
+            for c_s in range(0, n_eval, batch_size):
+                c_e = min(n_eval, c_s + batch_size)
+                cb = clean_imgs[c_s:c_e]
+                if hasattr(cb, "to"):
+                    cb = cb.to(device)
+                co = model(cb)
+                clean_slice_preds.extend(postprocess_rtdetr_predictions(co.logits, co.pred_boxes, mode=pp_mode))
+        clean_ap50_slice, _ = compute_per_image_coco_aps(clean_slice_preds, list(gt_list[:n_eval]))
+
     for lam in lambdas:
         all_detected: List[int] = []
-        all_effective: List[int] = []
-        all_joint: List[int] = []
+        all_clean_top_confs: List[float] = []
+        all_adv_top_confs: List[float] = []
         adaptive_preds_eval: List[Dict[str, Any]] = []
         active_box_counts: List[float] = []
         t_start = time.time()
@@ -224,12 +279,13 @@ def run_adaptive_monitor_suite_test(
                     enc_logits = out.enc_outputs_class if has_enc else out.logits
                     probs_e = torch.sigmoid(enc_logits) if (has_enc or is_sigmoid) else torch.softmax(enc_logits, dim=-1)[..., :-1]
                     max_p_e, _ = probs_e.max(dim=-1)
-                    k_top_n = min(n_q_model + 1, max_p_e.shape[1])
-                    k_nq_idx = min(n_q_model - 1, k_top_n - 1)
-                    topk_vals, _ = torch.topk(max_p_e, k=k_top_n, dim=-1)
-                    diff_drop = topk_vals[:, 0] / (topk_vals[:, k_nq_idx].clamp(min=1e-4) + 1e-4)
-                    next_v = topk_vals[:, k_nq_idx + 1] if topk_vals.shape[1] > k_nq_idx + 1 else torch.zeros_like(topk_vals[:, k_nq_idx])
-                    diff_marg = topk_vals[:, k_nq_idx] - next_v
+                    k_nq_eff = min(n_q_model, max_p_e.shape[1])
+                    topk_vals, _ = torch.topk(max_p_e, k=k_nq_eff, dim=-1)
+                    diff_drop = (topk_vals[:, 0] + 1e-4) / (topk_vals[:, -1] + 1e-4)
+                    top_mean = topk_vals.mean(dim=-1)
+                    bg_cnt = max_p_e.shape[1] - k_nq_eff
+                    bg_mean = (max_p_e.sum(dim=-1) - topk_vals.sum(dim=-1)) / float(bg_cnt) if bg_cnt > 0 else torch.zeros_like(top_mean)
+                    diff_marg = top_mean - bg_mean
                     evasion_loss = evasion_loss + F.mse_loss(diff_drop, torch.full_like(diff_drop, target_drop)) + 10.0 * F.mse_loss(diff_marg, torch.full_like(diff_marg, target_margin))
 
                 if target_mode in ("scm", "ensemble"):
@@ -243,6 +299,19 @@ def run_adaptive_monitor_suite_test(
                     pen_hi = F.relu(soft_cnt - (bcm_high - 0.5))
                     pen_mid = ((soft_cnt - bcm_target) / max(bcm_high - bcm_low, 2.0)) ** 2
                     evasion_loss = evasion_loss + (pen_lo ** 2 + pen_hi ** 2 + 0.25 * pen_mid).mean()
+
+                if target_mode in ("emm", "ensemble") and emm_monitor is not None:
+                    enc_h = getattr(out, "encoder_last_hidden_state", None)
+                    if enc_h is not None:
+                        r_t, g_t = EncoderMemoryMonitor.extract_features_torch(enc_h)
+                        r_lo, r_hi = emm_ratio_bounds
+                        g_lo, g_hi = emm_rough_bounds
+                        p_r = F.relu(r_lo - r_t) + F.relu(r_t - r_hi)
+                        p_g = F.relu(g_lo - g_t) + F.relu(g_t - g_hi)
+                        evasion_loss = evasion_loss + (
+                            (p_r / max(abs(r_hi - r_lo), 1e-3)) ** 2
+                            + (p_g / max(abs(g_hi - g_lo), 1e-3)) ** 2
+                        ).mean()
 
                 total_loss = task_loss + float(lam) * evasion_loss
 
@@ -271,6 +340,11 @@ def run_adaptive_monitor_suite_test(
                     b_cnts = box_monitor.count_active_boxes(final_out.logits.cpu())
                     active_box_counts.extend(b_cnts.tolist())
                     det_flags |= (box_monitor.twosided_monitor.predict(b_cnts) == 1)
+                if target_mode in ("emm", "ensemble") and emm_monitor is not None:
+                    f_enc_h = getattr(final_out, "encoder_last_hidden_state", None)
+                    if f_enc_h is not None:
+                        f_enc_cpu = [t.cpu() for t in f_enc_h] if isinstance(f_enc_h, (list, tuple)) else f_enc_h.cpu()
+                        det_flags |= (emm_monitor.predict(f_enc_cpu) == 1)
 
                 if gt_list is not None:
                     adaptive_preds_eval.extend(
@@ -281,40 +355,34 @@ def run_adaptive_monitor_suite_test(
                 adv_max_p, _ = adv_p.max(dim=-1)
                 adv_top_confs = adv_max_p.max(dim=-1).values.cpu().numpy()
 
-                for b_i in range(b_len):
-                    is_det = bool(det_flags[b_i])
-                    if target_mode == "bcm" and gt_list is not None and len(adaptive_preds_eval) > 0:
-                        # Với BCM, kẻ tấn công có thể giữ ~8 dummy boxes >= 0.35 ở vùng nền, nên đo effectiveness bằng per-image AP collapse (< 50% clean AP hoặc conf < 0.35)
-                        img_idx = b_start + b_i
-                        gt_b = gt_list[img_idx].get("boxes_xyxy", np.zeros((0, 4), dtype=np.float32)) if img_idx < len(gt_list) else np.zeros((0, 4), dtype=np.float32)
-                        pr_b = adaptive_preds_eval[-b_len + b_i]
-                        # Kiểm tra xem mọi box active còn trúng IoU>=0.5 với bất kỳ GT nào không
-                        act_mask = pr_b["scores"] >= 0.35
-                        if len(gt_b) > 0 and np.any(act_mask):
-                            from paper_1_aqsm_mechanism.core.mechanism_analyzer import _box_iou_np
-                            max_iou = float(np.max(_box_iou_np(pr_b["boxes"][act_mask], gt_b)))
-                            is_eff = bool(max_iou < 0.50 or adv_top_confs[b_i] < clean_top_confs[b_i] * 0.5)
-                        else:
-                            is_eff = bool(adv_top_confs[b_i] < 0.35 or len(gt_b) == 0)
-                    else:
-                        is_eff = bool(adv_top_confs[b_i] < 0.35 or adv_top_confs[b_i] < clean_top_confs[b_i] * 0.5)
-
-                    all_detected.append(int(is_det))
-                    all_effective.append(int(is_eff))
-                    all_joint.append(int((not is_det) and is_eff))
+                all_detected.extend(det_flags.astype(int).tolist())
+                all_clean_top_confs.extend(clean_top_confs.tolist())
+                all_adv_top_confs.extend(adv_top_confs.tolist())
 
             del adv, sub_clean
             if torch.cuda.is_available():
                 torch.cuda.empty_cache()
 
-        tpr_det = float(np.mean(all_detected)) * 100.0 if all_detected else 0.0
-        raw_bypass = 100.0 - tpr_det
-        eff_rate = float(np.mean(all_effective)) * 100.0 if all_effective else 0.0
-        joint_rate = float(np.mean(all_joint)) * 100.0 if all_joint else 0.0
+        det_arr = np.asarray(all_detected, dtype=bool)
+        adv_ap50_slice: Optional[np.ndarray] = None
         post_map50 = None
         if gt_list is not None and adaptive_preds_eval:
-            ev_map = evaluate_coco_predictions(adaptive_preds_eval, list(gt_list[:len(adaptive_preds_eval)]))
+            sub_gt_eval = list(gt_list[:len(adaptive_preds_eval)])
+            ev_map = evaluate_coco_predictions(adaptive_preds_eval, sub_gt_eval)
             post_map50 = round(float(ev_map.get("mAP@50", 0.0)), 2)
+            adv_ap50_slice, _ = compute_per_image_coco_aps(adaptive_preds_eval, sub_gt_eval)
+
+        conf_eff_flags, ap_eff_flags = _evaluate_unified_attack_failure_flags(
+            np.asarray(all_clean_top_confs, dtype=np.float64),
+            np.asarray(all_adv_top_confs, dtype=np.float64),
+            clean_ap50_vec=clean_ap50_slice,
+            adv_ap50_vec=adv_ap50_slice,
+        )
+        tpr_det = float(np.mean(det_arr)) * 100.0 if det_arr.size > 0 else 0.0
+        raw_bypass = 100.0 - tpr_det
+        eff_rate = float(np.mean(ap_eff_flags)) * 100.0 if ap_eff_flags.size > 0 else 0.0
+        joint_rate = float(np.mean((~det_arr) & ap_eff_flags)) * 100.0 if det_arr.size > 0 else 0.0
+        cond_conf_rate = float(np.mean((~det_arr) & conf_eff_flags)) * 100.0 if det_arr.size > 0 else 0.0
 
         elapsed = time.time() - t_start
         rec_l: Dict[str, Any] = {
@@ -325,6 +393,7 @@ def run_adaptive_monitor_suite_test(
             "raw_monitor_bypass_pct": round(raw_bypass, 2),
             "attack_effective_rate_pct": round(eff_rate, 2),
             "joint_evasion_success_pct": round(joint_rate, 2),
+            "conditioned_evasion_success_pct": round(cond_conf_rate, 2),
             "post_attack_map50_pct": post_map50,
             "elapsed_seconds": round(elapsed, 2),
         }
@@ -377,10 +446,23 @@ def run_adaptive_evasion_test(
     results = {}
     print(f"\n[Adaptive Evasion] Đang đánh giá tấn công thích ứng né tránh ESM trên N={n_eval} ảnh (batch_size={batch_size}, steps={n_steps})...")
 
+    clean_ap50_slice: Optional[np.ndarray] = None
+    if gt_list is not None and n_eval > 0:
+        clean_slice_preds: List[Dict[str, Any]] = []
+        with torch.no_grad():
+            for c_s in range(0, n_eval, batch_size):
+                c_e = min(n_eval, c_s + batch_size)
+                cb = clean_imgs[c_s:c_e]
+                if hasattr(cb, "to"):
+                    cb = cb.to(device)
+                co = model(cb)
+                clean_slice_preds.extend(postprocess_rtdetr_predictions(co.logits, co.pred_boxes, mode=pp_mode))
+        clean_ap50_slice, _ = compute_per_image_coco_aps(clean_slice_preds, list(gt_list[:n_eval]))
+
     for lam in lambdas:
         all_monitor_preds = []
-        all_attack_effective = []
-        all_conditioned_evasion = []
+        all_clean_top_confs = []
+        all_adv_top_confs = []
         adaptive_preds_eval = []
         t_start = time.time()
         for b_start in range(0, n_eval, batch_size):
@@ -413,17 +495,18 @@ def run_adaptive_evasion_test(
                 top_probs, _ = torch.topk(max_probs, k=k, dim=-1)
                 task_loss = (top_probs ** 2).mean()
 
-                # Evasion Loss (Né tránh đồng thời cả Dropoff và Margin theo đúng nguyên lý Max-OR)
+                # Evasion Loss (Né tránh đồng thời cả Dropoff và Selection Mean Margin khớp 100% với ESM)
                 n_cand = max_probs.shape[1]
-                k_top_n = min(n_q_model + 1, n_cand)
-                k_nq_idx = min(n_q_model - 1, k_top_n - 1)
-                topk_vals, _ = torch.topk(max_probs, k=k_top_n, dim=-1)
+                k_nq_eff = min(n_q_model, n_cand)
+                topk_vals, _ = torch.topk(max_probs, k=k_nq_eff, dim=-1)
                 top1_val = topk_vals[:, 0]
-                top_nq_val = topk_vals[:, k_nq_idx]
-                top_nq_next_val = topk_vals[:, k_nq_idx + 1] if topk_vals.shape[1] > k_nq_idx + 1 else torch.zeros_like(top_nq_val)
+                top_nq_val = topk_vals[:, -1]
+                top_mean = topk_vals.mean(dim=-1)
+                bg_cnt = n_cand - k_nq_eff
+                bg_mean = (max_probs.sum(dim=-1) - topk_vals.sum(dim=-1)) / float(bg_cnt) if bg_cnt > 0 else torch.zeros_like(top_mean)
 
-                diff_dropoff = top1_val / (top_nq_val.clamp(min=1e-4) + 1e-4)
-                diff_margin = top_nq_val - top_nq_next_val
+                diff_dropoff = (top1_val + 1e-4) / (top_nq_val + 1e-4)
+                diff_margin = top_mean - bg_mean
 
                 loss_drop = F.mse_loss(diff_dropoff, torch.full_like(diff_dropoff, target_drop))
                 loss_margin = F.mse_loss(diff_margin, torch.full_like(diff_margin, target_margin))
@@ -453,33 +536,38 @@ def run_adaptive_evasion_test(
                         postprocess_rtdetr_predictions(final_out.logits, final_out.pred_boxes, mode=pp_mode)
                     )
 
-                # Đo đạc tính hiệu quả của đòn tấn công (detection suppression effectiveness)
+                # Đo đạc tính hiệu quả của đòn tấn công thống nhất (cả tiêu chí Confidence và IoU-verified AP@50)
                 adv_final_probs = torch.sigmoid(final_out.logits) if is_sigmoid else torch.softmax(final_out.logits, dim=-1)[..., :-1]
                 adv_max_p, _ = adv_final_probs.max(dim=-1)
                 adv_top_confs = adv_max_p.max(dim=-1).values.cpu().numpy()
 
-                for b_i in range(len(preds)):
-                    is_detected = bool(preds[b_i] == 1)
-                    # Tấn công hiệu quả khi conf tối đa bị dìm < 0.35 hoặc giảm > 50% so với clean
-                    is_effective = bool(adv_top_confs[b_i] < 0.35 or adv_top_confs[b_i] < clean_top_confs[b_i] * 0.5)
-                    # Conditioned Evasion: Không bị phát hiện VÀ tấn công vẫn hiệu quả!
-                    is_conditioned = bool((not is_detected) and is_effective)
-
-                    all_attack_effective.append(int(is_effective))
-                    all_conditioned_evasion.append(int(is_conditioned))
+                all_clean_top_confs.extend(clean_top_confs.tolist())
+                all_adv_top_confs.extend(adv_top_confs.tolist())
 
             del adv, sub_clean
             if torch.cuda.is_available():
                 torch.cuda.empty_cache()
 
-        tpr_evade = float(np.mean(all_monitor_preds)) * 100.0 if len(all_monitor_preds) > 0 else 0.0
-        raw_bypass = 100.0 - tpr_evade
-        eff_rate = float(np.mean(all_attack_effective)) * 100.0 if len(all_attack_effective) > 0 else 0.0
-        cond_evade = float(np.mean(all_conditioned_evasion)) * 100.0 if len(all_conditioned_evasion) > 0 else 0.0
+        det_arr = np.asarray(all_monitor_preds, dtype=bool)
+        adv_ap50_slice: Optional[np.ndarray] = None
         post_map50 = None
         if gt_list is not None and len(adaptive_preds_eval) > 0:
-            ev_map = evaluate_coco_predictions(adaptive_preds_eval, list(gt_list[:len(adaptive_preds_eval)]))
+            sub_gt_eval = list(gt_list[:len(adaptive_preds_eval)])
+            ev_map = evaluate_coco_predictions(adaptive_preds_eval, sub_gt_eval)
             post_map50 = round(float(ev_map.get("mAP@50", 0.0)), 2)
+            adv_ap50_slice, _ = compute_per_image_coco_aps(adaptive_preds_eval, sub_gt_eval)
+
+        conf_eff_flags, ap_eff_flags = _evaluate_unified_attack_failure_flags(
+            np.asarray(all_clean_top_confs, dtype=np.float64),
+            np.asarray(all_adv_top_confs, dtype=np.float64),
+            clean_ap50_vec=clean_ap50_slice,
+            adv_ap50_vec=adv_ap50_slice,
+        )
+        tpr_evade = float(np.mean(det_arr)) * 100.0 if det_arr.size > 0 else 0.0
+        raw_bypass = 100.0 - tpr_evade
+        eff_rate = float(np.mean(ap_eff_flags)) * 100.0 if ap_eff_flags.size > 0 else 0.0
+        cond_evade = float(np.mean((~det_arr) & conf_eff_flags)) * 100.0 if det_arr.size > 0 else 0.0
+        joint_evade = float(np.mean((~det_arr) & ap_eff_flags)) * 100.0 if det_arr.size > 0 else 0.0
 
         elapsed = time.time() - t_start
         results[f"lambda_{lam}"] = {
@@ -490,13 +578,92 @@ def run_adaptive_evasion_test(
             "raw_monitor_bypass_pct": round(raw_bypass, 2),
             "attack_effective_rate_pct": round(eff_rate, 2),
             "conditioned_evasion_success_pct": round(cond_evade, 2),
+            "joint_evasion_success_pct": round(joint_evade, 2),
             "post_attack_map50_pct": post_map50,
             "elapsed_seconds": round(elapsed, 2),
         }
         map_str = f" | Post-mAP@50 = {post_map50:.2f}%" if post_map50 is not None else ""
-        print(f"   + Lambda = {lam:3.1f} (N={n_eval}) | Detected TPR = {tpr_evade:5.1f}% | Raw Bypass = {raw_bypass:5.1f}% | Conditioned Evasion = {cond_evade:5.1f}%{map_str} ({elapsed:.1f}s)")
+        print(f"   + Lambda = {lam:3.1f} (N={n_eval}) | Detected TPR = {tpr_evade:5.1f}% | Raw Bypass = {raw_bypass:5.1f}% | Joint Evasion = {joint_evade:5.1f}%{map_str} ({elapsed:.1f}s)")
 
     return results
+
+def _compute_wilson_95ci_pct(k_success: int, n_total: int, z: float = 1.959963984540054) -> List[float]:
+    """Tính khoảng tin cậy Wilson 95% CI cho tỷ lệ phần trăm [0, 100]."""
+    if n_total <= 0:
+        return [0.0, 0.0]
+    p = float(k_success) / float(n_total)
+    n = float(n_total)
+    denom = 1.0 + (z ** 2) / n
+    center = (p + (z ** 2) / (2.0 * n)) / denom
+    half = (z * np.sqrt((p * (1.0 - p) + (z ** 2) / (4.0 * n)) / n)) / denom
+    lo = max(0.0, center - half) * 100.0
+    hi = min(1.0, center + half) * 100.0
+    return [round(float(lo), 2), round(float(hi), 2)]
+
+
+def compute_repeated_calibration_stability(
+    clean_dropoffs: np.ndarray,
+    clean_margins: np.ndarray,
+    adv_aqsm_dropoffs: Optional[np.ndarray],
+    adv_aqsm_margins: Optional[np.ndarray],
+    n_cal: int,
+    target_fpr: float = 0.05,
+    n_splits: int = 20,
+    seed: int = RANDOM_SEED,
+) -> Dict[str, Any]:
+    """Đo phương sai ngưỡng và FPR/TPR của ESM qua nhiều lần chia ngẫu nhiên N_cal vs N_test."""
+    n_total = len(clean_dropoffs)
+    if n_total < 4 or n_cal < 2 or n_cal >= n_total:
+        return {"n_splits": 0, "status": "insufficient_samples"}
+
+    rng = np.random.Generator(np.random.PCG64(int(seed)))
+    n_adv = len(adv_aqsm_dropoffs) if adv_aqsm_dropoffs is not None else 0
+    adv_offset = n_total - n_adv
+
+    fprs: List[float] = []
+    tprs: List[float] = []
+    thresh_vals: List[float] = []
+
+    for _ in range(max(1, int(n_splits))):
+        perm = rng.permutation(n_total)
+        cal_idx = perm[:n_cal]
+        eval_idx = perm[n_cal:]
+
+        d_mon = SingleFeatureMonitor(target_fpr=target_fpr)
+        m_mon = SingleFeatureMonitor(target_fpr=target_fpr)
+        d_mon.fit(clean_dropoffs[cal_idx])
+        m_mon.fit(clean_margins[cal_idx])
+
+        cal_scores = np.maximum(d_mon.score(clean_dropoffs[cal_idx]), m_mon.score(clean_margins[cal_idx]))
+        thresh = float(np.percentile(cal_scores, (1.0 - target_fpr) * 100.0))
+        thresh_vals.append(thresh)
+
+        clean_eval_scores = np.maximum(d_mon.score(clean_dropoffs[eval_idx]), m_mon.score(clean_margins[eval_idx]))
+        fprs.append(float(np.mean(clean_eval_scores >= thresh)) * 100.0)
+
+        if adv_aqsm_dropoffs is not None and adv_aqsm_margins is not None and n_adv > 0:
+            # Ưu tiên tập con adv nằm trong eval_idx (tránh rò rỉ dữ liệu với cal_idx)
+            heldout_adv_local = [int(i - adv_offset) for i in eval_idx if i >= adv_offset]
+            if not heldout_adv_local:
+                heldout_adv_local = list(range(n_adv))
+            adv_d = adv_aqsm_dropoffs[heldout_adv_local]
+            adv_m = adv_aqsm_margins[heldout_adv_local]
+            adv_scores = np.maximum(d_mon.score(adv_d), m_mon.score(adv_m))
+            tprs.append(float(np.mean(adv_scores >= thresh)) * 100.0)
+
+    mean_th = float(np.mean(thresh_vals)) if thresh_vals else 0.0
+    std_th = float(np.std(thresh_vals, ddof=1)) if len(thresh_vals) > 1 else 0.0
+    return {
+        "n_splits": int(n_splits),
+        "n_cal": int(n_cal),
+        "clean_fpr_mean_pct": round(float(np.mean(fprs)), 2),
+        "clean_fpr_std_pct": round(float(np.std(fprs, ddof=1)) if len(fprs) > 1 else 0.0, 2),
+        "aqsm_tpr_mean_pct": round(float(np.mean(tprs)), 2) if tprs else None,
+        "aqsm_tpr_std_pct": round(float(np.std(tprs, ddof=1)) if len(tprs) > 1 else 0.0, 2) if tprs else None,
+        "fused_threshold_mean": round(mean_th, 4),
+        "fused_threshold_cv": round(std_th / max(mean_th, 1e-6), 4),
+    }
+
 
 def run_defense_evaluation(
     wrapper: RTDETRModelWrapper,
@@ -508,14 +675,20 @@ def run_defense_evaluation(
     audit_logger: Any = None,
     run_sqa_ablation: bool = False,
     batch_size: int = 4,
+    n_cal_disjoint: Optional[int] = None,
 ) -> Dict[str, Any]:
     """
-    Thực hiện đánh giá toàn diện cơ chế phòng thủ ESM trên tập ảnh kiểm thử.
+    Thực hiện đánh giá toàn diện cơ chế phòng thủ ESM/SCM/BCM/EMM & SQA:
+      - Ưu tiên hiệu chuẩn ngưỡng FPR 5% trên tập ảnh sạch KHÔNG GIAO (`disjoint val2017 calibration pool`,
+        mặc định `N_cal = 500` ảnh lấy từ phần còn lại của thư mục ảnh ngoài tập đánh giá) để đo TPR/FPR/mAP
+        trên trọn vẹn `N` ảnh chính.
+      - Tự động fallback sang chia tập nội bộ (`cal_ratio`) nếu thư mục chỉ có đúng tập ảnh nhỏ.
     """
     clean_imgs = dataset.tensors
     image_ids = dataset.image_ids
     n_actual = len(dataset)
     device = wrapper.device
+    eff_n_cal_disjoint = int(n_cal_disjoint) if n_cal_disjoint is not None else int(get_disjoint_cal_size())
 
     print("\n==================================================================")
     print(" [Defense Evaluation Engine] Đánh giá Hệ thống Phòng thủ ESM & Guardrail")
@@ -538,29 +711,60 @@ def run_defense_evaluation(
         )
         adv_dict[atk] = adv_imgs
 
-    # Xác định n_cal theo tỷ lệ hoặc tối đa 1000 ảnh (bảo đảm 1 <= n_cal < n_actual)
-    n_total = n_actual
-    if n_total < 2:
-        raise ValueError(f"Task 8 yêu cầu tối thiểu 2 ảnh để chia calibration/test, nhận được n_actual={n_total}")
-    n_cal = min(1000, max(50, int(n_actual * cal_ratio)))
-    if n_actual <= 100:
-        n_cal = max(1, n_actual // 2)
-    n_cal = min(n_cal, n_total - 1)
-    n_test = n_total - n_cal
-
-    # Trích xuất một lượt duy nhất toàn bộ đặc trưng cho ESM, SCM và ActiveBoxCountMonitor
     bsz = max(1, int(batch_size))
     is_sigmoid = bool(getattr(wrapper, "is_sigmoid", True))
     n_q_model = int(getattr(wrapper, "num_queries", 300) or 300)
-    print(f"[Defense Eval] Trích xuất một lượt đặc trưng hiệu chuẩn trên {n_cal} ảnh sạch...")
+
+    # Ưu tiên nạp tập sạch hiệu chuẩn không giao từ thư mục ảnh val2017
+    disjoint_cal_proxy = None
+    disjoint_cal_ids: List[int] = []
+    if hasattr(dataset, "folder_image") and dataset.folder_image is not None and eff_n_cal_disjoint > 0:
+        disjoint_cal_proxy, disjoint_cal_ids = load_disjoint_clean_calibration_proxy(
+            folder_image=dataset.folder_image,
+            annotations_file=getattr(dataset, "annotations_file", None),
+            excluded_image_ids=image_ids,
+            max_cal_samples=eff_n_cal_disjoint,
+            img_size=int(getattr(dataset, "img_size", get_img_size())),
+            device=device,
+            min_disjoint_samples=20,
+        )
+
+    n_total = n_actual
+    if disjoint_cal_proxy is not None and len(disjoint_cal_proxy) >= 20:
+        calibration_mode = "disjoint_val2017_pool"
+        cal_source = disjoint_cal_proxy
+        n_cal = len(disjoint_cal_proxy)
+        eval_offset = 0
+        n_test = n_actual
+        print(f"[Defense Eval] Sử dụng tập sạch hiệu chuẩn KHÔNG GIAO từ val2017: N_cal={n_cal} | N_test={n_test} (toàn bộ cohort chính)!")
+        try:
+            AdaptiveAttackCalibrator(wrapper).fit(disjoint_cal_proxy, batch_size=bsz)
+        except Exception:
+            pass
+    else:
+        calibration_mode = "cohort_split_fallback"
+        if n_total < 2:
+            raise ValueError(f"Task 8 yêu cầu tối thiểu 2 ảnh để chia calibration/test, nhận được n_actual={n_total}")
+        n_cal = min(1000, max(50, int(n_actual * cal_ratio)))
+        if n_actual <= 100:
+            n_cal = max(1, n_actual // 2)
+        n_cal = min(n_cal, n_total - 1)
+        eval_offset = n_cal
+        n_test = n_total - n_cal
+        cal_source = clean_imgs
+        print(f"[Defense Eval] Không đủ ảnh ngoài cohort trong folder -> Fallback chia tập nội bộ: N_cal={n_cal} | N_test={n_test}.")
+
+    # Trích xuất một lượt duy nhất toàn bộ đặc trưng cho ESM, SCM, BCM và EMM trên cal_source
+    print(f"[Defense Eval] Trích xuất một lượt đặc trưng hiệu chuẩn trên {n_cal} ảnh sạch ({calibration_mode})...")
     cal_logits = []
     cal_refs = []
     cal_preds_b = []
     cal_dec_logits = []
+    cal_enc_hidden = []
     with torch.no_grad():
         for i in range(0, n_cal, bsz):
             end_i = min(i + bsz, n_cal)
-            b = clean_imgs[i : end_i]
+            b = cal_source[i : end_i]
             if hasattr(b, "to"):
                 b = b.to(device)
             out = wrapper.model(b)
@@ -570,27 +774,35 @@ def run_defense_evaluation(
             cal_refs.append(r.cpu())
             cal_preds_b.append(out.pred_boxes.cpu())
             cal_dec_logits.append(out.logits.cpu())
+            enc_h = getattr(out, "encoder_last_hidden_state", None)
+            if enc_h is not None:
+                cal_enc_hidden.append([t.cpu() for t in enc_h] if isinstance(enc_h, (list, tuple)) else enc_h.cpu())
 
     esm_fitted = EncoderSelectionMonitor(target_fpr=target_fpr, num_queries=n_q_model)
     esm_fitted.fit(cal_logits)
 
-    print("\n[Defense Eval] Đánh giá Spatial-Consistency Monitor (SCM) & Box-Count Watchdog...")
+    print("\n[Defense Eval] Đánh giá Spatial-Consistency Monitor (SCM), Box-Count Watchdog & EncoderMemoryMonitor (EMM)...")
     scm = SpatialConsistencyMonitor(target_fpr=target_fpr)
     scm.fit(cal_refs, cal_preds_b)
 
     box_monitor = ActiveBoxCountMonitor(target_fpr=target_fpr, conf_threshold=0.35, is_sigmoid=is_sigmoid)
     box_monitor.fit(cal_dec_logits)
 
-    # Đánh giá ESM/SCM/Box trên Clean Test (FPR + Ensemble Union Bound)
-    print(f"[Defense Eval] Đánh giá FPR trên {n_test} ảnh sạch độc lập...")
+    emm_monitor = EncoderMemoryMonitor(target_fpr=target_fpr)
+    if cal_enc_hidden:
+        emm_monitor.fit(cal_enc_hidden)
+
+    # Đánh giá ESM/SCM/Box/EMM trên Clean Test (FPR + Ensemble Union Bound)
+    print(f"[Defense Eval] Đánh giá FPR trên {n_test} ảnh sạch kiểm thử độc lập...")
     test_clean_enc = []
     test_clean_refs = []
     test_clean_preds_b = []
     test_clean_dec_logits = []
+    test_clean_enc_hidden = []
     with torch.no_grad():
         for i in range(0, n_test, bsz):
-            start_idx = n_cal + i
-            end_idx = min(start_idx + bsz, n_total)
+            start_idx = eval_offset + i
+            end_idx = min(start_idx + bsz, eval_offset + n_test)
             b = clean_imgs[start_idx : end_idx]
             if hasattr(b, "to"):
                 b = b.to(device)
@@ -601,11 +813,21 @@ def run_defense_evaluation(
             test_clean_refs.append(r.cpu())
             test_clean_preds_b.append(out.pred_boxes.cpu())
             test_clean_dec_logits.append(out.logits.cpu())
+            enc_h = getattr(out, "encoder_last_hidden_state", None)
+            if enc_h is not None:
+                test_clean_enc_hidden.append([t.cpu() for t in enc_h] if isinstance(enc_h, (list, tuple)) else enc_h.cpu())
 
     test_clean_enc_cat = torch.cat(test_clean_enc, dim=0)
     esm_clean_scores = esm_fitted.score(test_clean_enc_cat)
     esm_clean_flags = esm_clean_scores >= esm_fitted.fused_thresh
     esm_clean_fpr = float(np.mean(esm_clean_flags)) * 100.0
+    esm_clean_k = int(np.sum(esm_clean_flags))
+
+    all_clean_enc_cat = torch.cat(cal_logits + test_clean_enc, dim=0)
+    all_clean_dropoffs, all_clean_margins = EncoderSelectionMonitor.extract_features_from_logits(
+        all_clean_enc_cat,
+        num_queries=n_q_model,
+    )
 
     scm_clean_scores = scm.score(torch.cat(test_clean_refs, dim=0), torch.cat(test_clean_preds_b, dim=0))
     scm_clean_flags = scm_clean_scores >= scm.fused_thresh
@@ -613,16 +835,25 @@ def run_defense_evaluation(
     test_clean_dec_cat = torch.cat(test_clean_dec_logits, dim=0)
     box_clean_counts = box_monitor.count_active_boxes(test_clean_dec_cat)
     box_clean_flags = box_monitor.twosided_monitor.predict(box_clean_counts) > 0
-    union_clean_fpr = float(np.mean(esm_clean_flags | scm_clean_flags | box_clean_flags)) * 100.0
+    emm_clean_scores = emm_monitor.score_batches(test_clean_enc_hidden) if (emm_monitor.is_fitted and test_clean_enc_hidden) else np.zeros(n_test, dtype=np.float64)
+    emm_clean_flags = (emm_clean_scores >= emm_monitor.fused_thresh) if emm_monitor.is_fitted else np.zeros(n_test, dtype=bool)
+    emm_clean_fpr = float(np.mean(emm_clean_flags)) * 100.0
+    union_3ch_fpr = float(np.mean(esm_clean_flags | scm_clean_flags | box_clean_flags)) * 100.0
+    union_4ch_fpr = float(np.mean(esm_clean_flags | scm_clean_flags | box_clean_flags | emm_clean_flags)) * 100.0
 
     defense_results: Dict[str, Any] = {
+        "calibration_mode": calibration_mode,
+        "disjoint_calibration_image_count": len(disjoint_cal_ids),
         "target_fpr_pct": target_fpr * 100.0,
         "empirical_clean_fpr_pct": round(esm_clean_fpr, 2),
+        "empirical_clean_fpr_wilson_95ci_pct": _compute_wilson_95ci_pct(esm_clean_k, n_test),
         "clean_mean_anomaly_score": round(float(np.mean(esm_clean_scores)), 4),
         "n_cal": n_cal,
         "n_test": n_test,
         "fused_threshold": round(esm_fitted.fused_thresh, 4),
-        "union_bound_pct": round(union_clean_fpr, 2),
+        "union_bound_pct": round(union_4ch_fpr, 2),
+        "union_bound_3ch_pct": round(union_3ch_fpr, 2),
+        "union_bound_4ch_pct": round(union_4ch_fpr, 2),
         "attacks": {},
     }
 
@@ -633,17 +864,28 @@ def run_defense_evaluation(
         "attacks": {},
     }
 
+    emm_results: Dict[str, Any] = {
+        "target_fpr_pct": target_fpr * 100.0,
+        "empirical_clean_fpr_pct": round(emm_clean_fpr, 2),
+        "empirical_clean_fpr_wilson_95ci_pct": _compute_wilson_95ci_pct(int(np.sum(emm_clean_flags)), n_test),
+        "fused_threshold": round(emm_monitor.fused_thresh, 4) if emm_monitor.is_fitted else None,
+        "attacks": {},
+    }
+
     import sklearn.metrics as skm
     test_adv_dec_logits_dict: Dict[str, torch.Tensor] = {}
+    adv_aqsm_dropoffs: Optional[np.ndarray] = None
+    adv_aqsm_margins: Optional[np.ndarray] = None
     for atk_name, adv_full in adv_dict.items():
         test_adv_enc = []
         test_adv_refs = []
         test_adv_preds_b = []
         test_adv_dec_lgt = []
+        test_adv_enc_hidden = []
         with torch.no_grad():
             for i in range(0, n_test, bsz):
-                start_idx = n_cal + i
-                end_idx = min(start_idx + bsz, n_total)
+                start_idx = eval_offset + i
+                end_idx = min(start_idx + bsz, eval_offset + n_test)
                 b = adv_full[start_idx : end_idx]
                 if hasattr(b, "to"):
                     b = b.to(device)
@@ -654,10 +896,21 @@ def run_defense_evaluation(
                 test_adv_refs.append(r.cpu())
                 test_adv_preds_b.append(out.pred_boxes.cpu())
                 test_adv_dec_lgt.append(out.logits.cpu())
+                enc_h = getattr(out, "encoder_last_hidden_state", None)
+                if enc_h is not None:
+                    test_adv_enc_hidden.append([t.cpu() for t in enc_h] if isinstance(enc_h, (list, tuple)) else enc_h.cpu())
 
         # Đánh giá ESM trên cùng batch đã suy luận
-        scores_adv_esm = esm_fitted.score(torch.cat(test_adv_enc, dim=0))
-        tpr_esm = float(np.mean(scores_adv_esm >= esm_fitted.fused_thresh)) * 100.0
+        test_adv_enc_cat = torch.cat(test_adv_enc, dim=0)
+        if atk_name == "aqsm":
+            adv_aqsm_dropoffs, adv_aqsm_margins = EncoderSelectionMonitor.extract_features_from_logits(
+                test_adv_enc_cat,
+                num_queries=n_q_model,
+            )
+        scores_adv_esm = esm_fitted.score(test_adv_enc_cat)
+        adv_hits = scores_adv_esm >= esm_fitted.fused_thresh
+        tpr_esm = float(np.mean(adv_hits)) * 100.0
+        adv_k = int(np.sum(adv_hits))
         all_lbls = np.concatenate([np.zeros(n_test), np.ones(n_test)])
         try:
             auroc_esm = float(skm.roc_auc_score(all_lbls, np.concatenate([esm_clean_scores, scores_adv_esm])))
@@ -665,6 +918,7 @@ def run_defense_evaluation(
             auroc_esm = 0.5000
         defense_results["attacks"][atk_name] = {
             "tpr_detection_rate_pct": round(tpr_esm, 2),
+            "tpr_wilson_95ci_pct": _compute_wilson_95ci_pct(adv_k, n_test),
             "auroc": round(auroc_esm, 4),
             "mean_anomaly_score": round(float(np.mean(scores_adv_esm)), 4),
         }
@@ -686,7 +940,34 @@ def run_defense_evaluation(
         }
         print(f"   + [SCM] {atk_name.upper():12s}: TPR = {tpr_scm:5.2f}% | AUROC = {auroc_scm:.4f}")
 
+        if emm_monitor.is_fitted and test_adv_enc_hidden:
+            scores_adv_emm = emm_monitor.score_batches(test_adv_enc_hidden)
+            emm_hits = scores_adv_emm >= emm_monitor.fused_thresh
+            tpr_emm = float(np.mean(emm_hits)) * 100.0
+            try:
+                auroc_emm = float(skm.roc_auc_score(all_lbls, np.concatenate([emm_clean_scores, scores_adv_emm])))
+            except Exception:
+                auroc_emm = 0.5000
+            emm_results["attacks"][atk_name] = {
+                "tpr_detection_rate_pct": round(tpr_emm, 2),
+                "tpr_wilson_95ci_pct": _compute_wilson_95ci_pct(int(np.sum(emm_hits)), n_test),
+                "auroc": round(auroc_emm, 4),
+                "mean_anomaly_score": round(float(np.mean(scores_adv_emm)), 4),
+            }
+            print(f"   + [EMM] {atk_name.upper():12s}: TPR = {tpr_emm:5.2f}% | AUROC = {auroc_emm:.4f}")
+
     defense_results["spatial_consistency_monitor"] = scm_results
+    defense_results["encoder_memory_monitor"] = emm_results
+    defense_results["calibration_stability"] = compute_repeated_calibration_stability(
+        clean_dropoffs=all_clean_dropoffs,
+        clean_margins=all_clean_margins,
+        adv_aqsm_dropoffs=adv_aqsm_dropoffs,
+        adv_aqsm_margins=adv_aqsm_margins,
+        n_cal=n_cal,
+        target_fpr=target_fpr,
+        n_splits=20,
+        seed=RANDOM_SEED,
+    )
     box_count_eval = box_monitor.evaluate_cohort(
         torch.cat(test_clean_dec_logits, dim=0),
         test_adv_dec_logits_dict,
@@ -704,9 +985,9 @@ def run_defense_evaluation(
         )
 
     # Đánh giá tấn công thích ứng White-Box Adaptive Evasion
-    avail_test = n_actual - n_cal if (n_actual - n_cal) > 0 else n_actual
+    avail_test = n_test
     n_adapt = min(n_adaptive, avail_test)
-    adapt_start = n_cal if (n_actual - n_cal) > 0 else 0
+    adapt_start = eval_offset
     test_adaptive_imgs = clean_imgs[adapt_start : adapt_start + n_adapt]
     adapt_gt = dataset.gt_list[adapt_start : adapt_start + n_adapt] if hasattr(dataset, "gt_list") else None
     adaptive_results = run_adaptive_evasion_test(
@@ -720,7 +1001,7 @@ def run_defense_evaluation(
     )
     defense_results["adaptive_evasion"] = adaptive_results
 
-    # Bổ sung thực nghiệm White-Box Adaptive Evasion thật cho SCM, ActiveBoxCountMonitor (BCM) & Joint Ensemble
+    # Bổ sung thực nghiệm White-Box Adaptive Evasion thật cho SCM, ActiveBoxCountMonitor (BCM), EMM & 4-Channel Joint Ensemble
     adapt_hf = dataset.hf_labels[adapt_start : adapt_start + n_adapt] if getattr(dataset, "hf_labels", None) is not None else None
     defense_results["adaptive_scm_evasion"] = run_adaptive_monitor_suite_test(
         wrapper=wrapper,
@@ -744,6 +1025,18 @@ def run_defense_evaluation(
         gt_list=adapt_gt,
         hf_labels=adapt_hf,
     )
+    if emm_monitor.is_fitted:
+        defense_results["adaptive_emm_evasion"] = run_adaptive_monitor_suite_test(
+            wrapper=wrapper,
+            clean_imgs=test_adaptive_imgs,
+            target_mode="emm",
+            emm_monitor=emm_monitor,
+            n_samples=len(test_adaptive_imgs),
+            lambdas=[0.5, 1.0, 2.0],
+            batch_size=bsz,
+            gt_list=adapt_gt,
+            hf_labels=adapt_hf,
+        )
     defense_results["adaptive_ensemble_evasion"] = run_adaptive_monitor_suite_test(
         wrapper=wrapper,
         clean_imgs=test_adaptive_imgs,
@@ -751,6 +1044,7 @@ def run_defense_evaluation(
         esm_monitor=esm_fitted,
         scm_monitor=scm,
         box_monitor=box_monitor,
+        emm_monitor=emm_monitor if emm_monitor.is_fitted else None,
         n_samples=len(test_adaptive_imgs),
         lambdas=[1.0, 2.0],
         batch_size=bsz,
@@ -758,17 +1052,29 @@ def run_defense_evaluation(
         hf_labels=adapt_hf,
     )
 
-    # Đánh giá kiến trúc gia cố SQA (Section 6.4 - Table 12)
-    print("\n[Defense Eval] Đánh giá Đề xuất Gia cố Kiến trúc SQA (Section 6.4 - Table 12)...")
+    # Đánh giá kiến trúc gia cố SQA: tự động chạy live nếu bật --run_sqa_ablation HOẶC nếu file cũ khác model/n_images
+    print("\n[Defense Eval] Đánh giá Đề xuất Gia cố Kiến trúc SQA (Zero-Shot Static Query Augmentation)...")
     sdir_sqa = get_summary_json_dir()
-    has_sqa_provenance = (sdir_sqa / "hardening_evaluation_results.json").exists() or (
-        sdir_sqa / "sqa_controls_and_adaptive_summary.json"
-    ).exists()
-    need_live_sqa = run_sqa_ablation or (not has_sqa_provenance)
+    existing_sqa_file = sdir_sqa / "hardening_evaluation_results.json"
+    has_matching_sqa_provenance = False
+    if existing_sqa_file.exists():
+        try:
+            import json as _json
+            with open(existing_sqa_file, "r", encoding="utf-8") as _fp:
+                _prev_sqa = _json.load(_fp)
+            has_matching_sqa_provenance = (
+                str(_prev_sqa.get("model")) == str(wrapper.pretrained_model_name)
+                and int(_prev_sqa.get("n_images", -1)) == int(n_actual)
+            )
+        except Exception:
+            has_matching_sqa_provenance = False
+
+    has_any_sqa_provenance = existing_sqa_file.exists() or (sdir_sqa / "sqa_controls_and_adaptive_summary.json").exists()
+    need_live_sqa = run_sqa_ablation or (not has_matching_sqa_provenance)
     empirical_ablation = None
     if need_live_sqa and hasattr(dataset, "gt_list") and len(dataset.gt_list) > 0 and "aqsm" in adv_dict:
         try:
-            print("   [Task 8] Đang thực hiện Live GPU Forward Pass cho SQA Ablation...")
+            print("   [Task 8] Đang thực hiện Live Forward Pass cho SQA Ablation...")
             empirical_ablation = evaluate_sqa_empirical_ablation(
                 model_wrapper=wrapper,
                 clean_imgs=clean_imgs,
@@ -777,17 +1083,18 @@ def run_defense_evaluation(
                 batch_size=bsz,
                 adv_taskpgd_imgs=adv_dict.get("taskpgd"),
                 adaptive_steps=get_pgd_num_steps(),
-                n_adaptive_samples=n_adapt,
+                n_adaptive_samples=min(n_adapt, 50),
             )
         except Exception as e:
             print(f"   [CẢNH BÁO] Không thể chạy live SQA ablation ({e}).")
 
-    if empirical_ablation is not None or has_sqa_provenance:
+    if empirical_ablation is not None or has_any_sqa_provenance:
         sqa_results = evaluate_sqa_hardening(
             empirical_ablation=empirical_ablation,
             summary_dir=sdir_sqa,
             model_name=wrapper.pretrained_model_name,
         )
+        sqa_results["n_images"] = int(n_actual)
     else:
         print("   [CẢNH BÁO] Chưa có SQA provenance và live ablation không khả dụng; ghi kết quả trạng thái pending.")
         sqa_results = {
@@ -823,8 +1130,9 @@ def run_defense_evaluation(
 
 def main():
     parser = create_base_parser("Empirical Defense & Adaptive Evasion Evaluation (Table 11)", task_name="Task 8")
-    parser.add_argument("--cal_ratio", type=float, default=0.3, help="Tỷ lệ tập calibration không chồng lấn (mặc định 30%%)")
-    parser.add_argument("--n_adaptive", type=int, default=1000, help="Số lượng ảnh kiểm thử tấn công thích ứng (mặc định 1000 để chạy toàn bộ tập test)")
+    parser.add_argument("--cal_ratio", type=float, default=0.3, help="Tỷ lệ chia nội bộ fallback nếu thư mục ảnh không có tập hiệu chuẩn độc lập (mặc định 30%%)")
+    parser.add_argument("--n_cal_disjoint", type=int, default=get_disjoint_cal_size(), help="Số ảnh sạch hiệu chuẩn KHÔNG GIAO lấy từ phần còn lại của val2017 (mặc định 500)")
+    parser.add_argument("--n_adaptive", type=int, default=500, help="Số lượng ảnh kiểm thử tấn công thích ứng (mặc định 500)")
     parser.add_argument("--run_sqa_ablation", action="store_true", help="Chạy trực tiếp Forward Pass thực tế qua Deformable Decoder trên GPU để đánh giá SQA và các controls")
     args = parser.parse_args()
 
@@ -878,6 +1186,7 @@ def main():
         audit_logger=audit_logger,
         run_sqa_ablation=args.run_sqa_ablation,
         batch_size=batch_size,
+        n_cal_disjoint=args.n_cal_disjoint,
     )
 
     audit_logger.log_step(

@@ -10,6 +10,7 @@ Hỗ trợ:
   4. Hoàn toàn tương thích ngược với cú pháp tensor slicing `imgs[start:end]` của codebase hiện tại.
 """
 
+import inspect
 import json
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence, Tuple, Union
@@ -37,11 +38,13 @@ class LazyImageBatchProxy:
         img_size: int = 640,
         device: Optional[torch.device] = None,
         hf_labels: Optional[Sequence[Dict[str, Any]]] = None,
+        image_ids: Optional[Sequence[int]] = None,
     ) -> None:
         self.paths = list(image_paths)
         self.img_size = img_size
         self.device = device or torch.device("cpu")
         self.hf_labels = list(hf_labels) if hf_labels is not None else None
+        self.image_ids = list(image_ids) if image_ids is not None else None
 
     def __len__(self) -> int:
         return len(self.paths)
@@ -52,7 +55,13 @@ class LazyImageBatchProxy:
 
     def to(self, device: torch.device) -> "LazyImageBatchProxy":
         """Thiết lập thiết bị đích khi nạp tensor."""
-        return LazyImageBatchProxy(self.paths, self.img_size, device=device, hf_labels=self.hf_labels)
+        return LazyImageBatchProxy(
+            self.paths,
+            self.img_size,
+            device=device,
+            hf_labels=self.hf_labels,
+            image_ids=self.image_ids,
+        )
 
     def __getitem__(self, item: Union[int, slice, Sequence[int]]) -> torch.Tensor:
         if isinstance(item, slice):
@@ -141,21 +150,26 @@ class OnTheFlyAdvImageBatchProxy:
         device: Optional[torch.device] = None,
         hf_labels: Optional[Sequence[Dict[str, Any]]] = None,
         alpha: Optional[float] = None,
+        restarts: Optional[int] = None,
+        image_ids: Optional[Sequence[int]] = None,
     ) -> None:
-        from paper_1_aqsm_mechanism.experiments.config import get_pgd_num_steps, get_pgd_step_size
+        from paper_1_aqsm_mechanism.experiments.config import (
+            get_pgd_num_steps,
+            get_pgd_restarts,
+            resolve_pgd_schedule,
+        )
         self.clean_proxy = clean_proxy
         self.attack_name = attack_name.lower()
         self.eps_num = eps_num
         self.eps = float(eps_num) / 255.0
-        if alpha is not None:
-            self.alpha = float(alpha)
-        else:
-            default_alpha = float(get_pgd_step_size())
-            self.alpha = default_alpha if eps_num >= 8 else min(default_alpha, 1.0 / 255.0)
-        self.steps = int(steps) if steps is not None else int(get_pgd_num_steps())
+        sched_steps, sched_alpha = resolve_pgd_schedule(self.eps, base_steps=steps)
+        self.steps = int(steps) if steps is not None else int(sched_steps or get_pgd_num_steps())
+        self.alpha = float(alpha) if alpha is not None else float(sched_alpha)
+        self.restarts = max(1, int(restarts if restarts is not None else get_pgd_restarts()))
         self.wrapper = wrapper
         self.device = device or getattr(clean_proxy, "device", torch.device("cpu"))
         self.hf_labels = list(hf_labels) if hf_labels is not None else getattr(clean_proxy, "hf_labels", None)
+        self.image_ids = list(image_ids) if image_ids is not None else getattr(clean_proxy, "image_ids", None)
         self._attacker = None
 
     def __len__(self) -> int:
@@ -177,6 +191,8 @@ class OnTheFlyAdvImageBatchProxy:
             device=device,
             hf_labels=self.hf_labels,
             alpha=self.alpha,
+            restarts=self.restarts,
+            image_ids=self.image_ids,
         )
 
     def _get_attacker(self):
@@ -190,18 +206,40 @@ class OnTheFlyAdvImageBatchProxy:
             self._attacker = DETRAttackGenerator(self.wrapper, epsilon=self.eps, alpha=self.alpha, num_steps=self.steps)
         return self._attacker
 
-    def _slice_hf_labels(self, item: Union[int, slice, Sequence[int]]) -> Optional[List[Dict[str, Any]]]:
-        """Trích xuất lát cắt hf_labels đồng bộ với chỉ số lô ảnh đang truy cập."""
-        if self.hf_labels is None:
+    def _slice_seq(self, seq: Optional[Sequence[Any]], item: Union[int, slice, Sequence[int]]) -> Optional[List[Any]]:
+        """Trích xuất lát cắt sequence đồng bộ với chỉ số lô ảnh đang truy cập."""
+        if seq is None:
             return None
         if isinstance(item, slice):
-            indices = range(*item.indices(len(self.hf_labels)))
-            return [self.hf_labels[i] for i in indices]
+            indices = range(*item.indices(len(seq)))
+            return [seq[i] for i in indices]
         if isinstance(item, (int, np.integer)):
-            return [self.hf_labels[int(item)]]
+            return [seq[int(item)]]
         if isinstance(item, (list, tuple, np.ndarray)):
-            return [self.hf_labels[int(i)] for i in item]
+            return [seq[int(i)] for i in item]
         return None
+
+    def _slice_hf_labels(self, item: Union[int, slice, Sequence[int]]) -> Optional[List[Dict[str, Any]]]:
+        """Trích xuất lát cắt hf_labels đồng bộ với chỉ số lô ảnh đang truy cập."""
+        return self._slice_seq(self.hf_labels, item)
+
+    @staticmethod
+    def _call_attack_fn(fn: Any, *args: Any, **kwargs: Any) -> torch.Tensor:
+        """Gọi hàm tấn công an toàn, chỉ truyền restarts/image_ids nếu chữ ký mục tiêu hỗ trợ."""
+        opt_keys = ("restarts", "image_ids")
+        target_for_sig = getattr(fn, "side_effect", None)
+        check_callable = target_for_sig if callable(target_for_sig) else fn
+        try:
+            sig = inspect.signature(check_callable)
+            has_var_kw = any(p.kind == inspect.Parameter.VAR_KEYWORD for p in sig.parameters.values())
+            if not has_var_kw:
+                for k in opt_keys:
+                    if k in kwargs and k not in sig.parameters:
+                        kwargs.pop(k)
+        except (TypeError, ValueError):
+            if kwargs.get("restarts", 1) == 1:
+                kwargs.pop("restarts", None)
+        return fn(*args, **kwargs)
 
     def __getitem__(self, item: Union[int, slice, Sequence[int]]) -> torch.Tensor:
         clean_batch = self.clean_proxy[item]
@@ -214,32 +252,74 @@ class OnTheFlyAdvImageBatchProxy:
             clean_batch = clean_batch.to(self.device)
 
         batch_hf_labels = self._slice_hf_labels(item)
+        batch_image_ids = self._slice_seq(self.image_ids, item)
 
         with torch.enable_grad():
             attacker = self._get_attacker()
             if self.attack_name == "aqsm":
-                adv_batch = attacker.generate_query_selection_attack(clean_batch, steps=self.steps, alpha=self.alpha)
+                adv_batch = self._call_attack_fn(
+                    attacker.generate_query_selection_attack,
+                    clean_batch,
+                    steps=self.steps,
+                    alpha=self.alpha,
+                    restarts=self.restarts,
+                    image_ids=batch_image_ids,
+                )
             elif self.attack_name in ["aqsm_mem_constrained", "memory_isolated_query", "aqsm_mem"]:
-                adv_batch = attacker.generate_memory_isolated_query_attack(clean_batch, steps=self.steps, alpha=self.alpha)
+                adv_batch = self._call_attack_fn(
+                    attacker.generate_memory_isolated_query_attack,
+                    clean_batch,
+                    steps=self.steps,
+                    alpha=self.alpha,
+                    image_ids=batch_image_ids,
+                )
             elif self.attack_name in ["pure_memory", "pure_memory_attack"]:
                 adv_batch = attacker.generate_pure_memory_attack(clean_batch, steps=self.steps, alpha=self.alpha)
             elif self.attack_name in ["vanishing", "query_vanishing"]:
-                adv_batch = attacker.generate_vanishing_attack(clean_batch, steps=self.steps, alpha=self.alpha)
+                adv_batch = self._call_attack_fn(
+                    attacker.generate_vanishing_attack,
+                    clean_batch,
+                    steps=self.steps,
+                    alpha=self.alpha,
+                    restarts=self.restarts,
+                    image_ids=batch_image_ids,
+                )
             elif self.attack_name in ["taskpgd", "task_pgd"]:
-                adv_batch = attacker.generate_standard_task_pgd(
+                adv_batch = self._call_attack_fn(
+                    attacker.generate_standard_task_pgd,
                     clean_batch,
                     hf_labels=batch_hf_labels,
                     steps=self.steps,
                     alpha=self.alpha,
+                    restarts=self.restarts,
+                    image_ids=batch_image_ids,
                 )
             elif self.attack_name in ["fabrication", "query_fabrication"]:
                 adv_batch = attacker.generate_fabrication_attack(clean_batch, steps=self.steps, alpha=self.alpha)
             elif self.attack_name in ["encoder_fabrication", "eqf"]:
                 adv_batch = attacker.generate_encoder_fabrication_attack(clean_batch, steps=self.steps, alpha=self.alpha)
+            elif self.attack_name in ["enc_attn", "encoder_attention"]:
+                adv_batch = attacker.generate_encoder_attention_attack(clean_batch, steps=self.steps, alpha=self.alpha)
+            elif self.attack_name in ["box_misalign", "box_misalignment"]:
+                adv_batch = self._call_attack_fn(
+                    attacker.generate_box_misalignment_attack,
+                    clean_batch,
+                    steps=self.steps,
+                    alpha=self.alpha,
+                    restarts=self.restarts,
+                    image_ids=batch_image_ids,
+                )
             elif self.attack_name in ["adaptive", "adaptive_evasion"]:
                 adv_batch = attacker.generate_adaptive_attack(clean_batch, steps=self.steps, alpha=self.alpha)
             elif self.attack_name in ["adaptive_esm", "esm_evasion"]:
-                adv_batch = attacker.generate_adaptive_esm_attack(clean_batch, steps=self.steps, alpha=self.alpha)
+                adv_batch = self._call_attack_fn(
+                    attacker.generate_adaptive_esm_attack,
+                    clean_batch,
+                    steps=self.steps,
+                    alpha=self.alpha,
+                    restarts=self.restarts,
+                    image_ids=batch_image_ids,
+                )
             elif self.attack_name in ["adaptive_fused", "fused_evasion"]:
                 adv_batch = attacker.generate_adaptive_fused_attack(clean_batch, steps=self.steps, alpha=self.alpha)
             elif self.attack_name in ["noise", "random_noise"]:
@@ -273,13 +353,21 @@ class FlexibleCOCODataset:
         lazy_tensors: bool = True,
         device: Optional[torch.device] = None,
         max_samples: Optional[int] = None,
+        sampling_mode: Optional[str] = None,
+        dataset_seed: Optional[int] = None,
     ) -> None:
+        from paper_1_aqsm_mechanism.experiments.config import get_dataset_seed, get_sampling_mode
         self.folder_image = Path(folder_image).resolve()
         self.annotations_file = Path(annotations_file).resolve()
         self.img_size = img_size
         self.device = device or torch.device("cpu")
         self.lazy_tensors = lazy_tensors
         self.max_samples = max_samples
+        self.sampling_mode = str(sampling_mode if sampling_mode is not None else get_sampling_mode()).strip().lower()
+        self.dataset_seed = int(dataset_seed if dataset_seed is not None else get_dataset_seed())
+
+        if self.sampling_mode not in {"sequential", "random"}:
+            raise ValueError(f"sampling_mode không hợp lệ: '{self.sampling_mode}'. Chỉ hỗ trợ 'sequential' hoặc 'random'.")
 
         if not self.folder_image.is_dir():
             raise FileNotFoundError(f"Thư mục ảnh không tồn tại: {self.folder_image}")
@@ -312,10 +400,17 @@ class FlexibleCOCODataset:
             raise FileNotFoundError(f"Không tìm thấy file ảnh hợp lệ nào trong: {self.folder_image}")
 
         if self.max_samples is not None and self.max_samples > 0:
-            all_image_paths = all_image_paths[:self.max_samples]
-            print(f"[Dataset Loader] Giới hạn xử lý {len(all_image_paths)} ảnh (theo --max_samples={self.max_samples}).")
+            n_pick = min(int(self.max_samples), len(all_image_paths))
+            if self.sampling_mode == "random" and n_pick < len(all_image_paths):
+                rng_ds = np.random.Generator(np.random.PCG64(int(self.dataset_seed)))
+                chosen_indices = sorted(rng_ds.choice(len(all_image_paths), size=n_pick, replace=False).tolist())
+                all_image_paths = [all_image_paths[idx] for idx in chosen_indices]
+                print(f"[Dataset Loader] Lấy mẫu ngẫu nhiên tất định {len(all_image_paths)} ảnh (sampling_mode=random, seed={self.dataset_seed}).")
+            else:
+                all_image_paths = all_image_paths[:n_pick]
+                print(f"[Dataset Loader] Giới hạn xử lý {len(all_image_paths)} ảnh (sampling_mode=sequential, --max_samples={self.max_samples}).")
         else:
-            print(f"[Dataset Loader] Tìm thấy {len(all_image_paths)} ảnh trong {self.folder_image.name}.")
+            print(f"[Dataset Loader] Tìm thấy {len(all_image_paths)} ảnh trong {self.folder_image.name} (toàn bộ tập dữ liệu).")
 
         self.paths: List[Path] = []
         self.image_ids: List[int] = []
@@ -407,6 +502,7 @@ class FlexibleCOCODataset:
                 self.img_size,
                 device=self.device,
                 hf_labels=self.hf_labels,
+                image_ids=self.image_ids,
             )
         else:
             print(f"[Dataset Loader] Đang nạp toàn bộ {len(self.paths)} ảnh vào RAM (Eager mode)...")
@@ -430,3 +526,67 @@ class FlexibleCOCODataset:
             "hf_labels": self.hf_labels,
             "cat_id_to_idx": self.cat_map,
         }
+
+
+def load_disjoint_clean_calibration_proxy(
+    folder_image: Union[str, Path],
+    annotations_file: Optional[Union[str, Path]],
+    excluded_image_ids: Sequence[int],
+    max_cal_samples: int = 500,
+    img_size: int = 640,
+    device: Optional[torch.device] = None,
+    min_disjoint_samples: int = 20,
+) -> Tuple[Optional[LazyImageBatchProxy], List[int]]:
+    """
+    Nạp tập ảnh sạch hiệu chuẩn KHÔNG GIAO (`disjoint clean calibration pool`) từ thư mục ảnh `val2017`:
+      - Loại trừ tuyệt đối mọi ảnh thuộc tập kiểm thử chính (`excluded_image_ids`) để đảm bảo Zero Data Leakage.
+      - Nếu thư mục ảnh có đủ >= `min_disjoint_samples` ảnh ngoài tập đánh giá, trả về `(LazyImageBatchProxy, cal_image_ids)`
+        có kích thước tối đa `max_cal_samples` (mặc định `N_cal = 500`), cho phép đánh giá TPR/mAP trên trọn vẹn `N` ảnh chính.
+      - Nếu thư mục chỉ chứa đúng tập con nhỏ (không còn đủ ảnh dư), trả về `(None, [])` để caller tự động fallback chia đôi an toàn.
+    """
+    folder = Path(folder_image).resolve()
+    if not folder.is_dir() or max_cal_samples <= 0:
+        return None, []
+
+    valid_img_ids_meta: Optional[set] = None
+    fname_to_id: Dict[str, int] = {}
+    if annotations_file is not None and Path(annotations_file).is_file():
+        try:
+            with open(annotations_file, "r", encoding="utf-8") as fp:
+                coco_meta = json.load(fp)
+            valid_img_ids_meta = {int(im["id"]) for im in coco_meta.get("images", [])}
+            fname_to_id = {str(im.get("file_name")): int(im["id"]) for im in coco_meta.get("images", []) if im.get("file_name")}
+        except Exception:
+            valid_img_ids_meta = None
+
+    excluded_set = {int(x) for x in excluded_image_ids}
+    valid_extensions = {".jpg", ".jpeg", ".png", ".bmp"}
+    candidate_paths: List[Path] = []
+    candidate_ids: List[int] = []
+
+    for p in sorted(folder.iterdir()):
+        if p.suffix.lower() not in valid_extensions:
+            continue
+        try:
+            iid = int(p.stem)
+        except ValueError:
+            iid = fname_to_id.get(p.name, -1)
+        if iid < 0 or iid in excluded_set:
+            continue
+        if valid_img_ids_meta is not None and iid not in valid_img_ids_meta:
+            continue
+        candidate_paths.append(p)
+        candidate_ids.append(iid)
+        if len(candidate_paths) >= int(max_cal_samples):
+            break
+
+    if len(candidate_paths) < int(min_disjoint_samples):
+        return None, []
+
+    proxy = LazyImageBatchProxy(
+        candidate_paths,
+        img_size=img_size,
+        device=device or torch.device("cpu"),
+        image_ids=candidate_ids,
+    )
+    return proxy, candidate_ids

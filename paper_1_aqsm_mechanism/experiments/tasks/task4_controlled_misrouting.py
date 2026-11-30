@@ -252,6 +252,8 @@ def run_controlled_misrouting_evaluation(
     for s in seeds:
         conditions.append(f"Center_Only_Shift_seed{s}")
     for s in seeds:
+        conditions.append(f"Scale_Only_Shift_seed{s}")
+    for s in seeds:
         conditions.append(f"Decoupled_Random_Shift_seed{s}")
 
     preds_by_cond: Dict[str, List[Dict[str, Any]]] = {c: [] for c in conditions}
@@ -317,24 +319,36 @@ def run_controlled_misrouting_evaluation(
         for s in seeds:
             shifted_boxes_np = np.zeros_like(c_ref_np)
             center_only_boxes_np = np.zeros_like(c_ref_np)
+            scale_only_boxes_np = np.zeros_like(c_ref_np)
             c_errs: List[float] = []
             s_errs: List[float] = []
             fb_cs: List[float] = []
             fb_ss: List[float] = []
             for b in range(cur_bsz):
-                # RNG riêng theo từng (seed, image_index) để kết quả bất biến với batch_size
-                rng_img = np.random.RandomState((int(s) * 100003 + int(start_i + b)) % (2 ** 31 - 1))
+                # Tách 3 bộ RNG độc lập theo (seed, image_id, branch_tag) và thống nhất biên [1e-5, 1 - 1e-5]
+                img_uid = int(image_ids[start_i + b]) if (image_ids is not None and (start_i + b) < len(image_ids)) else int(start_i + b)
+                rng_4d = np.random.RandomState((int(s) * 100003 + img_uid * 17 + 1) % (2 ** 31 - 1))
+                rng_center = np.random.RandomState((int(s) * 100003 + img_uid * 17 + 2) % (2 ** 31 - 1))
+                rng_scale = np.random.RandomState((int(s) * 100003 + img_uid * 17 + 3) % (2 ** 31 - 1))
                 img_c_errs: List[float] = []
                 img_s_errs: List[float] = []
                 for i in range(n_queries_batch):
                     box_s, q_diag = sample_exact_matched_shift_4d_with_diagnostics(
-                        c_ref_np[b, i], a_ref_np[b, i], rng_img, scale_factor=1.0
+                        c_ref_np[b, i], a_ref_np[b, i], rng_4d, scale_factor=1.0
                     )
                     shifted_boxes_np[b, i] = box_s
-                    # Center-Only Shift: chỉ dịch tâm (cx, cy) trong [0.02, 0.98]^2, giữ nguyên kích thước (w, h) sạch để tránh box suy biến
+                    # Center-Only Shift: chỉ dịch tâm (cx, cy) trong [1e-5, 1 - 1e-5]^2, giữ nguyên kích thước (w, h) sạch
                     d_center = float(np.linalg.norm(a_ref_np[b, i, :2] - c_ref_np[b, i, :2]))
-                    c_only, _, _ = _sample_exact_2d_with_diagnostics(c_ref_np[b, i, :2], d_center, rng_img, box_lo=0.02, box_hi=0.98)
+                    c_only, _, _ = _sample_exact_2d_with_diagnostics(
+                        c_ref_np[b, i, :2], d_center, rng_center, box_lo=1e-5, box_hi=1.0 - 1e-5
+                    )
                     center_only_boxes_np[b, i] = np.concatenate([c_only, c_ref_np[b, i, 2:]])
+                    # Scale-Only Shift: giữ nguyên tâm (cx, cy) sạch, chỉ nhiễu kích thước (w, h) khớp size L2 với AQSM
+                    d_size = float(np.linalg.norm(a_ref_np[b, i, 2:] - c_ref_np[b, i, 2:]))
+                    s_only, _, _ = _sample_exact_2d_with_diagnostics(
+                        c_ref_np[b, i, 2:], d_size, rng_scale, box_lo=1e-5, box_hi=1.0 - 1e-5
+                    )
+                    scale_only_boxes_np[b, i] = np.concatenate([c_ref_np[b, i, :2], s_only])
                     c_errs.append(q_diag["center_l2_err"])
                     s_errs.append(q_diag["size_l2_err"])
                     fb_cs.append(1.0 if q_diag["fallback_center"] else 0.0)
@@ -348,11 +362,15 @@ def run_controlled_misrouting_evaluation(
             shift_logits = torch.from_numpy(np.log(shifted_boxes_safe / (1.0 - shifted_boxes_safe))).to(device).float()
             center_only_safe = np.clip(center_only_boxes_np, 1e-5, 1.0 - 1e-5)
             center_only_logits = torch.from_numpy(np.log(center_only_safe / (1.0 - center_only_safe))).to(device).float()
+            scale_only_safe = np.clip(scale_only_boxes_np, 1e-5, 1.0 - 1e-5)
+            scale_only_logits = torch.from_numpy(np.log(scale_only_safe / (1.0 - scale_only_safe))).to(device).float()
             shift_cond = f"Random_Shift_seed{s}"
             center_only_cond = f"Center_Only_Shift_seed{s}"
+            scale_only_cond = f"Scale_Only_Shift_seed{s}"
             decoupled_cond = f"Decoupled_Random_Shift_seed{s}"
             b_ref_tensors[shift_cond] = shift_logits
             b_ref_tensors[center_only_cond] = center_only_logits
+            b_ref_tensors[scale_only_cond] = scale_only_logits
 
             # Decoupled Random Shift: kết hợp đồng thời Random Shift và Permutation across slots
             decoupled_boxes_safe = shifted_boxes_safe[:, perms_by_seed[s], :]
@@ -526,6 +544,11 @@ def run_controlled_misrouting_evaluation(
     center_only_recall = _agg_seed_list("Center_Only_Shift", "recall")
     center_only_fghit = _agg_seed_list("Center_Only_Shift", "fg_hit")
 
+    scale_only_map50 = _agg_seed_list("Scale_Only_Shift", "mAP@50")
+    scale_only_map95 = _agg_seed_list("Scale_Only_Shift", "mAP@50:95")
+    scale_only_recall = _agg_seed_list("Scale_Only_Shift", "recall")
+    scale_only_fghit = _agg_seed_list("Scale_Only_Shift", "fg_hit")
+
     clean_ap50 = per_image_aps["Clean_Baseline"]
     boot_ci_reassign = bootstrap_paired_diff(
         np.mean([per_image_aps[f"Random_Reassign_seed{s}"] for s in seeds], axis=0),
@@ -590,6 +613,7 @@ def run_controlled_misrouting_evaluation(
     ev_reassign = _build_cond_multiseed_evidence("Random_Reassign")
     ev_shift = _build_cond_multiseed_evidence("Random_Shift")
     ev_center_only = _build_cond_multiseed_evidence("Center_Only_Shift")
+    ev_scale_only = _build_cond_multiseed_evidence("Scale_Only_Shift")
     ev_decoupled = _build_cond_multiseed_evidence("Decoupled_Random_Shift")
 
     def _tier1_fields(ev_dict: Dict[str, Any]) -> Dict[str, Any]:
@@ -681,6 +705,22 @@ def run_controlled_misrouting_evaluation(
             "gt_object_cov_pct": round(float(np.mean(_agg_seed_list("Center_Only_Shift", "gt_object_cov_pct"))), 2),
             "annd_mean": round(float(np.mean(_agg_seed_list("Center_Only_Shift", "annd"))), 4),
             "multiseed_statistical_evidence": ev_center_only,
+        },
+        "Scale_Only_Random_Shift": {
+            "description": "Isotropic Scale-Only (w, h) Shift matching AQSM size L2 while keeping clean centers (cx, cy) intact",
+            "mAP@50_mean": round(float(np.mean(scale_only_map50)), 2),
+            "mAP@50_std": round(float(np.std(scale_only_map50, ddof=1)) if len(scale_only_map50) > 1 else 0.0, 2),
+            **_tier1_fields(ev_scale_only),
+            "mAP@50:95_mean": round(float(np.mean(scale_only_map95)), 2),
+            "recall_pct_mean": round(float(np.mean(scale_only_recall)), 2),
+            "fg_hit_pct_mean": round(float(np.mean(scale_only_fghit)), 2),
+            "delta_l2": round(float(np.mean(_agg_seed_list("Scale_Only_Shift", "delta_l2"))), 4),
+            "delta_center_l2": round(float(np.mean(_agg_seed_list("Scale_Only_Shift", "delta_center_l2"))), 4),
+            "delta_size_l2": round(float(np.mean(_agg_seed_list("Scale_Only_Shift", "delta_size_l2"))), 4),
+            "hungarian_dist": round(float(np.mean(_agg_seed_list("Scale_Only_Shift", "hungarian_dist"))), 4),
+            "gt_object_cov_pct": round(float(np.mean(_agg_seed_list("Scale_Only_Shift", "gt_object_cov_pct"))), 2),
+            "annd_mean": round(float(np.mean(_agg_seed_list("Scale_Only_Shift", "annd"))), 4),
+            "multiseed_statistical_evidence": ev_scale_only,
         },
         "Decoupled_Random_Shift": {
             "description": "Matched Center/Size Random Shift combined with Random Slot Permutation across queries",
@@ -806,11 +846,11 @@ def run_controlled_misrouting_evaluation(
     raw_csv_path = raw_csv_dir / "tautology_refutation_raw.csv"
     csv_header = [
         "image_index", "image_id", "clean_ap50", "aqsm_ap50",
-        "reassign_ap50_mean", "shift_ap50_mean", "decoupled_shift_ap50_mean",
+        "reassign_ap50_mean", "shift_ap50_mean", "center_only_ap50_mean", "scale_only_ap50_mean", "decoupled_shift_ap50_mean",
         "aqsm_l2", "shift_l2", "aqsm_center_l2", "aqsm_size_l2",
         "shift_center_l2", "shift_size_l2", "shift_center_l2_max_err", "shift_size_l2_max_err",
         "clean_fg_hit_pct", "aqsm_fg_hit_pct", "reassign_fg_hit_mean_pct",
-        "shift_fg_hit_mean_pct", "decoupled_shift_fg_hit_mean_pct",
+        "shift_fg_hit_mean_pct", "center_only_fg_hit_mean_pct", "scale_only_fg_hit_mean_pct", "decoupled_shift_fg_hit_mean_pct",
         "gt_union_null_pct", "uniform_grid_300_hit_pct",
         "aqsm_dir_alignment", "shift_dir_alignment",
         "aqsm_radial_bias", "shift_radial_bias",
@@ -819,6 +859,8 @@ def run_controlled_misrouting_evaluation(
     for i in range(n_total):
         reassign_mean_i = float(np.mean([per_image_aps[f"Random_Reassign_seed{s}"][i] for s in seeds]))
         shift_mean_i = float(np.mean([per_image_aps[f"Random_Shift_seed{s}"][i] for s in seeds]))
+        center_only_mean_i = float(np.mean([per_image_aps[f"Center_Only_Shift_seed{s}"][i] for s in seeds]))
+        scale_only_mean_i = float(np.mean([per_image_aps[f"Scale_Only_Shift_seed{s}"][i] for s in seeds]))
         decoupled_mean_i = float(np.mean([per_image_aps[f"Decoupled_Random_Shift_seed{s}"][i] for s in seeds]))
 
         gt_boxes_i = gt_boxes_batch[i]
@@ -835,6 +877,8 @@ def run_controlled_misrouting_evaluation(
             f"{per_image_aps['AQSM_Misrouting'][i]:.6f}",
             f"{reassign_mean_i:.6f}",
             f"{shift_mean_i:.6f}",
+            f"{center_only_mean_i:.6f}",
+            f"{scale_only_mean_i:.6f}",
             f"{decoupled_mean_i:.6f}",
             f"{disp_metrics_by_cond['AQSM_Misrouting'][i]['l2_full']:.5f}",
             f"{float(np.mean([disp_metrics_by_cond[f'Random_Shift_seed{s}'][i]['l2_full'] for s in seeds])):.5f}",
@@ -848,6 +892,8 @@ def run_controlled_misrouting_evaluation(
             f"{disp_metrics_by_cond['AQSM_Misrouting'][i]['fg_hit'] * 100.0:.4f}",
             f"{float(np.mean([disp_metrics_by_cond[f'Random_Reassign_seed{s}'][i]['fg_hit'] for s in seeds])) * 100.0:.4f}",
             f"{float(np.mean([disp_metrics_by_cond[f'Random_Shift_seed{s}'][i]['fg_hit'] for s in seeds])) * 100.0:.4f}",
+            f"{float(np.mean([disp_metrics_by_cond[f'Center_Only_Shift_seed{s}'][i]['fg_hit'] for s in seeds])) * 100.0:.4f}",
+            f"{float(np.mean([disp_metrics_by_cond[f'Scale_Only_Shift_seed{s}'][i]['fg_hit'] for s in seeds])) * 100.0:.4f}",
             f"{float(np.mean([disp_metrics_by_cond[f'Decoupled_Random_Shift_seed{s}'][i]['fg_hit'] for s in seeds])) * 100.0:.4f}",
             f"{gt_union_i:.4f}",
             f"{grid_hit_i:.4f}",

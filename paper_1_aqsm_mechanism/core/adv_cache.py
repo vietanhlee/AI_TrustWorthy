@@ -101,10 +101,13 @@ def _make_onthefly_proxy(
     steps: Optional[int],
     hf_labels: Optional[Sequence[Dict[str, Any]]],
     mode_note: str = "on_the_fly_streaming",
+    image_ids: Optional[Sequence[int]] = None,
+    restarts: Optional[int] = None,
 ) -> Tuple[OnTheFlyAdvImageBatchProxy, Dict[str, Any]]:
-    """Khởi tạo OnTheFlyAdvImageBatchProxy thống nhất với hf_labels và steps từ cấu hình."""
-    from paper_1_aqsm_mechanism.experiments.config import get_pgd_num_steps
+    """Khởi tạo OnTheFlyAdvImageBatchProxy thống nhất với hf_labels, image_ids, steps và restarts."""
+    from paper_1_aqsm_mechanism.experiments.config import get_pgd_num_steps, get_pgd_restarts
     eff_steps = int(steps) if steps is not None else int(get_pgd_num_steps())
+    eff_restarts = max(1, int(restarts if restarts is not None else get_pgd_restarts()))
     onthefly_proxy = OnTheFlyAdvImageBatchProxy(
         clean_proxy=clean_imgs,
         attack_name=attack,
@@ -112,12 +115,17 @@ def _make_onthefly_proxy(
         wrapper=wrapper,
         steps=eff_steps,
         hf_labels=hf_labels,
+        restarts=eff_restarts,
+        image_ids=image_ids,
     )
     meta = {
         "attack": attack.lower(),
         "n_eval": n_eval,
         "epsilon_num_255": eps_num,
         "steps": eff_steps,
+        "restarts": eff_restarts,
+        "lambda_rank": 1.2,
+        "bg_seed": 42,
         "mode": mode_note,
     }
     return onthefly_proxy, meta
@@ -149,7 +157,10 @@ def load_cached_adv_proxy(
         if allow_onthefly:
             print(f"[ADV CACHE] Không tìm thấy cache trên đĩa cho {attack.upper()} (eps={eps_num}).")
             print("            --> Kích hoạt On-The-Fly VRAM Streaming (0 GB đĩa, sinh và giải phóng theo batch)!")
-            return _make_onthefly_proxy(attack, eps_num, n_eval, clean_proxy, wrapper, steps, hf_labels)
+            return _make_onthefly_proxy(
+                attack, eps_num, n_eval, clean_proxy, wrapper, steps, hf_labels,
+                image_ids=expected_image_ids,
+            )
         raise FileNotFoundError(f"Chưa tìm thấy cache đối kháng cho {attack} (eps={eps_num}) tại: {fpath}")
 
     def _read_npz_validated(
@@ -173,21 +184,37 @@ def load_cached_adv_proxy(
         if allow_onthefly:
             print(f"[ADV CACHE WARNING] Lỗi đọc file cache {fpath}: {e}")
             print("                    --> Kích hoạt On-The-Fly VRAM Streaming (0 GB đĩa)!")
-            return _make_onthefly_proxy(attack, eps_num, n_eval, clean_proxy, wrapper, steps, hf_labels)
+            return _make_onthefly_proxy(
+                attack, eps_num, n_eval, clean_proxy, wrapper, steps, hf_labels,
+                image_ids=expected_image_ids,
+            )
         raise
 
-    # Kiểm tra tính khớp của image_ids
+    # Kiểm tra tính khớp của image_ids & siêu tham số PGD/AQSM trong meta_json
     expected_ids = list(expected_image_ids)[:n_eval]
     cached_subset = cached_ids[:n_eval]
-    if cached_subset != expected_ids:
+    steps_mismatch = ("steps" in meta and steps is not None and int(meta["steps"]) != int(steps))
+    lambda_mismatch = (
+        "lambda_rank" in meta
+        and attack.lower() == "aqsm"
+        and abs(float(meta["lambda_rank"]) - 1.2) > 1e-4
+    )
+    if cached_subset != expected_ids or steps_mismatch or lambda_mismatch:
         if allow_onthefly:
-            print("[ADV CACHE WARNING] Image IDs trong cache không khớp hoàn toàn với cohort hiện tại!")
-            print("                    --> Tự động chuyển sang On-The-Fly VRAM Streaming!")
-            return _make_onthefly_proxy(attack, eps_num, n_eval, clean_proxy, wrapper, steps, hf_labels)
-        raise ValueError(
-            f"Image IDs không khớp giữa cache {fpath.name} và cohort hiện tại! "
-            f"Cache[:3]={cached_subset[:3]}, Cohort[:3]={expected_ids[:3]}"
-        )
+            reason = (
+                f"steps={meta.get('steps')} != {steps}" if steps_mismatch
+                else (f"lambda_rank={meta.get('lambda_rank')} != 1.2" if lambda_mismatch else "image_ids không khớp cohort")
+            )
+            print(f"[ADV CACHE WARNING] Cache không đồng bộ ({reason}) -> Chuyển sang On-The-Fly VRAM Streaming!")
+            return _make_onthefly_proxy(
+                attack, eps_num, n_eval, clean_proxy, wrapper, steps, hf_labels,
+                image_ids=expected_image_ids,
+            )
+        if cached_subset != expected_ids:
+            raise ValueError(
+                f"Image IDs không khớp giữa cache {fpath.name} và cohort hiện tại! "
+                f"Cache[:3]={cached_subset[:3]}, Cohort[:3]={expected_ids[:3]}"
+            )
 
     if tuple(delta_all.shape[-2:]) != tuple(clean_proxy.shape[-2:]):
         if allow_onthefly:

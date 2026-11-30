@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>AI TrustWorthy - Decomposing Failure Modes of Real-Time DETR under Encoder Adversarial Attacks</title>
+    <title>AI TrustWorthy - Diagnosing Encoder and Query Effects under Adversarial Attacks on Real-Time DETR</title>
     
     <!-- Favicon -->
     <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
@@ -160,8 +160,8 @@
         <!-- Hero Section -->
         <section class="pt-14 pb-16 px-4 sm:px-6 lg:px-8 text-center max-w-5xl mx-auto">
             <h1 class="text-3xl sm:text-4xl md:text-5xl font-extrabold text-slate-900 tracking-tight leading-[1.15] mb-8 max-w-4xl mx-auto font-heading">
-                <span class="lang-en">Decomposing Failure Modes of <span class="gradient-text">Real-Time DETR</span> under Encoder Adversarial Attacks: An Empirical Diagnostic Study</span>
-                <span class="lang-vi">Phân Rã Các Kênh Gây Sụp Đổ Của <span class="gradient-text">Real-Time DETR</span> Dưới Tấn Công Đối Kháng Vào Encoder: Một Nghiên Cứu Chẩn Đoán Thực Nghiệm</span>
+                <span class="lang-en">Diagnosing Encoder and Query Effects under Adversarial Attacks on <span class="gradient-text">Real-Time DETR</span></span>
+                <span class="lang-vi">Khảo Sát Tác Động Lên Encoder Và Query Dưới Tấn Công Đối Kháng Với <span class="gradient-text">Real-Time DETR</span></span>
             </h1>
 
             <!-- Authors & Affiliations -->
@@ -234,10 +234,10 @@
 
                 <div class="text-xs sm:text-sm text-slate-600 leading-relaxed mb-4 space-y-2">
                     <p class="lang-en">
-                        We investigate how white-box perturbations targeting the encoder query-selection head affect multi-scale encoder memory ($M$) and dynamic top-$K$ query routing ($Q$) in Real-Time Detection Transformers (RT-DETR). Using Adversarial Query Selection Manipulation (AQSM) as an encoder-interface probe alongside decoder baselines and pixel-space controls, we evaluate <strong>RT-DETR-R18VD</strong> ($N = 300$, 3 decoder layers), <strong>RT-DETR-R50VD</strong> ($N = 200$, 6 decoder layers), and a unified <strong>6-checkpoint benchmark</strong> ($N = 300$) on sequential COCO val2017 subsets ($640 \times 640$, $S = 8,400$ tokens, single-restart 15-step $\ell_\infty$ PGD stress budget $\epsilon = 16/255$).
+                        We study how white-box perturbations to the encoder query-selection head affect encoder memory ($M$) and dynamic top-$K$ routing ($Q$) in Real-Time Detection Transformers (RT-DETR). Using Adversarial Query Selection Manipulation (AQSM) as an encoder-interface probe, alongside decoder attacks and pixel-space controls, we evaluate <strong>RT-DETR-R18VD</strong> ($N = 300$, 3 decoder layers), <strong>RT-DETR-R50VD</strong> ($N = 200$, 6 decoder layers), and a <strong>6-checkpoint comparison</strong> ($N = 300$) on sequential COCO val2017 subsets ($640 \times 640$, $S = 8,400$ tokens, single-restart 15-step $\ell_\infty$ PGD stress budget $\epsilon = 16/255$).
                     </p>
                     <p class="lang-vi">
-                        Nghiên cứu khảo sát cách nhiễu loạn đối kháng white-box nhắm vào đầu chọn lọc truy vấn của Encoder tác động lên bộ nhớ đa tầng ($M$) và định tuyến truy vấn động top-$K$ ($Q$) trong Real-Time Detection Transformers (RT-DETR). Sử dụng AQSM như phép dò giao diện Encoder cùng các baseline decoder và đối chứng không gian điểm ảnh, chúng tôi đánh giá <strong>RT-DETR-R18VD</strong> ($N = 300$), <strong>RT-DETR-R50VD</strong> ($N = 200$) và bộ chuẩn <strong>6 checkpoint</strong> ($N = 300$) trên các tập con COCO val2017 ($640 \times 640$, $S = 8.400$ tokens, 15 bước PGD $\epsilon = 16/255$).
+                        Chúng tôi khảo sát cách nhiễu đối kháng white-box nhắm vào đầu chọn truy vấn của encoder ảnh hưởng đến bộ nhớ encoder ($M$) và định tuyến top-$K$ ($Q$) trong Real-Time Detection Transformers (RT-DETR). Dùng AQSM như phép thăm dò giao diện encoder, cùng các tấn công decoder và đối chứng trên không gian điểm ảnh, chúng tôi đánh giá <strong>RT-DETR-R18VD</strong> ($N = 300$, 3 tầng decoder), <strong>RT-DETR-R50VD</strong> ($N = 200$, 6 tầng decoder) và <strong>6 checkpoint đối chiếu</strong> ($N = 300$) trên các tập con COCO val2017 theo thứ tự ban đầu ($640 \times 640$, $S = 8.400$ tokens, PGD $\ell_\infty$ một lần khởi tạo, 15 bước, ngân sách stress $\epsilon = 16/255$).
                     </p>
                     <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200/80 text-[11px] font-mono text-slate-600 flex flex-wrap gap-x-4 gap-y-1">
                         <span><strong>C1</strong> (R18 Main, N=300, 2,168 GT): 66.93%→4.05%</span>
@@ -253,11 +253,11 @@
                         <span class="w-5 h-5 rounded-md bg-rose-100 text-rose-600 flex items-center justify-center text-[10px] flex-shrink-0 mt-0.5 font-bold">1</span>
                         <div>
                             <strong class="text-slate-900 block font-semibold mb-0.5">
-                                <span class="lang-en">Protocol-Dependent Interventional &amp; Pixel-Space Attribution:</span>
-                                <span class="lang-vi">Phân Rã Theo Giao Thức &amp; Đối Chứng Điểm Ảnh:</span>
+                                <span class="lang-en">Interventional Attribution Depends on the Protocol:</span>
+                                <span class="lang-vi">Phép Quy Kết Phụ Thuộc Giao Thức Can Thiệp:</span>
                             </strong>
-                            <span class="text-slate-600 text-[11px] leading-relaxed lang-en">AQSM reduces subset mAP@50 from $66.93\%$ to $4.05\%$ [Primary Ref. C1] ($4.00 \pm 0.74\%$ 5-seed) on R18VD and $74.45\% \to 10.15\%$ [C3] ($8.53 \pm 0.88\%$) on R50VD. Under $2 \times 2$ tensor swaps, the intervention protocol attributed a larger share ($60.59\%\text{--}71.40\%$ on R18VD; $68.22\%\text{--}74.92\%$ on R50VD) to encoder-memory distortion. Coupled pixel-space controls point in the same direction: Memory-Isolated Query retains $59.07\%$ / $68.67\%$ (cos $0.850$ / $0.858$), whereas Pure-Memory disruption drops subset mAP to $0.00\%$.</span>
-                            <span class="text-slate-600 text-[11px] leading-relaxed lang-vi">AQSM làm giảm subset mAP@50 từ $66.93\%$ xuống $4.05\%$ [Mốc chính C1] ($4.00 \pm 0.74\%$ 5-seed) trên R18VD và $74.45\% \to 10.15\%$ [C3] trên R50VD. Trong giao thức hoán đổi tensor $2 \times 2$, phép quy kết ghi nhận tỷ phần lớn hơn thuộc về biến dạng bộ nhớ ($60.59\%\text{--}71.40\%$ R18VD; $68.22\%\text{--}74.92\%$ R50VD). Đối chứng điểm ảnh đồng hướng: Memory-Isolated Query giữ $59.07\%$ / $68.67\%$ còn phá bộ nhớ thuần về $0.00\%$.</span>
+                            <span class="text-slate-600 text-[11px] leading-relaxed lang-en">On the reported cohorts, AQSM reduces subset mAP@50 from $66.93\%$ to $4.05\%$ [Primary Ref. C1] ($4.00 \pm 0.74\%$ across 5 seeds) on R18VD and from $74.45\%$ to $10.15\%$ [C3] ($8.53 \pm 0.88\%$) on R50VD. Under $2 \times 2$ tensor swaps, estimated memory attribution ranges from $60.59\%$ to $71.40\%$ on R18VD and from $68.22\%$ to $74.92\%$ on R50VD, depending on the metric. The swaps may create out-of-distribution states, and the pixel-space controls remain coupled.</span>
+                            <span class="text-slate-600 text-[11px] leading-relaxed lang-vi">Trên các cohort được báo cáo, AQSM làm giảm subset mAP@50 từ $66.93\%$ xuống $4.05\%$ [Cohort tham chiếu C1] (trung bình $4.00 \pm 0.74\%$ qua 5 seed) trên R18VD và từ $74.45\%$ xuống $10.15\%$ [C3] ($8.53 \pm 0.88\%$) trên R50VD. Với hoán đổi tensor $2 \times 2$, tỷ phần quy kết ước lượng cho memory nằm trong khoảng $60.59\%$–$71.40\%$ ở R18VD và $68.22\%$–$74.92\%$ ở R50VD, tùy thước đo. Phép hoán đổi có thể tạo trạng thái ngoài phân phối; các đối chứng điểm ảnh vẫn còn liên kết với nhau.</span>
                         </div>
                     </div>
                     <div class="p-3 rounded-xl bg-slate-50/80 border border-slate-200/60 flex items-start gap-2.5">
@@ -267,8 +267,8 @@
                                 <span class="lang-en">TOST Mean Entropy Equivalence vs. Center-Only Misrouting:</span>
                                 <span class="lang-vi">Tương Đương Entropy Trung Bình (TOST) vs. Sai Tâm Tọa Độ:</span>
                             </strong>
-                            <span class="text-slate-600 text-[11px] leading-relaxed lang-en">Mean normalized attention entropy remained inside prespecified $\pm 0.02$ TOST bounds ($0.8032 \to 0.7945$ R18VD, $p = 3.46 \times 10^{-5}$; $0.8150 \to 0.8087$ R50VD, $p = 6.80 \times 10^{-6}$), while reference drift ($\Delta p = 0.4672$ / $0.4459$) cut sampling hit ($63.53\% \to 45.44\%$ / $64.77\% \to 50.24\%$). Center-only random shifts ($33.47\%$ R18VD / $46.79\%$ R50VD) reproduced 4D collapse ($33.92\%$ / $48.43\%$), suggesting that bounding-box clamping alone does not explain the degradation.</span>
-                            <span class="text-slate-600 text-[11px] leading-relaxed lang-vi">Entropy attention trung bình nằm trong biên ấn định sẵn $\pm 0.02$ TOST ($0.8032 \to 0.7945$ R18VD, $p = 3.46 \times 10^{-5}$; $0.8150 \to 0.8087$ R50VD, $p = 6.80 \times 10^{-6}$), nhưng độ trôi tọa độ làm tụt tỷ lệ trúng ($63.53\% \to 45.44\%$ / $64.77\% \to 50.24\%$). Dịch chuyển riêng tâm ($33.47\%$ / $46.79\%$) tái lập sụp đổ 4D, gợi ý rằng việc kẹp biên hộp không phải lời giải thích duy nhất.</span>
+                            <span class="text-slate-600 text-[11px] leading-relaxed lang-en">Mean normalized attention entropy falls within the prespecified $\pm 0.02$ TOST equivalence bounds ($0.8032 \to 0.7945$ R18VD; $0.8150 \to 0.8087$ R50VD). Sampling hit rates decrease ($63.53\% \to 45.44\%$ / $64.77\% \to 50.24\%$). Center-only random shifts ($33.47\%$ R18VD / $46.79\%$ R50VD) yield mAP@50 close to the corresponding 4D shifts ($33.92\%$ / $48.43\%$), so box-size changes alone do not explain the measured degradation in these controls.</span>
+                            <span class="text-slate-600 text-[11px] leading-relaxed lang-vi">Entropy attention chuẩn hóa trung bình nằm trong biên tương đương TOST $\pm 0.02$ đã định trước ($0.8032 \to 0.7945$ R18VD; $0.8150 \to 0.8087$ R50VD). Tỷ lệ điểm lấy mẫu trúng hộp giảm ($63.53\% \to 45.44\%$ / $64.77\% \to 50.24\%$). Dịch chuyển riêng tâm ($33.47\%$ R18VD / $46.79\%$ R50VD) cho mAP@50 gần với dịch chuyển 4D tương ứng ($33.92\%$ / $48.43\%$); vì vậy, chỉ thay đổi kích thước hộp không giải thích hết mức suy giảm đo được trong các đối chứng này.</span>
                         </div>
                     </div>
                     <div class="p-3 rounded-xl bg-slate-50/80 border border-slate-200/60 flex items-start gap-2.5">
@@ -286,11 +286,11 @@
                         <span class="w-5 h-5 rounded-md bg-indigo-100 text-indigo-600 flex items-center justify-center text-[10px] flex-shrink-0 mt-0.5 font-bold">4</span>
                         <div>
                             <strong class="text-slate-900 block font-semibold mb-0.5">
-                                <span class="lang-en">Monitor Adaptation, Null Zero-Shot SQA &amp; 6-Checkpoint Scope:</span>
-                                <span class="lang-vi">Giới Hạn Giám Sát, SQA Zero-Shot &amp; Thử Nghiệm 6 Checkpoint:</span>
+                                <span class="lang-en">Monitor Evasion, SQA Controls &amp; Checkpoint Scope:</span>
+                                <span class="lang-vi">Tấn Công Né Giám Sát, Đối Chứng SQA &amp; Phạm Vi Checkpoint:</span>
                             </strong>
-                            <span class="text-slate-600 text-[11px] leading-relaxed lang-en">Adaptive evasion bypassed standalone ESM ($10.00\%$ clean FPR; 95% Wilson CI $[6.6, 14.8]\%$), SCM, and BCM ($84\%\text{--}99\%$), while strict simultaneous-success joint evasion ($0.00\%\text{--}0.48\%$ on Ensemble) reflects finite calibration and weight choices. Zero-shot SQA failed to restore accuracy ($4.03\%$ R18VD / $10.27\%$ R50VD), while single-checkpoint drops appeared on RT-DETRv2 ($4.01\%$) and Deformable DETR ($3.99\%$) [C4].</span>
-                            <span class="text-slate-600 text-[11px] leading-relaxed lang-vi">Tấn công thích nghi vượt qua ESM ($10.00\%$ FPR sạch), SCM và BCM ($84\%\text{--}99\%$), còn tỷ lệ qua mặt đồng thời trên Ensemble ($0.00\%\text{--}0.48\%$) phụ thuộc ngưỡng hiệu lực và trọng số mục tiêu. SQA zero-shot không phục hồi được độ chính xác ($4.03\%$ / $10.27\%$), và suy giảm đơn checkpoint xuất hiện trên RT-DETRv2 ($4.01\%$) và Deformable DETR ($3.99\%$) [C4].</span>
+                            <span class="text-slate-600 text-[11px] leading-relaxed lang-en">Adaptive attacks bypass the evaluated standalone ESM, SCM, and BCM monitors ($84\%\text{--}99\%$ bypass, depending on model and monitor). Ensemble joint-evasion rates are lower ($0.00\%\text{--}0.48\%$) under the paper's simultaneous-success criterion and depend on calibration and objective weights. Zero-shot SQA does not materially recover accuracy ($4.03\%$ R18VD / $10.27\%$ R50VD). The RT-DETRv2 ($4.01\%$) and Deformable DETR ($3.99\%$) results are single-checkpoint observations [C4].</span>
+                            <span class="text-slate-600 text-[11px] leading-relaxed lang-vi">Tấn công thích nghi vượt qua các bộ giám sát ESM, SCM và BCM riêng lẻ đã đánh giá (tỷ lệ vượt $84\%$–$99\%$, tùy mô hình và bộ giám sát). Tỷ lệ né đồng thời Ensemble thấp hơn ($0.00\%$–$0.48\%$) theo tiêu chí thành công đồng thời của bài và phụ thuộc vào hiệu chuẩn cùng trọng số mục tiêu. SQA zero-shot không phục hồi đáng kể độ chính xác ($4.03\%$ R18VD / $10.27\%$ R50VD). Kết quả RT-DETRv2 ($4.01\%$) và Deformable DETR ($3.99\%$) chỉ là quan sát trên từng checkpoint [C4].</span>
                         </div>
                     </div>
                 </div>
@@ -304,16 +304,16 @@
                     </summary>
                     <div class="mt-3 pt-3 border-t border-slate-100 text-xs text-slate-600 leading-relaxed space-y-2 bg-slate-50/50 p-3.5 rounded-xl font-serif">
                         <p class="lang-en">
-                            We investigate how white-box perturbations targeting the encoder query-selection head affect multi-scale encoder memory and dynamic top-$K$ query routing in Real-Time Detection Transformers (RT-DETR). Using Adversarial Query Selection Manipulation (AQSM) alongside decoder baselines and pixel-space controls, we evaluate two RT-DETR checkpoints (<code>r18vd</code>, $N = 300$; <code>r50vd</code>, $N = 200$) and four comparison models ($N = 300$) on sequential COCO val2017 subsets.
+                            We study how white-box perturbations to the encoder query-selection head affect encoder memory and dynamic top-$K$ routing in Real-Time Detection Transformers (RT-DETR). Using Adversarial Query Selection Manipulation (AQSM), decoder-level attacks, and pixel-space controls, we evaluate two RT-DETR checkpoints (<code>r18vd</code>, $N = 300$; <code>r50vd</code>, $N = 200$) and four comparison models ($N = 300$) on sequential COCO val2017 subsets.
                         </p>
                         <p class="lang-en">
-                            Under $2 \times 2$ activation patching and attenuated pixel-space controls, the intervention protocol attributed a larger share of subset accuracy loss to encoder-memory changes than to query-prior changes; this attribution varied with intervention order and metric scale, and the tensor swaps can construct out-of-distribution states. Mean normalized cross-attention entropy remained within prespecified $\pm 0.02$ TOST equivalence bounds, whereas decoder sampling locations drifted away from ground-truth boxes and center-only random shifts reproduced matched-$L_2$ degradation. Adaptive evasion bypassed standalone runtime monitors, calibrated zero-shot Static Query Augmentation failed to restore accuracy, and we did not detect a latency increase under a 20-scene FP32 Tesla T4 benchmark. These findings are bounded to the evaluated checkpoints, sequential subsets, and single-restart, 15-step PGD attacks ($\epsilon = 16/255$).
+                            Under the tested $2 \times 2$ activation-patching protocol, memory-related interventions account for a larger estimated share of subset accuracy loss than query-prior interventions. This estimate varies with intervention order and metric, and the tensor swaps may create out-of-distribution states. Mean normalized cross-attention entropy falls within the prespecified $\pm 0.02$ TOST equivalence bounds, while sampling locations shift relative to ground-truth boxes. Center-only random shifts produce degradation comparable to four-dimensional shifts in the tested controls. Adaptive attacks bypass the evaluated standalone monitors, and zero-shot Static Query Augmentation does not materially recover accuracy. In a 20-scene FP32 Tesla T4 benchmark, we detect no latency increase under proposal-flooding stress. These results are limited to the evaluated checkpoints, sequential subsets, and single-restart, 15-step PGD protocol ($\epsilon = 16/255$).
                         </p>
                         <p class="lang-vi">
-                            Chúng tôi khảo sát cách nhiễu loạn white-box nhắm vào đầu chọn lọc truy vấn ảnh hưởng đến bộ nhớ encoder đa tầng và định tuyến truy vấn top-$K$ trong RT-DETR. Sử dụng AQSM cùng các baseline decoder và đối chứng không gian ảnh, chúng tôi đánh giá hai biến thể RT-DETR (<code>r18vd</code>, $N = 300$; <code>r50vd</code>, $N = 200$) cùng bốn mô hình đối chiếu ($N = 300$) trên các tập con tuần tự COCO val2017.
+                            Chúng tôi khảo sát cách nhiễu white-box nhắm vào đầu chọn truy vấn ảnh hưởng đến bộ nhớ encoder và định tuyến top-$K$ trong RT-DETR. Dùng AQSM, các tấn công decoder và đối chứng trên không gian điểm ảnh, chúng tôi đánh giá hai checkpoint RT-DETR (<code>r18vd</code>, $N = 300$; <code>r50vd</code>, $N = 200$) cùng bốn mô hình đối chiếu ($N = 300$) trên các tập con COCO val2017 theo thứ tự ban đầu.
                         </p>
                         <p class="lang-vi">
-                            Dưới giao thức hoán đổi $2 \times 2$ và đối chứng điểm ảnh suy giảm đồng thời, phép quy kết gán tỷ phần lớn hơn của suy giảm độ chính xác cho biến dạng bộ nhớ so với truy vấn; tỷ lệ này thay đổi theo thứ tự can thiệp và thang đo, còn việc tráo tensor có thể tạo trạng thái ngoài phân phối. Entropy trung bình nằm trong biên tương đương ấn định sẵn $\pm 0.02$ TOST, trong khi điểm lấy mẫu lệch khỏi hộp ground truth. Tấn công thích nghi vượt qua giám sát đơn lẻ, SQA zero-shot không phục hồi được độ chính xác, và chúng tôi không phát hiện tăng độ trễ trong thử nghiệm 20 ảnh T4 FP32. Kết quả giới hạn trong các checkpoint, tập con tuần tự, và PGD 15 bước một lần khởi tạo ($\epsilon = 16/255$).
+                            Trong giao thức activation patching $2 \times 2$ đã thử, các can thiệp vào memory chiếm tỷ phần suy giảm độ chính xác ước lượng lớn hơn các can thiệp vào query prior. Ước lượng này thay đổi theo thứ tự can thiệp và thước đo; hoán đổi tensor cũng có thể tạo trạng thái ngoài phân phối. Entropy attention chuẩn hóa trung bình nằm trong biên tương đương TOST $\pm 0.02$ đã định trước, trong khi vị trí lấy mẫu dịch chuyển so với hộp ground truth. Dịch chuyển riêng tâm tạo mức suy giảm gần với dịch chuyển 4D trong các đối chứng đã thử. Tấn công thích nghi vượt qua các bộ giám sát riêng lẻ đã đánh giá; SQA zero-shot không phục hồi đáng kể độ chính xác. Trong benchmark 20 ảnh trên Tesla T4 FP32, chúng tôi không phát hiện tăng độ trễ dưới stress proposal-flooding. Kết quả giới hạn ở các checkpoint, tập con và giao thức PGD một lần khởi tạo, 15 bước ($\epsilon = 16/255$) đã đánh giá.
                         </p>
                     </div>
                 </details>
@@ -354,10 +354,10 @@
 
                     <div class="bg-slate-50 rounded-xl p-4 text-xs text-slate-600 leading-relaxed border border-slate-100">
                         <div class="lang-en">
-                            <strong>Figure 1 Walkthrough:</strong> (1) Input image ($640 \times 640$); (2) Hybrid Encoder extracting multi-scale feature maps ($S_3, S_4, S_5$, $S = 8,400$ tokens); (3) Dynamic Query Selection where genuine foreground proposals (green path) are evicted under Adversarial Query Selection Manipulation (AQSM) by corrupting encoder logits (red path); (4) Deformable Decoder where spatial reference coordinates undergo Spatial Target Misrouting into background clutter; (5) Output Heads generating predictions without heuristic NMS post-processing.
+                            <strong>Figure 1 overview:</strong> (1) Input image ($640 \times 640$); (2) Hybrid Encoder feature maps ($S_3, S_4, S_5$, $S = 8,400$ tokens); (3) Dynamic Query Selection routes the top proposals, with AQSM changing encoder scores and selected indices; (4) Deformable Decoder sampling locations can shift relative to ground-truth boxes; (5) prediction heads produce outputs without NMS post-processing. The top-score proposals are encoder-score proxies, not ground-truth foreground labels.
                         </div>
                         <div class="lang-vi">
-                            <strong>Diễn giải Hình 1:</strong> (1) Ảnh đầu vào ($640 \times 640$); (2) Hybrid Encoder trích xuất bản đồ đặc trưng đa tỉ lệ ($S_3, S_4, S_5$, $S = 8.400$ tokens); (3) Tầng Dynamic Query Selection nơi các ứng viên foreground hợp lệ (nhánh xanh) bị trục xuất dưới tấn công AQSM do các logit của Encoder bị bóp méo (nhánh đỏ); (4) Deformable Decoder nơi các tọa độ tham chiếu bị định tuyến sai lệch hình học vào các cụm nền nhiễu; (5) Các đầu ra dự đoán sinh trực tiếp mà không cần thuật toán hậu xử lý NMS.
+                            <strong>Diễn giải Hình 1:</strong> (1) Ảnh đầu vào ($640 \times 640$); (2) các bản đồ đặc trưng Hybrid Encoder ($S_3, S_4, S_5$, $S = 8.400$ tokens); (3) Dynamic Query Selection chọn các đề xuất điểm cao; AQSM làm thay đổi điểm encoder và chỉ số được chọn; (4) vị trí lấy mẫu của Deformable Decoder có thể dịch chuyển so với hộp ground truth; (5) các đầu ra dự đoán không qua hậu xử lý NMS. Các đề xuất điểm cao là proxy theo điểm encoder, không phải nhãn foreground ground truth.
                         </div>
                     </div>
                 </div>
@@ -374,10 +374,10 @@
                             <span class="lang-vi">Hình 2: Phân Loại Các Mô Hình Đe Dọa Đối Kháng</span>
                         </h2>
                         <p class="text-sm text-slate-600 lang-en">
-                            Contrasting Conventional CNN Attacks, Output-Space DETR Attacks, and Encoder Query Selection Manipulation (AQSM). While CNN attacks target fixed anchor grids and vanilla DETR attacks manipulate static embeddings, AQSM targets the dynamic 8,400-to-300 selection head, inducing joint corruption of encoder memory representations and query routing priors.
+                            The figure contrasts attacks on dense CNN candidate and NMS pathways, output-space attacks on DETR, and AQSM as a probe of RT-DETR's dynamic 8,400-to-300 selection interface. In the evaluated setting, targeting encoder selection changes both memory representations and query routing, so the two effects are not fully separated.
                         </p>
                         <p class="text-sm text-slate-600 lang-vi">
-                            Đối chiếu các cuộc tấn công anchor cố định trên CNN, tấn công so khớp hai phía ở đầu ra trên DETR thuần, và thao túng lựa chọn truy vấn bộ mã hóa (AQSM) trên RT-DETR. Trong khi tấn công CNN nhắm vào lưới anchor cố định và DETR thuần nhắm vào embedding truy vấn tĩnh, AQSM nhắm vào tầng chọn lọc linh hoạt từ 8.400 xuống 300 đề xuất, đồng thời làm sai lệch biểu diễn bộ nhớ và định tuyến không gian.
+                            Hình đối chiếu tấn công vào candidate/NMS của CNN, tấn công đầu ra của DETR và AQSM như phép thăm dò giao diện chọn động 8.400 xuống 300 của RT-DETR. Trong cấu hình được đánh giá, việc nhắm vào lựa chọn encoder làm thay đổi cả memory lẫn định tuyến query, nên chưa thể tách hoàn toàn hai tác động này.
                         </p>
                     </div>
 
@@ -440,10 +440,10 @@
                                     <span class="lang-vi">AQSM: Thao túng Chọn lọc Query Động</span>
                                 </div>
                                 <p class="text-sky-900 leading-relaxed lang-en">
-                                    Targets the dynamic $8,400 \to 300$ candidate selection head. By perturbing encoder logits, AQSM evicts foreground anchors into background noise, jointly disrupting memory and query priors.
+                                    AQSM probes the dynamic $8,400 \to 300$ selection head. Perturbing encoder logits changes memory representations and selected proposal indices; the evaluated top-score sets are proxies and are not ground-truth foreground labels.
                                 </p>
                                 <p class="text-sky-900 leading-relaxed lang-vi">
-                                    Nhắm trúng tầng chọn lọc đề xuất động $8.400 \to 300$. Bằng cách làm sai lệch logits của encoder, AQSM trục xuất anchor foreground vào các cụm nền nhiễu, làm sụp đổ đồng thời biểu diễn bộ nhớ và vị trí query tiên nghiệm.
+                                    AQSM thăm dò tầng chọn đề xuất động $8.400 \to 300$. Nhiễu vào logit encoder làm thay đổi biểu diễn memory và chỉ số đề xuất được chọn; các tập điểm cao được đánh giá là proxy, không phải nhãn foreground ground truth.
                                 </p>
                             </div>
                             <div class="mt-3 pt-2.5 border-t border-sky-200/60 font-mono text-[11px] text-sky-700 font-semibold">
@@ -461,18 +461,18 @@
         <section id="decomposition" class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 mb-20">
             <div class="text-center max-w-2xl mx-auto mb-10">
                 <span class="text-xs font-bold text-sky-600 uppercase tracking-wider">
-                    <span class="lang-en">Interventional Failure Decomposition</span>
-                    <span class="lang-vi">Phân Rã Thất Bại Bằng Can Thiệp Nhân Quả</span>
+                    <span class="lang-en">Interventional Attribution of Memory and Query Effects</span>
+                    <span class="lang-vi">Quy Kết Tác Động Memory Và Query Qua Can Thiệp</span>
                 </span>
                 <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1 mb-3">
                     <span class="lang-en">2×2 Factorial Activation Patching on COCO val2017</span>
                     <span class="lang-vi">Thực Nghiệm Can Thiệp Giai Thừa 2×2 Trên COCO val2017</span>
                 </h2>
                 <p class="text-sm text-slate-600 lang-en">
-                    Surgically swapping memory ($M$) and query ($Q$) representations across clean and adversarial passes isolates and quantifies their contributions to detector collapse across RT-DETR-R18VD ($N = 300$, $N_{\mathrm{valid}} = 299$) and RT-DETR-R50VD ($N = 200$, $N_{\mathrm{valid}} = 200$) at $\epsilon = 16/255$.
+                    We compare clean and adversarial memory ($M$) and query ($Q$) representations through six activation-patching conditions on RT-DETR-R18VD ($N = 300$, $N_{\mathrm{valid}} = 299$) and RT-DETR-R50VD ($N = 200$, $N_{\mathrm{valid}} = 200$) at $\epsilon = 16/255$. The attribution is specific to this protocol: tensor swaps may create out-of-distribution states, and estimated shares vary with intervention order and metric.
                 </p>
                 <p class="text-sm text-slate-600 lang-vi">
-                    Can thiệp hoán đổi có kiểm soát giữa biểu diễn bộ nhớ ($M$) và truy vấn ($Q$) qua các lượt chạy sạch và đối kháng giúp cô lập và định lượng chính xác từng kênh gây sụp đổ trên RT-DETR-R18VD ($N = 300$, $N_{\mathrm{valid}} = 299$) và RT-DETR-R50VD ($N = 200$, $N_{\mathrm{valid}} = 200$) tại $\epsilon = 16/255$.
+                    Chúng tôi so sánh biểu diễn memory ($M$) và query ($Q$) sạch/đối kháng qua sáu điều kiện activation patching trên RT-DETR-R18VD ($N = 300$, $N_{\mathrm{valid}} = 299$) và RT-DETR-R50VD ($N = 200$, $N_{\mathrm{valid}} = 200$), với $\epsilon = 16/255$. Phép quy kết chỉ áp dụng cho giao thức này: hoán đổi tensor có thể tạo trạng thái ngoài phân phối, còn tỷ phần ước lượng thay đổi theo thứ tự can thiệp và thước đo.
                 </p>
             </div>
 
@@ -690,8 +690,8 @@
                 <div class="p-4 rounded-2xl bg-white border border-slate-200 shadow-sm flex flex-col justify-between">
                     <div>
                         <span class="text-[10px] font-bold uppercase tracking-wider text-rose-600">
-                            <span class="lang-en">Primary Driver: Memory ($M$)</span>
-                            <span class="lang-vi">Động Lực Chính: Bộ Nhớ Encoder ($M$)</span>
+                            <span class="lang-en">Estimated Memory Attribution (Protocol-Dependent)</span>
+                            <span class="lang-vi">Tỷ Phần Memory Ước Lượng (Phụ Thuộc Giao Thức)</span>
                         </span>
                         <div class="text-2xl font-extrabold text-slate-900 font-mono mt-1">60.59% &rarr; 68.22%</div>
                         <p class="text-xs text-slate-500 mt-1.5 leading-relaxed lang-en">
@@ -711,10 +711,10 @@
                         </span>
                         <div class="text-2xl font-extrabold text-slate-900 font-mono mt-1">39.41% &rarr; 31.78%</div>
                         <p class="text-xs text-slate-500 mt-1.5 leading-relaxed lang-en">
-                            The protocol attributes <strong>39.41%</strong> Shapley share on R18VD (pooled $33.25\%$, log-scale $28.60\%$; $\text{ME}_Q = -27.94$ pp, $\eta_p^2 = 0.709, F = 725.2$) to query eviction, dropping to <strong>31.78%</strong> on 6-layer R50VD ($\text{ME}_Q = -20.27$ pp, $\eta_p^2 = 0.576$).
+                            Under this protocol, the estimated query share is <strong>39.41%</strong> on R18VD (pooled $33.25\%$, log-scale $28.60\%$; $\text{ME}_Q = -27.94$ pp, $\eta_p^2 = 0.709, F = 725.2$) and <strong>31.78%</strong> on 6-layer R50VD ($\text{ME}_Q = -20.27$ pp, $\eta_p^2 = 0.576$). These shares depend on the metric and intervention design.
                         </p>
                         <p class="text-xs text-slate-500 mt-1.5 leading-relaxed lang-vi">
-                            Giao thức quy kết <strong>39.41%</strong> tỷ trọng Shapley trên R18VD (pooled $33.25\%$, log-scale $28.60\%$; $\text{ME}_Q = -27.94$ pp, $\eta_p^2 = 0.709, F = 725.2$) cho việc trục xuất truy vấn, giảm xuống <strong>31.78%</strong> trên R50VD 6 tầng ($\text{ME}_Q = -20.27$ pp, $\eta_p^2 = 0.576$).
+                            Theo giao thức này, tỷ phần query ước lượng là <strong>39.41%</strong> trên R18VD (pooled $33.25\%$, log-scale $28.60\%$; $\text{ME}_Q = -27.94$ pp, $\eta_p^2 = 0.709, F = 725.2$) và <strong>31.78%</strong> trên R50VD 6 tầng ($\text{ME}_Q = -20.27$ pp, $\eta_p^2 = 0.576$). Các tỷ phần phụ thuộc vào thước đo và thiết kế can thiệp.
                         </p>
                     </div>
                 </div>
@@ -727,7 +727,7 @@
                         </span>
                         <div class="text-2xl font-extrabold text-indigo-700 font-mono mt-1">39.11% &rarr; 52.82%</div>
                         <p class="text-xs text-slate-500 mt-1.5 leading-relaxed lang-en">
-                            With pristine memory $M_{\mathrm{clean}}$, purely swapping top-300 indices retains <strong>58.4%</strong> ($39.11\%$ mAP@50) on R18VD, rising to <strong>70.9%</strong> ($52.82\%$ mAP@50) on 6-layer R50VD, showing deeper decoders buffer spatial misindexing.
+                            With clean memory $M_{\mathrm{clean}}$, swapping top-300 indices retains <strong>58.4%</strong> ($39.11\%$ mAP@50) on R18VD and <strong>70.9%</strong> ($52.82\%$ mAP@50) on 6-layer R50VD. This comparison is consistent with greater tolerance to index changes in the tested R50VD checkpoint.
                         </p>
                         <p class="text-xs text-slate-500 mt-1.5 leading-relaxed lang-vi">
                             Khi giữ nguyên bộ nhớ sạch $M_{\mathrm{clean}}$, chỉ riêng tráo chỉ số top-300 vẫn giữ được <strong>58.4%</strong> ($39.11\%$ mAP@50) trên R18VD và tăng lên <strong>70.9%</strong> ($52.82\%$ mAP@50) trên R50VD, cho thấy decoder sâu hơn có khả năng bù đắp chỉ số tốt hơn.
@@ -802,7 +802,7 @@
                             </span>
                         </div>
                         <p class="text-xs text-slate-500 mb-3 lang-en">Multi-scale cosine degradation across $S_3, S_4, S_5$ ($0.6140$ overall R18VD $N=300$ / $0.6766$ R50VD $N=200$) and query eviction.</p>
-                        <p class="text-xs text-slate-500 mb-3 lang-vi">Suy giảm cosine đa tầng qua $S_3, S_4, S_5$ ($0.6140$ R18VD $N=300$ / $0.6766$ R50VD $N=200$) và sụp đổ độ trùng lặp query.</p>
+                        <p class="text-xs text-slate-500 mb-3 lang-vi">Thay đổi cosine đa tầng qua $S_3, S_4, S_5$ ($0.6140$ R18VD $N=300$ / $0.6766$ R50VD $N=200$) và mức giảm độ trùng lặp query.</p>
                     </div>
                     <div class="relative group rounded-2xl overflow-hidden border border-slate-200 bg-slate-50 cursor-zoom-in my-auto" onclick="openModal(this.querySelector('img'))">
                         <img src="assets/images/fig5_multiscale_cosine_and_overlap.png" alt="Figure 5: Multi-scale feature cosine similarity and query overlap dynamics" data-alt-en="Figure 5: Multi-scale feature cosine similarity and query overlap dynamics on COCO val2017" data-alt-vi="Hình 5: Độ tương đồng Cosine đặc trưng đa tầng và động thái suy giảm độ trùng lặp query trên COCO val2017" class="w-full h-auto object-contain transition-transform duration-300 group-hover:scale-[1.015]">
@@ -812,8 +812,8 @@
                         </div>
                     </div>
                     <div class="mt-3 pt-3 border-t border-slate-100 text-[11px] text-slate-500 leading-relaxed">
-                        <span class="lang-en"><strong>Key Telemetry:</strong> Top-300 proposal overlap collapses to $16.11\%$ on R18VD ($23.21\%$ on R50VD $N=200$) while $97.22\%$ ($92.10\%$) of top-15 foreground candidate slots are evicted into peripheral background noise.</span>
-                        <span class="lang-vi"><strong>Bằng chứng cốt lõi:</strong> Độ trùng lặp top-300 query sụp đổ còn $16.11\%$ trên R18VD ($23.21\%$ trên R50VD $N=200$) trong khi $97.22\%$ ($92.10\%$) khe ứng viên foreground top-15 bị trục xuất vào nhiễu nền ngoại vi.</span>
+                        <span class="lang-en"><strong>Measured selection changes:</strong> Top-300 proposal-index overlap is $16.11\%$ on R18VD ($23.21\%$ on R50VD $N=200$); $97.22\%$ ($92.10\%$) of the top-15 clean-score proposals fall below rank 300. These proposals are encoder-score proxies, not ground-truth foreground labels.</span>
+                        <span class="lang-vi"><strong>Thay đổi selection đo được:</strong> Độ trùng lặp chỉ số proposal top-300 là $16.11\%$ trên R18VD ($23.21\%$ trên R50VD $N=200$); $97.22\%$ ($92.10\%$) proposal sạch thuộc top-15 giảm xuống dưới hạng 300. Đây là proxy theo điểm encoder, không phải nhãn foreground ground truth.</span>
                     </div>
                 </div>
 
@@ -856,7 +856,7 @@
                             <span class="lang-vi">Trọng Số Attention Vẫn Tập Trung (TOST)</span>
                         </h4>
                         <p class="text-xs text-slate-500 leading-relaxed lang-en">
-                            Normalized attention entropy changes minimally ($0.8032 \to 0.7945, d = -0.15$ R18VD; $0.8150 \to 0.8087, d = -0.14$ R50VD), strictly passing paired $\pm 0.02$ TOST equivalence ($p = 3.46 \times 10^{-5} / 6.80 \times 10^{-6}$). Head shifts reweight slightly toward fine scale $S_3$ ($\max_h|\Delta H_h|=0.0615, \mathrm{TV}=0.1599$) without uniform collapse.
+                            Normalized attention entropy falls within the prespecified paired $\pm 0.02$ TOST equivalence bounds ($0.8032 \to 0.7945, d = -0.15$ R18VD; $0.8150 \to 0.8087, d = -0.14$ R50VD; $p = 3.46 \times 10^{-5} / 6.80 \times 10^{-6}$). Head-level measurements show reweighting toward fine scale $S_3$ ($\max_h|\Delta H_h|=0.0615, \mathrm{TV}=0.1599$), so equivalence of the mean does not imply unchanged attention patterns.
                         </p>
                         <p class="text-xs text-slate-500 leading-relaxed lang-vi">
                             Entropy attention chuẩn hóa chỉ đổi rất nhẹ ($0.8032 \to 0.7945, d = -0.15$ R18VD; $0.8150 \to 0.8087, d = -0.14$ R50VD), đạt kiểm định tương đương TOST $\pm 0.02$ ($p = 3.46 \times 10^{-5} / 6.80 \times 10^{-6}$). Chuyển dịch giữa các đầu chỉ tập trung nhẹ hơn về tầng $S_3$ ($\max_h|\Delta H_h|=0.0615, \mathrm{TV}=0.1599$) mà không bị tán xạ đều.
@@ -875,7 +875,7 @@
                             <span class="lang-vi">Định Tuyến Sai Tâm Tọa Độ</span>
                         </h4>
                         <p class="text-xs text-slate-500 leading-relaxed lang-en">
-                            Reference coordinates shift sharply ($\Delta p = 0.4672, \Delta_{\mathrm{Hung}} = 0.2411$ R18VD; $\Delta p = 0.4459$ R50VD), pulling sampling hit down to $45.44\%$ ($-18.1$ pp). Pure <strong>Center-Only Random Shift</strong> ($33.47\%$ R18VD / $46.79\%$ R50VD) reproduces 4D matched-$L_2$ collapse ($33.92\%$ / $48.43\%$), suggesting that bounding-box clamping alone does not explain the observed degradation.
+                            Reference coordinates shift ($\Delta p = 0.4672, \Delta_{\mathrm{Hung}} = 0.2411$ R18VD; $\Delta p = 0.4459$ R50VD), and sampling hit falls to $45.44\%$ ($-18.1$ pp). <strong>Center-only random shifts</strong> ($33.47\%$ R18VD / $46.79\%$ R50VD) produce mAP@50 comparable to 4D shifts ($33.92\%$ / $48.43\%$). In these controls, changing box size alone does not account for the measured degradation.
                         </p>
                         <p class="text-xs text-slate-500 leading-relaxed lang-vi">
                             Tọa độ tham chiếu trôi mạnh ($\Delta p = 0.4672, \Delta_{\mathrm{Hung}} = 0.2411$ R18VD; $\Delta p = 0.4459$ R50VD), kéo tỷ lệ lấy mẫu trúng xuống $45.44\%$ ($-18.1$ pp). Thử nghiệm <strong>Dịch chuyển Chỉ riêng Tâm</strong> ($33.47\%$ R18VD / $46.79\%$ R50VD) tái lập suy giảm 4D ($33.92\%$ / $48.43\%$), cho thấy việc kẹp biên kích thước hộp không giải thích được toàn bộ suy giảm này.
@@ -1478,10 +1478,10 @@
                         <span class="lang-vi">Bộ Giám Sát Telemetry (ESM, SCM, Watchdog) &amp; Đánh Giá SQA</span>
                     </h2>
                     <p class="text-sm text-slate-600 lang-en leading-relaxed">
-                        Benchmarking three runtime telemetry detectors alongside white-box Carlini-Tramèr adaptive evasion (Table 11), followed by an honest analysis of zero-shot Static Query Augmentation (SQA) showing an informative empirical null recovery result (Table 12).
+                        We report stationary and adaptive evaluations of three runtime telemetry monitors (Table 11), followed by zero-shot Static Query Augmentation (SQA) controls. The tested SQA variants do not materially recover accuracy under the evaluated conditions (Table 12).
                     </p>
                     <p class="text-sm text-slate-600 lang-vi leading-relaxed">
-                        Đánh giá ba bộ giám sát telemetry thời gian chạy cùng ranh giới thích nghi white-box Carlini-Tramèr (Bảng 11), tiếp nối bằng phân tích trung thực về kỹ thuật Tăng Cường Truy Vấn Tĩnh (SQA) zero-shot chỉ ra kết quả null mang tính chẩn đoán (Bảng 12).
+                        Chúng tôi báo cáo đánh giá tĩnh và thích nghi của ba bộ giám sát telemetry (Bảng 11), sau đó là các đối chứng Static Query Augmentation (SQA) zero-shot. Các cấu hình SQA đã thử không phục hồi đáng kể độ chính xác trong điều kiện đánh giá (Bảng 12).
                     </p>
                 </div>
 
@@ -1622,7 +1622,7 @@
                                     <td class="py-2.5 px-3 text-right font-mono">2.17% / 2.16%</td>
                                     <td class="py-2.5 px-3 text-right font-mono">18.18% / 18.14%</td>
                                     <td class="py-2.5 px-3 text-center font-mono">34.61 ms</td>
-                                    <td class="py-2.5 px-4 text-slate-500">Eliminating logit center-bias still gives null recovery</td>
+                                    <td class="py-2.5 px-4 text-slate-500">Logit calibration yields no material recovery</td>
                                 </tr>
                                 <tr class="hover:bg-sky-50/40 transition bg-sky-50/30">
                                     <td class="py-2.5 px-4 font-bold text-sky-950 pl-6">SQA Logit-Calibrated + Encoder Sample</td>
@@ -1692,8 +1692,8 @@
                     </div>
 
                     <div class="p-3.5 bg-slate-50/80 border-t border-slate-200 text-[11px] text-slate-500 leading-relaxed">
-                        <span class="lang-en"><strong>Mechanistic Lesson:</strong> Zero-shot SQA—even after resolving coordinate logit clustering (<code>torch.logit</code>) and sampling features directly from encoder memory—yields null recovery ($4.08\% \to 4.03\%$ R18VD; $10.15\% \to 10.27\%$ R50VD). Because causal surgery (Arm $\text{C}_{\text{full}}$ retains only $9.31\%$ / $15.46\%$) shows corrupted memory $M_{\mathrm{adv}}$ loses semantic discriminability, encoder representation hardening must accompany calibrated static query priors.</span>
-                        <span class="lang-vi"><strong>Bài học Cơ chế:</strong> SQA zero-shot—ngay cả khi xử lý sai lệch tọa độ (<code>torch.logit</code>) và lấy mẫu đặc trưng trực tiếp từ bộ nhớ encoder—vẫn không khôi phục được độ chính xác ($4.08\% \to 4.03\%$ trên R18VD; $10.15\% \to 10.27\%$ trên R50VD). Phù hợp với can thiệp nhân quả (Nhánh $\text{C}_{\text{full}}$ chỉ giữ $9.31\%$ / $15.46\%$), phòng thủ hiệu quả bắt buộc phải kết hợp gia cố biểu diễn của Encoder đa tầng.</span>
+                        <span class="lang-en"><strong>Interpretation:</strong> Zero-shot SQA with logit calibration and encoder feature sampling produces little change in subset mAP@50 ($4.08\% \to 4.03\%$ R18VD; $10.15\% \to 10.27\%$ R50VD). In the activation-patching condition with clean queries and adversarial memory, mAP@50 is $9.31\%$ / $15.46\%$. Together, these results are consistent with memory changes limiting recovery in the tested setup; they do not establish that representation hardening is necessary in other models or settings.</span>
+                        <span class="lang-vi"><strong>Diễn giải:</strong> SQA zero-shot với hiệu chuẩn logit và lấy mẫu đặc trưng encoder chỉ làm thay đổi nhỏ subset mAP@50 ($4.08\% \to 4.03\%$ R18VD; $10.15\% \to 10.27\%$ R50VD). Trong điều kiện activation patching dùng query sạch và memory đối kháng, mAP@50 là $9.31\%$ / $15.46\%$. Các kết quả phù hợp với khả năng thay đổi memory hạn chế mức phục hồi trong thiết lập này; chúng không chứng minh các mô hình hay thiết lập khác bắt buộc phải gia cố biểu diễn.</span>
                     </div>
                 </div>
 

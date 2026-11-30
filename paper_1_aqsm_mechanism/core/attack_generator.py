@@ -69,6 +69,42 @@ class DETRAttackGenerator:
             return logits
         return logits[..., :-1]
 
+    @staticmethod
+    def _make_per_image_rng(
+        base_seed: int,
+        batch_idx: int,
+        image_ids: Optional[Sequence[int]] = None,
+    ) -> np.random.Generator:
+        """Tạo RNG độc lập theo từng ảnh (dùng image_id nếu có) để bất biến với --batch_size."""
+        if image_ids is not None and batch_idx < len(image_ids):
+            seed_val = (int(base_seed) * 1000003 + int(image_ids[batch_idx])) & 0xFFFFFFFF
+        else:
+            seed_val = (int(base_seed) * 1000003 + int(batch_idx) * 7919) & 0xFFFFFFFF
+        return np.random.Generator(np.random.PCG64(seed_val))
+
+    def _init_pgd_start(
+        self,
+        orig: torch.Tensor,
+        random_start: bool,
+        restart_idx: int,
+        base_seed: int = 42,
+        image_ids: Optional[Sequence[int]] = None,
+    ) -> torch.Tensor:
+        """Khởi tạo điểm bắt đầu PGD (zero-start cho restart 0 nếu random_start=False, ngược lại U[-eps, eps])."""
+        if (not random_start) and restart_idx == 0:
+            return orig.clone().detach()
+        bsz = orig.shape[0]
+        starts = []
+        for b in range(bsz):
+            id_val = int(image_ids[b]) if (image_ids is not None and b < len(image_ids)) else b
+            s_val = (int(base_seed) * 1000003 + int(restart_idx) * 97 + id_val) & 0x7FFFFFFF
+            gen = torch.Generator(device="cpu")
+            gen.manual_seed(s_val)
+            noise_u = torch.rand(orig[b : b + 1].shape, generator=gen, dtype=torch.float32)
+            noise = (noise_u * 2.0 - 1.0).to(device=orig.device, dtype=orig.dtype) * float(self.epsilon)
+            starts.append(torch.clamp(orig[b : b + 1] + noise, min=0.0, max=1.0))
+        return torch.cat(starts, dim=0).detach()
+
     def _select_fg_bg_indices(
         self,
         clean_out: Any,
@@ -78,7 +114,8 @@ class DETRAttackGenerator:
         gt_boxes: Optional[Sequence[np.ndarray]] = None,
         k_bg: int = 30,
         bg_rank_min: int = 400,
-        bg_seed: Optional[int] = None,
+        bg_seed: Optional[int] = 42,
+        image_ids: Optional[Sequence[int]] = None,
     ) -> Tuple[torch.Tensor, torch.Tensor]:
         """Chọn ứng viên foreground (clean proxy hoặc ground-truth matched theo từng ảnh b) và background."""
         B, S = max_clean_probs.shape
@@ -93,7 +130,7 @@ class DETRAttackGenerator:
                 anchors_all = clean_out.pred_boxes.detach().cpu().numpy()
 
             topk_fg_list = []
-            base_fg_seed = int(bg_seed) if bg_seed is not None else 42
+            base_fg_seed = int(bg_seed) if (bg_seed is not None and int(bg_seed) >= 0) else 42
             for b in range(B):
                 gt_b = gt_boxes[b] if b < len(gt_boxes) else np.zeros((0, 4), dtype=np.float32)
                 anchors_b = anchors_all[b] if anchors_all is not None and b < len(anchors_all) else None
@@ -103,7 +140,7 @@ class DETRAttackGenerator:
                     if len(fg_idx) >= k_fg:
                         topk_fg_list.append(torch.tensor(fg_idx[:k_fg], device=self.device))
                     elif len(fg_idx) > 0:
-                        rng_fg = np.random.RandomState(base_fg_seed + b)
+                        rng_fg = self._make_per_image_rng(base_fg_seed, b, image_ids=image_ids)
                         pad = rng_fg.choice(fg_idx, size=k_fg - len(fg_idx), replace=True)
                         topk_fg_list.append(torch.tensor(np.concatenate([fg_idx, pad]), device=self.device))
                     else:
@@ -118,11 +155,11 @@ class DETRAttackGenerator:
 
         k_bg_eff = min(max(1, int(k_bg)), S)
         rank_min_eff = max(0, int(bg_rank_min))
-        if bg_seed is not None and S > rank_min_eff + k_bg_eff:
-            rng_bg = np.random.RandomState(int(bg_seed))
+        if bg_seed is not None and int(bg_seed) >= 0 and S > rank_min_eff + k_bg_eff:
             sorted_idx = torch.argsort(max_clean_probs, dim=-1, descending=True).cpu().numpy()
             bg_list = []
             for b in range(B):
+                rng_bg = self._make_per_image_rng(int(bg_seed), b, image_ids=image_ids)
                 pool_bg = sorted_idx[b, rank_min_eff:]
                 sampled_bg = rng_bg.choice(pool_bg, size=k_bg_eff, replace=False)
                 bg_list.append(torch.from_numpy(sampled_bg).to(self.device))
@@ -138,46 +175,75 @@ class DETRAttackGenerator:
         images: torch.Tensor,
         steps: Optional[int] = None,
         alpha: Optional[float] = None,
+        restarts: int = 1,
+        random_start: bool = False,
+        image_ids: Optional[Sequence[int]] = None,
     ) -> torch.Tensor:
         """
         Query Vanishing Attack: Triệt tiêu sự hiện diện của mọi đối tượng trong ảnh.
         Tối ưu hóa nhằm ép xác suất nhận diện của top-k queries về 0.
         """
         self.model.eval()
-        adv_images = images.clone().detach().to(self.device)
+        orig = images.clone().detach().to(self.device)
         n_steps = steps if steps is not None else self.num_steps
         step_alpha = alpha if alpha is not None else self.alpha
+        n_restarts = max(1, int(restarts))
 
-        for _ in range(n_steps):
-            adv_images.requires_grad_(True)
-            outputs = self.model(pixel_values=adv_images, return_dict=True)
-            logits = outputs.logits  # [B, N, C]
+        best_adv = None
+        best_loss = None
 
-            if self.is_sigmoid:
-                probs = torch.sigmoid(logits)  # [B, N, C]
-                max_probs, _ = probs.max(dim=-1)  # [B, N]
+        for r_idx in range(n_restarts):
+            adv_images = self._init_pgd_start(
+                orig,
+                random_start=(random_start or n_restarts > 1),
+                restart_idx=r_idx,
+                image_ids=image_ids,
+            )
+
+            for _ in range(n_steps):
+                adv_images.requires_grad_(True)
+                outputs = self.model(pixel_values=adv_images, return_dict=True)
+                logits = outputs.logits  # [B, N, C]
+
+                if self.is_sigmoid:
+                    probs = torch.sigmoid(logits)  # [B, N, C]
+                    max_probs, _ = probs.max(dim=-1)  # [B, N]
+                else:
+                    probs = F.softmax(logits, dim=-1)
+                    max_probs, _ = probs[..., :-1].max(dim=-1)
                 k = min(10, max_probs.shape[1])
                 top_probs, _ = torch.topk(max_probs, k=k, dim=-1)
                 loss = (top_probs ** 2).mean()
-            else:
-                probs = F.softmax(logits, dim=-1)
-                max_fg_probs, _ = probs[..., :-1].max(dim=-1)
-                k = min(10, max_fg_probs.shape[1])
-                top_probs, _ = torch.topk(max_fg_probs, k=k, dim=-1)
-                loss = (top_probs ** 2).mean()
 
-            self.model.zero_grad()
-            if adv_images.grad is not None:
-                adv_images.grad.zero_()
-            loss.backward()
+                self.model.zero_grad()
+                if adv_images.grad is not None:
+                    adv_images.grad.zero_()
+                loss.backward()
+
+                with torch.no_grad():
+                    grad_sign = adv_images.grad.sign() if adv_images.grad is not None else torch.zeros_like(adv_images)
+                    adv_images = adv_images - step_alpha * grad_sign
+                    delta = torch.clamp(adv_images - orig, min=-self.epsilon, max=self.epsilon)
+                    adv_images = torch.clamp(orig + delta, min=0.0, max=1.0).detach()
+
+            if n_restarts == 1:
+                return adv_images
 
             with torch.no_grad():
-                grad_sign = adv_images.grad.sign() if adv_images.grad is not None else torch.zeros_like(adv_images)
-                adv_images = adv_images - step_alpha * grad_sign
-                delta = torch.clamp(adv_images - images, min=-self.epsilon, max=self.epsilon)
-                adv_images = torch.clamp(images + delta, min=0.0, max=1.0).detach()
+                out_f = self.model(pixel_values=adv_images, return_dict=True)
+                p_f = torch.sigmoid(out_f.logits) if self.is_sigmoid else F.softmax(out_f.logits, dim=-1)[..., :-1]
+                mp_f, _ = p_f.max(dim=-1)
+                tp_f, _ = torch.topk(mp_f, k=min(10, mp_f.shape[1]), dim=-1)
+                per_img_loss = (tp_f ** 2).mean(dim=-1)
+                if best_adv is None:
+                    best_adv = adv_images.clone()
+                    best_loss = per_img_loss
+                else:
+                    improve = per_img_loss < best_loss
+                    best_adv[improve] = adv_images[improve]
+                    best_loss[improve] = per_img_loss[improve]
 
-        return adv_images
+        return best_adv if best_adv is not None else orig
 
     @torch.enable_grad()
     def generate_query_selection_attack(
@@ -188,14 +254,17 @@ class DETRAttackGenerator:
         margin: Optional[float] = None,
         margin_logit: float = 1.0,
         lambda_suppr: float = 1.0,
-        lambda_rank: float = 1.0,
+        lambda_rank: float = 1.2,
         lambda_elev: float = 0.5,
         fg_selection_mode: str = "clean_prediction_proxy",
         gt_boxes: Optional[Sequence[np.ndarray]] = None,
-        bg_seed: Optional[int] = None,
+        bg_seed: Optional[int] = 42,
         top_k_fg: int = 15,
         k_bg: int = 30,
         bg_rank_min: int = 500,
+        restarts: int = 1,
+        random_start: bool = False,
+        image_ids: Optional[Sequence[int]] = None,
     ) -> torch.Tensor:
         """
         Adversarial Query Selection Manipulation (AQSM / Selection Starvation Attack):
@@ -213,30 +282,24 @@ class DETRAttackGenerator:
           (thay vì ép gradient vô ích ngoài vùng vi phạm margin; tránh bị lẫn với hiện tượng
           gradient saturation của sigmoid hay toàn bộ objective).
         - Đưa tham số lambda_elev (trọng số nâng nền) vào biểu thức tối ưu hóa tường minh.
-
-        Tham số fg_selection_mode:
-            - 'clean_prediction_proxy': (Mặc định chuẩn thực tế test-time)
-              Kẻ tấn công không có nhãn ground-truth người gán, sử dụng Top-15 queries có độ tự tin cao nhất
-              của mô hình trên ảnh sạch làm proxy đại diện cho vật thể.
-            - 'ground_truth_matched': (Nhánh oracle / đối chứng nghiên cứu)
-              Sử dụng bounding box thật COCO để gán candidate theo spatial anchor.
+        - Mặc định chuẩn hóa toàn pipeline: lambda_rank=1.2, lambda_elev=0.5, bg_seed=42 theo từng ảnh.
         """
         self.model.eval()
-        adv_images = images.clone().detach().to(self.device)
+        orig = images.clone().detach().to(self.device)
         n_steps = steps if steps is not None else self.num_steps
         step_alpha = alpha if alpha is not None else self.alpha
         effective_margin = margin_logit if margin is None else float(margin)
+        n_restarts = max(1, int(restarts))
 
-        # Bước 1: Xác định tập candidate đại diện cho vật thể thật
+        # Bước 1: Xác định tập candidate đại diện cho vật thể thật & C_bg bất biến theo batch_size
         with torch.no_grad():
-            clean_out = self.model(pixel_values=images.to(self.device), return_dict=True)
+            clean_out = self.model(pixel_values=orig, return_dict=True)
             has_enc_clean = hasattr(clean_out, "enc_outputs_class") and clean_out.enc_outputs_class is not None
             clean_enc_logits = self._class_logits(
                 clean_out.enc_outputs_class if has_enc_clean else clean_out.logits,
                 is_enc_output=has_enc_clean,
             )
 
-            # Tính điểm tối đa trên các lớp cho từng spatial candidate
             clean_enc_probs = torch.sigmoid(clean_enc_logits) if has_enc_clean else self._class_probs(clean_out.logits)
             max_clean_probs, _ = clean_enc_probs.max(dim=-1)  # [B, S]
             topk_fg_idx, bottom_bg_idx = self._select_fg_bg_indices(
@@ -248,57 +311,95 @@ class DETRAttackGenerator:
                 k_bg=k_bg,
                 bg_rank_min=bg_rank_min,
                 bg_seed=bg_seed,
+                image_ids=image_ids,
             )
 
-        # Bước 2: Tối ưu hóa PGD thao túng ranking và dìm điểm trong không gian logit
-        for _ in range(n_steps):
-            adv_images.requires_grad_(True)
-            outputs = self.model(pixel_values=adv_images, return_dict=True)
-
+        def _aqsm_per_image_loss(outputs: Any) -> torch.Tensor:
             has_enc = hasattr(outputs, "enc_outputs_class") and outputs.enc_outputs_class is not None
             raw_enc_logits = outputs.enc_outputs_class if has_enc else outputs.logits
             enc_logits = self._class_logits(raw_enc_logits, is_enc_output=has_enc)
             enc_probs = torch.sigmoid(enc_logits) if has_enc else self._class_probs(raw_enc_logits)
 
-            # 1. Suppression Loss: Ép xác suất nhận diện của real object candidates về 0
             fg_probs_gathered = torch.gather(enc_probs, 1, topk_fg_idx.unsqueeze(-1).expand(-1, -1, enc_probs.shape[-1]))
             fg_probs, _ = fg_probs_gathered.max(dim=-1)  # [B, k_fg]
-            loss_suppress = (fg_probs ** 2).mean()
+            loss_suppress_img = (fg_probs ** 2).mean(dim=-1)
 
             fg_logits = torch.gather(enc_logits, 1, topk_fg_idx.unsqueeze(-1).expand(-1, -1, enc_logits.shape[-1]))
             max_fg_logits, _ = fg_logits.max(dim=-1)  # [B, k_fg]
 
-            # 2. Ngưỡng điểm của ứng viên thứ N_q trong toàn bộ S candidates
             max_all_logits, _ = enc_logits.max(dim=-1)  # [B, S]
             n_q_eff = self._get_num_queries(max_all_logits.shape[1])
-            val_at_300_logit, _ = torch.kthvalue(max_all_logits, k=max(1, max_all_logits.shape[1] - n_q_eff + 1), dim=-1)  # [B]
+            val_at_300_logit, _ = torch.kthvalue(max_all_logits, k=max(1, max_all_logits.shape[1] - n_q_eff + 1), dim=-1)
 
-            # Margin Ranking Loss trong không gian Logit (-inf, +inf):
-            loss_rank = F.relu(max_fg_logits - val_at_300_logit.unsqueeze(-1) + effective_margin).mean()
+            loss_rank_img = F.relu(max_fg_logits - val_at_300_logit.unsqueeze(-1) + effective_margin).mean(dim=-1)
 
-            # 3. Đẩy điểm background candidates lên để chiếm chỗ trong Top-N_q
             bg_probs_gathered = torch.gather(enc_probs, 1, bottom_bg_idx.unsqueeze(-1).expand(-1, -1, enc_probs.shape[-1]))
-            max_bg_probs, _ = bg_probs_gathered.max(dim=-1)  # [B, k_bg]
-            loss_bg_boost = -max_bg_probs.mean()
+            max_bg_probs, _ = bg_probs_gathered.max(dim=-1)
+            loss_bg_boost_img = -max_bg_probs.mean(dim=-1)
 
-            total_loss = (
-                float(lambda_suppr) * loss_suppress
-                + float(lambda_rank) * loss_rank
-                + float(lambda_elev) * loss_bg_boost
+            return (
+                float(lambda_suppr) * loss_suppress_img
+                + float(lambda_rank) * loss_rank_img
+                + float(lambda_elev) * loss_bg_boost_img
             )
 
-            self.model.zero_grad()
-            if adv_images.grad is not None:
-                adv_images.grad.zero_()
-            total_loss.backward()
+        best_adv = None
+        best_loss = None
+        seed_base = int(bg_seed) if (bg_seed is not None and int(bg_seed) >= 0) else 42
+
+        for r_idx in range(n_restarts):
+            adv_images = self._init_pgd_start(
+                orig,
+                random_start=(random_start or n_restarts > 1),
+                restart_idx=r_idx,
+                base_seed=seed_base,
+                image_ids=image_ids,
+            )
+
+            # Bước 2: Tối ưu hóa PGD thao túng ranking và dìm điểm trong không gian logit
+            for _ in range(n_steps):
+                adv_images.requires_grad_(True)
+                outputs = self.model(pixel_values=adv_images, return_dict=True)
+                total_loss = _aqsm_per_image_loss(outputs).mean()
+
+                self.model.zero_grad()
+                if adv_images.grad is not None:
+                    adv_images.grad.zero_()
+                total_loss.backward()
+
+                with torch.no_grad():
+                    grad_sign = adv_images.grad.sign() if adv_images.grad is not None else torch.zeros_like(adv_images)
+                    adv_images = adv_images - step_alpha * grad_sign
+                    delta = torch.clamp(adv_images - orig, min=-self.epsilon, max=self.epsilon)
+                    adv_images = torch.clamp(orig + delta, min=0.0, max=1.0).detach()
+
+            if n_restarts == 1:
+                return adv_images
 
             with torch.no_grad():
-                grad_sign = adv_images.grad.sign() if adv_images.grad is not None else torch.zeros_like(adv_images)
-                adv_images = adv_images - step_alpha * grad_sign
-                delta = torch.clamp(adv_images - images, min=-self.epsilon, max=self.epsilon)
-                adv_images = torch.clamp(images + delta, min=0.0, max=1.0).detach()
+                out_f = self.model(pixel_values=adv_images, return_dict=True)
+                per_img_loss = _aqsm_per_image_loss(out_f)
+                if best_adv is None:
+                    best_adv = adv_images.clone()
+                    best_loss = per_img_loss
+                else:
+                    improve = per_img_loss < best_loss
+                    best_adv[improve] = adv_images[improve]
+                    best_loss[improve] = per_img_loss[improve]
 
-        return adv_images
+        return best_adv if best_adv is not None else orig
+
+    @staticmethod
+    def _token_cosine_similarity(h_a: torch.Tensor, h_b: torch.Tensor) -> torch.Tensor:
+        """
+        Tính Cosine Similarity đúng theo trục đặc trưng kênh (channel/embedding axis) cho từng token không gian:
+          - Với feature map 4D `[B, C, H, W]` của Hybrid Encoder: tính dọc theo `dim=1` -> trả về `[B, H*W]`.
+          - Với chuỗi token 3D `[B, S, C]`: tính dọc theo `dim=-1` -> trả về `[B, S]`.
+        Ngăn chặn triệt để lỗi gộp phẳng `flatten(2)` rồi tính `dim=-1` (vốn tính nhầm dọc theo trục không gian `H*W`).
+        """
+        if h_a.ndim == 4 and h_b.ndim == 4:
+            return F.cosine_similarity(h_a, h_b, dim=1).flatten(1)
+        return F.cosine_similarity(h_a, h_b, dim=-1)
 
     @torch.enable_grad()
     def generate_memory_isolated_query_attack(
@@ -307,12 +408,13 @@ class DETRAttackGenerator:
         steps: Optional[int] = None,
         alpha: Optional[float] = None,
         margin_logit: float = 1.0,
-        lambda_rank: float = 1.0,
+        lambda_rank: float = 1.2,
         lambda_elev: float = 0.5,
         lambda_mem: float = 20.0,
         fg_selection_mode: str = "clean_prediction_proxy",
         gt_boxes: Optional[Sequence[np.ndarray]] = None,
-        bg_seed: Optional[int] = None,
+        bg_seed: Optional[int] = 42,
+        image_ids: Optional[Sequence[int]] = None,
     ) -> torch.Tensor:
         """
         Memory-Isolated / Feature-Constrained AQSM Attack (Nhóm đối chứng cô lập kênh Query Selection):
@@ -343,8 +445,9 @@ class DETRAttackGenerator:
                 fg_selection_mode=fg_selection_mode,
                 gt_boxes=gt_boxes,
                 k_bg=30,
-                bg_rank_min=400,
+                bg_rank_min=500,
                 bg_seed=bg_seed,
+                image_ids=image_ids,
             )
 
             # Lưu giữ hidden states của encoder và coordinate logits sạch
@@ -388,11 +491,11 @@ class DETRAttackGenerator:
 
             loss_aqsm = loss_suppress + lambda_rank * loss_rank + lambda_elev * loss_bg_boost
 
-            # Feature Memory Preservation Penalty: Ép Memory không bị biến dạng
+            # Feature Memory Preservation Penalty: Ép Memory không bị biến dạng dọc theo trục kênh C
             loss_mem_pen = torch.zeros((), device=self.device)
             if clean_enc_hidden is not None and getattr(outputs, "encoder_last_hidden_state", None) is not None:
                 for h_adv, h_cln in zip(outputs.encoder_last_hidden_state, clean_enc_hidden):
-                    cos_sim = F.cosine_similarity(h_adv.flatten(2), h_cln.flatten(2), dim=-1).mean()
+                    cos_sim = self._token_cosine_similarity(h_adv, h_cln).mean()
                     mse = F.mse_loss(h_adv, h_cln)
                     loss_mem_pen = loss_mem_pen + (1.0 - cos_sim) + 5.0 * mse
             if clean_coords is not None and getattr(outputs, "enc_outputs_coord_logits", None) is not None:
@@ -447,7 +550,7 @@ class DETRAttackGenerator:
             loss_mem = torch.zeros((), device=self.device)
             if clean_enc_hidden is not None and getattr(outputs, "encoder_last_hidden_state", None) is not None:
                 for h_adv, h_cln in zip(outputs.encoder_last_hidden_state, clean_enc_hidden):
-                    cos_sim = F.cosine_similarity(h_adv.flatten(2), h_cln.flatten(2), dim=-1).mean()
+                    cos_sim = self._token_cosine_similarity(h_adv, h_cln).mean()
                     loss_mem = loss_mem + cos_sim  # Tối thiểu hóa cosine bằng gradient descent
             else:
                 # Fallback nếu không có encoder_last_hidden_state: phá hủy logits phân loại chung
@@ -714,9 +817,7 @@ class DETRAttackGenerator:
             if adv_enc_hs and clean_enc_hs:
                 mem_disrupt_terms = []
                 for h_adv, h_cln in zip(adv_enc_hs, clean_enc_hs):
-                    h_a_f = h_adv.flatten(2) if h_adv.ndim >= 3 else h_adv
-                    h_c_f = h_cln.flatten(2) if h_cln.ndim >= 3 else h_cln
-                    cos_sim = F.cosine_similarity(h_a_f, h_c_f, dim=-1).mean()
+                    cos_sim = self._token_cosine_similarity(h_adv, h_cln).mean()
                     mem_disrupt_terms.append(1.0 - cos_sim)
                 total_obj = total_obj + float(lambda_mem_disrupt) * torch.stack(mem_disrupt_terms).mean()
 
@@ -1092,46 +1193,47 @@ class DETRAttackGenerator:
         alpha: Optional[float] = None,
         margin: Optional[float] = None,
         margin_logit: float = 1.0,
-        lambda_rank: float = 1.0,
+        lambda_rank: float = 1.2,
         lambda_elev: float = 0.5,
         lambda_esm: float = 2.0,
         clean_dropoff_bounds: Tuple[float, float] = (12.0, 140.0),
         clean_margin_bounds: Tuple[float, float] = (0.015, 0.115),
+        bg_seed: Optional[int] = 42,
+        restarts: int = 1,
+        random_start: bool = False,
+        image_ids: Optional[Sequence[int]] = None,
     ) -> torch.Tensor:
         """
         Adaptive ESM-Aware Evasion Attack:
         Kẻ tấn công thực hiện thao túng tuyển chọn Query (AQSM) nhưng biết rõ hệ thống
         giám sát phân vị Dropoff và Margin tại cửa ngõ Encoder (Encoder Selection Monitor - ESM).
-        Tối ưu hóa đa mục tiêu:
-        Loss = Loss_AQSM + lambda_esm * Loss_ESM_Evasion
-        Hàm loss né tránh ESM hoàn toàn khả vi, ép tỷ số dropoff s_{(1)} / s_{(300)} và
-        chênh lệch margin s_{top300} - s_{bg} nằm trong biên độ an toàn của ảnh sạch.
         """
         self.model.eval()
-        adv_images = images.clone().detach().to(self.device)
+        orig = images.clone().detach().to(self.device)
         n_steps = steps if steps is not None else self.num_steps
         step_alpha = alpha if alpha is not None else self.alpha
         effective_margin = margin_logit if margin is None else float(margin)
+        n_restarts = max(1, int(restarts))
 
-        # Xác định foreground và background candidates trên ảnh sạch
         with torch.no_grad():
-            clean_out = self.model(pixel_values=images.to(self.device), return_dict=True)
+            clean_out = self.model(pixel_values=orig, return_dict=True)
             has_enc_clean = hasattr(clean_out, "enc_outputs_class") and clean_out.enc_outputs_class is not None
             clean_enc_logits = self._class_logits(
                 clean_out.enc_outputs_class if has_enc_clean else clean_out.logits,
                 is_enc_output=has_enc_clean,
             )
-
             clean_enc_probs = torch.sigmoid(clean_enc_logits) if has_enc_clean else self._class_probs(clean_out.logits)
             max_clean_probs, _ = clean_enc_probs.max(dim=-1)
+            topk_fg_idx, bottom_bg_idx = self._select_fg_bg_indices(
+                clean_out=clean_out,
+                max_clean_probs=max_clean_probs,
+                top_k_fg=15,
+                k_bg=30,
+                bg_rank_min=500,
+                bg_seed=bg_seed,
+                image_ids=image_ids,
+            )
 
-            k_fg = min(15, max_clean_probs.shape[1])
-            _, topk_fg_idx = torch.topk(max_clean_probs, k=k_fg, dim=-1)
-
-            k_bg = min(30, max_clean_probs.shape[1])
-            _, bottom_bg_idx = torch.topk(-max_clean_probs, k=k_bg, dim=-1)
-
-        # Nạp tham số hiệu chuẩn thực tế nếu có sẵn
         try:
             from paper_1_aqsm_mechanism.core.adaptive_calibrator import get_or_create_calibrated_params
             cal_p = get_or_create_calibrated_params(self.wrapper)
@@ -1143,66 +1245,86 @@ class DETRAttackGenerator:
         tau_drop_min, tau_drop_max = clean_dropoff_bounds
         tau_marg_min, tau_marg_max = clean_margin_bounds
 
-        for _ in range(n_steps):
-            adv_images.requires_grad_(True)
-            outputs = self.model(pixel_values=adv_images, return_dict=True)
-
+        def _esm_per_img_loss(outputs: Any) -> torch.Tensor:
             has_enc = hasattr(outputs, "enc_outputs_class") and outputs.enc_outputs_class is not None
             raw_enc_logits = outputs.enc_outputs_class if has_enc else outputs.logits
             enc_logits = self._class_logits(raw_enc_logits, is_enc_output=has_enc)
             enc_probs = torch.sigmoid(enc_logits) if has_enc else self._class_probs(raw_enc_logits)
-            max_all_probs, _ = enc_probs.max(dim=-1)  # [B, S]
+            max_all_probs, _ = enc_probs.max(dim=-1)
             max_all_logits, _ = enc_logits.max(dim=-1)
 
-            # 1. AQSM Task Loss: Dìm foreground và nâng background trong không gian Logit
             fg_probs_gathered = torch.gather(enc_probs, 1, topk_fg_idx.unsqueeze(-1).expand(-1, -1, enc_probs.shape[-1]))
             fg_probs, _ = fg_probs_gathered.max(dim=-1)
-            loss_suppress = (fg_probs ** 2).mean()
+            loss_suppress_img = (fg_probs ** 2).mean(dim=-1)
 
             fg_logits = torch.gather(enc_logits, 1, topk_fg_idx.unsqueeze(-1).expand(-1, -1, enc_logits.shape[-1]))
             max_fg_logits, _ = fg_logits.max(dim=-1)
-
             n_q_eff = self._get_num_queries(max_all_logits.shape[1])
             val_at_300_logit, _ = torch.kthvalue(max_all_logits, k=max(1, max_all_logits.shape[1] - n_q_eff + 1), dim=-1)
-            loss_rank = F.relu(max_fg_logits - val_at_300_logit.unsqueeze(-1) + effective_margin).mean()
+            loss_rank_img = F.relu(max_fg_logits - val_at_300_logit.unsqueeze(-1) + effective_margin).mean(dim=-1)
 
             bg_probs_gathered = torch.gather(enc_probs, 1, bottom_bg_idx.unsqueeze(-1).expand(-1, -1, enc_probs.shape[-1]))
             max_bg_probs, _ = bg_probs_gathered.max(dim=-1)
-            loss_bg_boost = -max_bg_probs.mean()
+            loss_bg_boost_img = -max_bg_probs.mean(dim=-1)
 
-            task_loss = loss_suppress + lambda_rank * loss_rank + lambda_elev * loss_bg_boost
+            task_img = loss_suppress_img + lambda_rank * loss_rank_img + lambda_elev * loss_bg_boost_img
 
-            # 2. ESM Evasion Loss: Giữ dropoff và margin trong vùng sạch chuẩn
             topk_vals, _ = torch.topk(max_all_probs, k=n_q_eff, dim=-1)
-            top1_val = topk_vals[:, 0]
-            top300_val = topk_vals[:, -1]
-            diff_dropoff = top1_val / (top300_val.clamp(min=1e-4) + 1e-4)
-
+            diff_dropoff = (topk_vals[:, 0] + 1e-4) / (topk_vals[:, -1] + 1e-4)
             top300_mean = topk_vals.mean(dim=-1)
-            all_sum = max_all_probs.sum(dim=-1)
-            topk_sum = topk_vals.sum(dim=-1)
             bg_count = max_all_probs.shape[1] - n_q_eff
-            bg_mean = (all_sum - topk_sum) / float(bg_count) if bg_count > 0 else torch.zeros_like(top300_mean)
+            bg_mean = (max_all_probs.sum(dim=-1) - topk_vals.sum(dim=-1)) / float(bg_count) if bg_count > 0 else torch.zeros_like(top300_mean)
             diff_margin = top300_mean - bg_mean
 
             pen_drop = F.relu(tau_drop_min - diff_dropoff) + F.relu(diff_dropoff - tau_drop_max)
             pen_marg = F.relu(tau_marg_min - diff_margin) + F.relu(diff_margin - tau_marg_max)
-            loss_esm = (pen_drop ** 2 + 10.0 * (pen_marg ** 2)).mean()
+            loss_esm_img = pen_drop ** 2 + 10.0 * (pen_marg ** 2)
+            return task_img + lambda_esm * loss_esm_img
 
-            total_loss = task_loss + lambda_esm * loss_esm
+        best_adv = None
+        best_loss = None
+        seed_base = int(bg_seed) if (bg_seed is not None and int(bg_seed) >= 0) else 42
 
-            self.model.zero_grad()
-            if adv_images.grad is not None:
-                adv_images.grad.zero_()
-            total_loss.backward()
+        for r_idx in range(n_restarts):
+            adv_images = self._init_pgd_start(
+                orig,
+                random_start=(random_start or n_restarts > 1),
+                restart_idx=r_idx,
+                base_seed=seed_base,
+                image_ids=image_ids,
+            )
+
+            for _ in range(n_steps):
+                adv_images.requires_grad_(True)
+                outputs = self.model(pixel_values=adv_images, return_dict=True)
+                total_loss = _esm_per_img_loss(outputs).mean()
+
+                self.model.zero_grad()
+                if adv_images.grad is not None:
+                    adv_images.grad.zero_()
+                total_loss.backward()
+
+                with torch.no_grad():
+                    grad_sign = adv_images.grad.sign() if adv_images.grad is not None else torch.zeros_like(adv_images)
+                    adv_images = adv_images - step_alpha * grad_sign
+                    delta = torch.clamp(adv_images - orig, min=-self.epsilon, max=self.epsilon)
+                    adv_images = torch.clamp(orig + delta, min=0.0, max=1.0).detach()
+
+            if n_restarts == 1:
+                return adv_images
 
             with torch.no_grad():
-                grad_sign = adv_images.grad.sign() if adv_images.grad is not None else torch.zeros_like(adv_images)
-                adv_images = adv_images - step_alpha * grad_sign
-                delta = torch.clamp(adv_images - images, min=-self.epsilon, max=self.epsilon)
-                adv_images = torch.clamp(images + delta, min=0.0, max=1.0).detach()
+                out_f = self.model(pixel_values=adv_images, return_dict=True)
+                per_img_loss = _esm_per_img_loss(out_f)
+                if best_adv is None:
+                    best_adv = adv_images.clone()
+                    best_loss = per_img_loss
+                else:
+                    improve = per_img_loss < best_loss
+                    best_adv[improve] = adv_images[improve]
+                    best_loss[improve] = per_img_loss[improve]
 
-        return adv_images
+        return best_adv if best_adv is not None else orig
 
     @torch.enable_grad()
     def generate_adaptive_fused_attack(
@@ -1282,7 +1404,7 @@ class DETRAttackGenerator:
                 max_enc_p, _ = enc_p.max(dim=-1)
                 n_q_eff = self._get_num_queries(max_enc_p.shape[1])
                 topk_enc, _ = torch.topk(max_enc_p, k=n_q_eff, dim=-1)
-                diff_drop = topk_enc[:, 0] / (topk_enc[:, -1].clamp(min=1e-4) + 1e-4)
+                diff_drop = (topk_enc[:, 0] + 1e-4) / (topk_enc[:, -1] + 1e-4)
                 loss_t1 = (F.relu(tau_drop_min - diff_drop) + F.relu(diff_drop - tau_drop_max)).pow(2).mean()
             else:
                 loss_t1 = 0.0
@@ -1318,6 +1440,9 @@ class DETRAttackGenerator:
         steps: Optional[int] = None,
         alpha: Optional[float] = None,
         fallback_conf_thresh: float = 0.30,
+        restarts: int = 1,
+        random_start: bool = False,
+        image_ids: Optional[Sequence[int]] = None,
     ) -> torch.Tensor:
         """
         Standard End-to-End Task PGD Baseline (Mục 6):
@@ -1327,10 +1452,10 @@ class DETRAttackGenerator:
         """
         self.model.eval()
         orig = images.clone().detach().to(self.device)
-        adv_images = orig.clone().detach()
         n_steps = steps if steps is not None else self.num_steps
         step_alpha = alpha if alpha is not None else self.alpha
         bsz = orig.shape[0]
+        n_restarts = max(1, int(restarts))
 
         need_fallback = [
             b for b in range(bsz)
@@ -1359,54 +1484,99 @@ class DETRAttackGenerator:
             if hf_labels is not None and b < len(hf_labels) and len(hf_labels[b]["boxes"]) > 0
         ]
 
-        for _ in range(n_steps):
-            adv_images.requires_grad_(True)
-            total_loss = torch.zeros((), device=self.device)
+        best_adv = None
+        best_loss = None
 
-            if valid_indices:
-                sub_x = adv_images[valid_indices]
-                sub_lbls = [
-                    {
-                        "class_labels": hf_labels[b]["class_labels"].to(self.device),
-                        "boxes": hf_labels[b]["boxes"].to(self.device),
-                    }
-                    for b in valid_indices
-                ]
-                out_gt = self.model(pixel_values=sub_x, labels=sub_lbls, return_dict=True)
-                gt_loss = getattr(out_gt, "loss", None)
-                if gt_loss is not None:
-                    total_loss = total_loss + gt_loss
-                else:
-                    # Fallback nếu wrapper/mock không tính loss khi nhận labels
-                    gt_probs_all = self._class_probs(out_gt.logits)
-                    for local_i, b in enumerate(valid_indices):
-                        cls_t = hf_labels[b]["class_labels"].to(self.device)
-                        top_p = gt_probs_all[local_i, :, cls_t].max(dim=0).values
-                        total_loss = total_loss - torch.log(top_p.clamp(min=1e-6)).mean()
+        for r_idx in range(n_restarts):
+            adv_images = self._init_pgd_start(
+                orig,
+                random_start=(random_start or n_restarts > 1),
+                restart_idx=r_idx,
+                image_ids=image_ids,
+            )
 
-            if need_fallback:
-                sub_fb_x = adv_images[need_fallback]
-                out_fb = self.model(pixel_values=sub_fb_x, return_dict=True)
-                for local_i, b in enumerate(need_fallback):
-                    m_b = fallback_masks[b]
-                    probs_b = self._class_probs(out_fb.logits[local_i])
-                    fg_probs = probs_b[m_b, fallback_labels[b]]
-                    cls_drop = -torch.log(fg_probs + 1e-6).mean()
-                    coord_drift = F.l1_loss(out_fb.pred_boxes[local_i][m_b], fallback_boxes[b])
-                    total_loss = total_loss + cls_drop + 0.5 * coord_drift
+            for _ in range(n_steps):
+                adv_images.requires_grad_(True)
+                total_loss = torch.zeros((), device=self.device)
 
-            self.model.zero_grad()
-            if adv_images.grad is not None:
-                adv_images.grad.zero_()
-            total_loss.backward()
+                if valid_indices:
+                    sub_x = adv_images[valid_indices]
+                    sub_lbls = [
+                        {
+                            "class_labels": hf_labels[b]["class_labels"].to(self.device),
+                            "boxes": hf_labels[b]["boxes"].to(self.device),
+                        }
+                        for b in valid_indices
+                    ]
+                    out_gt = self.model(pixel_values=sub_x, labels=sub_lbls, return_dict=True)
+                    gt_loss = getattr(out_gt, "loss", None)
+                    if gt_loss is not None:
+                        total_loss = total_loss + gt_loss
+                    else:
+                        gt_probs_all = self._class_probs(out_gt.logits)
+                        for local_i, b in enumerate(valid_indices):
+                            cls_t = hf_labels[b]["class_labels"].to(self.device)
+                            top_p = gt_probs_all[local_i, :, cls_t].max(dim=0).values
+                            total_loss = total_loss - torch.log(top_p.clamp(min=1e-6)).mean()
 
+                if need_fallback:
+                    sub_fb_x = adv_images[need_fallback]
+                    out_fb = self.model(pixel_values=sub_fb_x, return_dict=True)
+                    for local_i, b in enumerate(need_fallback):
+                        m_b = fallback_masks[b]
+                        probs_b = self._class_probs(out_fb.logits[local_i])
+                        fg_probs = probs_b[m_b, fallback_labels[b]]
+                        cls_drop = -torch.log(fg_probs + 1e-6).mean()
+                        coord_drift = F.l1_loss(out_fb.pred_boxes[local_i][m_b], fallback_boxes[b])
+                        total_loss = total_loss + cls_drop + 0.5 * coord_drift
+
+                self.model.zero_grad()
+                if adv_images.grad is not None:
+                    adv_images.grad.zero_()
+                total_loss.backward()
+
+                with torch.no_grad():
+                    grad_sign = adv_images.grad.sign() if adv_images.grad is not None else torch.zeros_like(adv_images)
+                    adv_images = adv_images + step_alpha * grad_sign
+                    delta = torch.clamp(adv_images - orig, min=-self.epsilon, max=self.epsilon)
+                    adv_images = torch.clamp(orig + delta, min=0.0, max=1.0).detach()
+
+            if n_restarts == 1:
+                return adv_images
+
+            # Đánh giá loss tối đa hóa độc lập theo từng ảnh b để chọn restart mạnh nhất
             with torch.no_grad():
-                grad_sign = adv_images.grad.sign() if adv_images.grad is not None else torch.zeros_like(adv_images)
-                adv_images = adv_images + step_alpha * grad_sign
-                delta = torch.clamp(adv_images - orig, min=-self.epsilon, max=self.epsilon)
-                adv_images = torch.clamp(orig + delta, min=0.0, max=1.0).detach()
+                per_losses = []
+                for b in range(bsz):
+                    if b in fallback_masks:
+                        out_b = self.model(pixel_values=adv_images[b : b + 1], return_dict=True)
+                        m_b = fallback_masks[b]
+                        probs_b = self._class_probs(out_b.logits[0])
+                        fg_probs = probs_b[m_b, fallback_labels[b]]
+                        l_b = -torch.log(fg_probs + 1e-6).mean() + 0.5 * F.l1_loss(out_b.pred_boxes[0][m_b], fallback_boxes[b])
+                    else:
+                        lbl_b = [{
+                            "class_labels": hf_labels[b]["class_labels"].to(self.device),
+                            "boxes": hf_labels[b]["boxes"].to(self.device),
+                        }]
+                        out_b = self.model(pixel_values=adv_images[b : b + 1], labels=lbl_b, return_dict=True)
+                        gt_l = getattr(out_b, "loss", None)
+                        if gt_l is not None:
+                            l_b = gt_l
+                        else:
+                            gt_p = self._class_probs(out_b.logits)[0, :, lbl_b[0]["class_labels"]]
+                            l_b = -torch.log(gt_p.max(dim=0).values.clamp(min=1e-6)).mean()
+                    per_losses.append(l_b.reshape(()))
+                per_img_loss = torch.stack(per_losses)
+                if best_adv is None:
+                    best_adv = adv_images.clone()
+                    best_loss = per_img_loss
+                else:
+                    improve = per_img_loss > best_loss
+                    best_adv[improve] = adv_images[improve]
+                    best_loss[improve] = per_img_loss[improve]
 
-        return adv_images
+        return best_adv if best_adv is not None else orig
 
     @torch.enable_grad()
     def generate_latency_flooding_attack(
@@ -1457,3 +1627,99 @@ class DETRAttackGenerator:
                 adv_images = torch.clamp(orig + delta, min=0.0, max=1.0).detach()
 
         return adv_images
+
+    @torch.enable_grad()
+    def generate_box_misalignment_attack(
+        self,
+        images: torch.Tensor,
+        steps: Optional[int] = None,
+        alpha: Optional[float] = None,
+        top_k_queries: int = 20,
+        lambda_conf_preserve: float = 0.5,
+        restarts: int = 1,
+        random_start: bool = False,
+        image_ids: Optional[Sequence[int]] = None,
+    ) -> torch.Tensor:
+        """
+        Decoder Box-Misalignment Attack (`box_misalign` - Tấn công lệch định vị hộp dự đoán không nhãn):
+        Tác động trực tiếp lên đầu ra hồi quy tọa độ `pred_boxes` của Deformable Decoder:
+          1. Đẩy khoảng cách L1 gần nhất giữa tập query tự tin cao của ảnh đối kháng và các hộp
+             tiền cảnh sạch ban đầu ra xa cực đại (làm sụt IoU < 0.50 bất chấp hoán vị khe query).
+          2. Giữ ổn định phổ độ tự tin phân loại top-K (`lambda_conf_preserve`) để hộp bị lệch tâm/tỉ lệ
+             vẫn phát sinh dự đoán tự tin (vừa tạo False Positive vừa gây False Negative) mà không cần nhãn GT.
+        """
+        self.model.eval()
+        orig = images.clone().detach().to(self.device)
+        n_steps = steps if steps is not None else self.num_steps
+        step_alpha = alpha if alpha is not None else self.alpha
+        n_restarts = max(1, int(restarts))
+
+        with torch.no_grad():
+            clean_out = self.model(pixel_values=orig, return_dict=True)
+            clean_probs = self._class_probs(clean_out.logits)
+            clean_max_p, _ = clean_probs.max(dim=-1)  # [B, N_q]
+            k_top = min(max(1, int(top_k_queries)), clean_max_p.shape[1])
+            clean_top_p, clean_top_idx = torch.topk(clean_max_p, k=k_top, dim=-1)  # [B, K]
+            clean_ref_boxes = torch.gather(
+                clean_out.pred_boxes,
+                1,
+                clean_top_idx.unsqueeze(-1).expand(-1, -1, 4),
+            ).detach()
+            clean_weights = (clean_top_p / clean_top_p.sum(dim=-1, keepdim=True).clamp(min=1e-6)).detach()
+
+        def _box_misalign_per_img_obj(outputs: Any) -> torch.Tensor:
+            adv_probs = self._class_probs(outputs.logits)
+            adv_max_p, _ = adv_probs.max(dim=-1)  # [B, N_q]
+            m_cand = min(max(k_top * 2, 30), adv_max_p.shape[1])
+            adv_topm_p, adv_topm_idx = torch.topk(adv_max_p, k=m_cand, dim=-1)
+            adv_cand_boxes = torch.gather(
+                outputs.pred_boxes,
+                1,
+                adv_topm_idx.unsqueeze(-1).expand(-1, -1, 4),
+            )  # [B, M, 4]
+            # Khoảng cách L1 gần nhất từ mỗi hộp sạch trọng yếu đến mọi hộp dự đoán tự tin cao
+            pw_l1 = torch.cdist(clean_ref_boxes, adv_cand_boxes, p=1.0)  # [B, K, M]
+            min_l1 = pw_l1.min(dim=-1).values  # [B, K]
+            loc_drift_obj = (clean_weights * min_l1).sum(dim=-1)  # [B] - cần cực đại hóa
+            conf_preserve_pen = ((adv_topm_p[:, :k_top] - clean_top_p) ** 2).mean(dim=-1)  # [B]
+            return loc_drift_obj - float(lambda_conf_preserve) * conf_preserve_pen
+
+        best_adv = None
+        best_obj = None
+        for r_idx in range(n_restarts):
+            adv_images = self._init_pgd_start(
+                orig,
+                random_start=(random_start or n_restarts > 1),
+                restart_idx=r_idx,
+                image_ids=image_ids,
+            )
+            for _ in range(n_steps):
+                adv_images.requires_grad_(True)
+                outputs = self.model(pixel_values=adv_images, return_dict=True)
+                # Gradient ascent cực đại hóa độ lệch hộp dự đoán có bảo toàn độ tự tin
+                obj = _box_misalign_per_img_obj(outputs).mean()
+                self.model.zero_grad()
+                if adv_images.grad is not None:
+                    adv_images.grad.zero_()
+                obj.backward()
+                with torch.no_grad():
+                    grad_sign = adv_images.grad.sign() if adv_images.grad is not None else torch.zeros_like(adv_images)
+                    adv_images = adv_images + step_alpha * grad_sign
+                    delta = torch.clamp(adv_images - orig, min=-self.epsilon, max=self.epsilon)
+                    adv_images = torch.clamp(orig + delta, min=0.0, max=1.0).detach()
+
+            if n_restarts == 1:
+                return adv_images
+
+            with torch.no_grad():
+                out_f = self.model(pixel_values=adv_images, return_dict=True)
+                per_obj = _box_misalign_per_img_obj(out_f)
+                if best_adv is None:
+                    best_adv = adv_images.clone()
+                    best_obj = per_obj
+                else:
+                    improve = per_obj > best_obj
+                    best_adv[improve] = adv_images[improve]
+                    best_obj[improve] = per_obj[improve]
+
+        return best_adv if best_adv is not None else orig

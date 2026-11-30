@@ -70,13 +70,13 @@ def draw_fig1_pipeline(output_pdf: Path, output_png: Path):
                                      edgecolor="#2f855a", facecolor="#f0fff4", linewidth=1)
     ax.add_patch(p_clean)
     ax.text(53.25, 73.0, "Clean: Saliency Ranking", ha="center", va="center", color="#22543d", fontweight="bold", **small_font)
-    ax.text(53.25, 69.0, "Top-15 FG Anchors Admitted", ha="center", va="center", color="#276749", **small_font)
+    ax.text(53.25, 69.0, "Top-15 Clean-Score Proxies", ha="center", va="center", color="#276749", **small_font)
 
     p_adv = patches.FancyBboxPatch((44.5, 51.5), 17.5, 12.5, boxstyle="round,pad=0.2,rounding_size=0.5",
                                    edgecolor="#e53e3e", facecolor="#fff5f5", linewidth=1)
     ax.add_patch(p_adv)
     ax.text(53.25, 60.5, "AQSM: Query Eviction", ha="center", va="center", color="#9b2c2c", fontweight="bold", **small_font)
-    ax.text(53.25, 55.5, "Margin Inversion (Eq. 3)\n87.9% Slots Evicted to Clutter",
+    ax.text(53.25, 55.5, "Margin Inversion (Eq. 3)\nClean-Score Proxies Displaced",
             ha="center", va="center", color="#c53030", **small_font)
 
     # Arrow 3 -> 4
@@ -89,7 +89,7 @@ def draw_fig1_pipeline(output_pdf: Path, output_png: Path):
     ax.add_patch(b4)
     ax.text(75.75, 86.5, "Deformable Decoder", ha="center", va="center", **subtitle_font)
     ax.text(75.75, 82.0, "3 Layers, 300 Queries", ha="center", va="center", color="#2b6cb0", **body_font)
-    ax.text(75.75, 77.0, "Cross-Attention:\n• Ref. Points: $B_{\\mathrm{init}}$\n• Offsets: $\\Delta p_k$\nSpatial Misrouting:\nFG Hit: $62.3\\% \\to 38.3\\%$\n(Entropy concentrated)",
+    ax.text(75.75, 77.0, "Cross-Attention:\n• Ref. Points: $B_{\\mathrm{init}}$\n• Offsets: $\\Delta p_k$\nSpatial Misrouting:\nGT-box sampling hit changes",
             ha="center", va="top", color="#4a5568", **small_font)
 
     # Arrow 4 -> 5
@@ -249,7 +249,7 @@ def draw_fig2_taxonomy(output_pdf: Path, output_png: Path):
     ax.text(81.5, 76.0,
             "• Target: Hybrid Encoder selection logits\n  at native 640×640 (S = 8,400 tokens).\n\n"
             "• Attack Method: Tripartite loss\n  (margin inversion + background elevation)\n  without requiring decoder backprop.\n\n"
-            "• Failure Mode: Spatial Target Misrouting\n  (Sampling Hit 63.5% → 43.2%, recall 29.05%)\n  with minimal clutter (<5 false boxes).\n\n"
+            "• Failure Mode: Spatial Target Misrouting\n  (see task-specific telemetry and coordinate-control tables)\n  with task-specific detection outcomes.\n\n"
             "• Interface: Dynamic query selection.",
             ha="center", va="top", color="#475569", **small_font)
 

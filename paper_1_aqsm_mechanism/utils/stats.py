@@ -4,7 +4,7 @@ Module: paper_1_aqsm_mechanism.utils.stats
 Mục đích: Cung cấp các thuật toán phân tích thống kê suy luận chuyên sâu phục vụ
 kiểm chứng giả thuyết khoa học cho Paper 1:
   1. Phân tích phương sai lặp lại hai yếu tố: 2x2 Repeated-Measures ANOVA (Factor M x Factor Q).
-  2. Ước lượng khoảng tin cậy 95% Confidence Interval bằng Paired Bootstrap resampling.
+    2. Ước lượng khoảng tin cậy 95% bằng paired percentile-bootstrap resampling.
   3. Kiểm định phi tham số Wilcoxon signed-rank test.
 """
 
@@ -21,7 +21,7 @@ def bootstrap_paired_diff(
 ) -> Dict[str, Any]:
     """
     Tính trung bình chênh lệch ghép cặp (vals_a - vals_b), độ lệch chuẩn,
-    khoảng tin cậy 95% Bootstrap CI và p-value kiểm định Wilcoxon signed-rank.
+    khoảng tin cậy percentile-bootstrap 95% và p-value kiểm định Wilcoxon signed-rank.
     """
     vals_a = np.asarray(vals_a)
     vals_b = np.asarray(vals_b)
@@ -62,7 +62,7 @@ def repeated_measures_2x2_anova(
     với Y_00=Arm A, Y_01=Arm D_full, Y_10=Arm C_full, Y_11=Arm B.
 
     Tách bạch rõ:
-      1. Hiệu ứng biên ME(M), ME(Q), Inter(M x Q) kèm 95% Bootstrap CI.
+      1. Hiệu ứng biên ME(M), ME(Q), Inter(M x Q) kèm 95% paired percentile-bootstrap CI.
       2. Tỷ lệ L1 trên giá trị tuyệt đối của hiệu ứng biên vs Tổng suy giảm Y_11 - Y_00.
       3. Bảng ANOVA chuẩn (SS, MS, F, p-value, eta^2_conditions, partial eta^2_p).
     """

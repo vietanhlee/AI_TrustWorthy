@@ -168,10 +168,15 @@ def run_mechanism_telemetry_cohort(
             "entropy_l1": [],
             "entropy_l2": [],
             "entropy_l3": [],
+            "entropy_l4": [],
+            "entropy_l5": [],
+            "entropy_l6": [],
             "entropy_all_layers": [],
             "fg_hit_rate": [],
             "dropoff_ratio": [],
             "score_margin": [],
+            "selection_mean_margin": [],
+            "boundary_step_gap": [],
             "top1_score": [],
             "top300_score": [],
             "ref_drift": [],
@@ -185,6 +190,7 @@ def run_mechanism_telemetry_cohort(
         }
         for c in all_conditions
     }
+    observed_max_layers: int = 0
 
     clean_refs_all: List[np.ndarray] = []
     clean_head_ent_all: List[Optional[np.ndarray]] = []
@@ -207,19 +213,19 @@ def run_mechanism_telemetry_cohort(
             gt_boxes = gt_list[img_idx].get("boxes_xyxy", [])
 
             n_layers = len(hooks)
+            observed_max_layers = max(observed_max_layers, n_layers)
             if n_layers > 0:
-                l1_idx = 0
-                l2_idx = min(1, n_layers - 1)
-                l3_idx = min(2, n_layers - 1)
-
-                w_l1 = hooks[l1_idx]["attention_weights"][b].cpu().numpy()
-                w_l2 = hooks[l2_idx]["attention_weights"][b].cpu().numpy()
-                w_l3 = hooks[l3_idx]["attention_weights"][b].cpu().numpy()
-
-                ent_l1 = compute_attention_entropy(w_l1)
-                ent_l2 = compute_attention_entropy(w_l2)
-                ent_l3 = compute_attention_entropy(w_l3)
-                ent_all = float(np.mean([compute_attention_entropy(hooks[li]["attention_weights"][b].cpu().numpy()) for li in range(n_layers)]))
+                per_layer_ents = [
+                    compute_attention_entropy(hooks[li]["attention_weights"][b].cpu().numpy())
+                    for li in range(n_layers)
+                ]
+                ent_l1 = per_layer_ents[0]
+                ent_l2 = per_layer_ents[min(1, n_layers - 1)]
+                ent_l3 = per_layer_ents[min(2, n_layers - 1)]
+                ent_l4 = per_layer_ents[3] if n_layers > 3 else float("nan")
+                ent_l5 = per_layer_ents[4] if n_layers > 4 else float("nan")
+                ent_l6 = per_layer_ents[5] if n_layers > 5 else float("nan")
+                ent_all = float(np.mean(per_layer_ents))
                 locs_last = hooks[-1]["sampling_locations"][b].cpu().numpy()
                 fg_hit = compute_foreground_spatial_hit_rate(locs_last, gt_boxes)
 
@@ -230,6 +236,7 @@ def run_mechanism_telemetry_cohort(
                 c_sm = np.mean(np.stack([d["scale_mass"] for d in head_details], axis=0), axis=0)
             else:
                 ent_l1 = ent_l2 = ent_l3 = ent_all = 0.0
+                ent_l4 = ent_l5 = ent_l6 = float("nan")
                 fg_hit = 0.0
                 c_head_ent_l = None
                 c_head_marg_l = None
@@ -242,10 +249,14 @@ def run_mechanism_telemetry_cohort(
             logits_b = c_comp["enc_outputs_class"][b]
             scores_b = logits_b.sigmoid().max(dim=-1)[0].cpu().numpy()
             sorted_s = np.sort(scores_b)[::-1]
+            k_nq_eff = min(n_queries_model, len(sorted_s))
+            idx_nq = max(0, k_nq_eff - 1)
             s_top1 = float(sorted_s[0])
-            s_top300 = float(sorted_s[min(n_queries_model - 1, len(sorted_s) - 1)])
-            dropoff = float(s_top1 / max(s_top300, 1e-6))
+            s_top300 = float(sorted_s[idx_nq])
+            dropoff = float((s_top1 + 1e-4) / (s_top300 + 1e-4))
             margin = float(s_top1 - s_top300)
+            sel_mean_margin = float(np.mean(sorted_s[:k_nq_eff]) - np.mean(sorted_s[k_nq_eff:])) if len(sorted_s) > k_nq_eff else 0.0
+            step_gap = float(sorted_s[idx_nq] - sorted_s[idx_nq + 1]) if len(sorted_s) > idx_nq + 1 else 0.0
 
             ref_b = c_comp["init_reference_points"][b].sigmoid()[:, :2].cpu().numpy()
             clean_refs_all.append(ref_b)
@@ -253,10 +264,15 @@ def run_mechanism_telemetry_cohort(
             cond_results["clean"]["entropy_l1"].append(ent_l1)
             cond_results["clean"]["entropy_l2"].append(ent_l2)
             cond_results["clean"]["entropy_l3"].append(ent_l3)
+            cond_results["clean"]["entropy_l4"].append(ent_l4)
+            cond_results["clean"]["entropy_l5"].append(ent_l5)
+            cond_results["clean"]["entropy_l6"].append(ent_l6)
             cond_results["clean"]["entropy_all_layers"].append(ent_all)
             cond_results["clean"]["fg_hit_rate"].append(fg_hit)
             cond_results["clean"]["dropoff_ratio"].append(dropoff)
             cond_results["clean"]["score_margin"].append(margin)
+            cond_results["clean"]["selection_mean_margin"].append(sel_mean_margin)
+            cond_results["clean"]["boundary_step_gap"].append(step_gap)
             cond_results["clean"]["top1_score"].append(s_top1)
             cond_results["clean"]["top300_score"].append(s_top300)
             cond_results["clean"]["ref_drift"].append(0.0)
@@ -288,19 +304,19 @@ def run_mechanism_telemetry_cohort(
                 gt_boxes = gt_list[img_idx].get("boxes_xyxy", [])
 
                 n_layers = len(hooks)
+                observed_max_layers = max(observed_max_layers, n_layers)
                 if n_layers > 0:
-                    l1_idx = 0
-                    l2_idx = min(1, n_layers - 1)
-                    l3_idx = min(2, n_layers - 1)
-
-                    w_l1 = hooks[l1_idx]["attention_weights"][b].cpu().numpy()
-                    w_l2 = hooks[l2_idx]["attention_weights"][b].cpu().numpy()
-                    w_l3 = hooks[l3_idx]["attention_weights"][b].cpu().numpy()
-
-                    ent_l1 = compute_attention_entropy(w_l1)
-                    ent_l2 = compute_attention_entropy(w_l2)
-                    ent_l3 = compute_attention_entropy(w_l3)
-                    ent_all = float(np.mean([compute_attention_entropy(hooks[li]["attention_weights"][b].cpu().numpy()) for li in range(n_layers)]))
+                    per_layer_ents = [
+                        compute_attention_entropy(hooks[li]["attention_weights"][b].cpu().numpy())
+                        for li in range(n_layers)
+                    ]
+                    ent_l1 = per_layer_ents[0]
+                    ent_l2 = per_layer_ents[min(1, n_layers - 1)]
+                    ent_l3 = per_layer_ents[min(2, n_layers - 1)]
+                    ent_l4 = per_layer_ents[3] if n_layers > 3 else float("nan")
+                    ent_l5 = per_layer_ents[4] if n_layers > 4 else float("nan")
+                    ent_l6 = per_layer_ents[5] if n_layers > 5 else float("nan")
+                    ent_all = float(np.mean(per_layer_ents))
                     locs_last = hooks[-1]["sampling_locations"][b].cpu().numpy()
                     fg_hit = compute_foreground_spatial_hit_rate(locs_last, gt_boxes)
 
@@ -321,6 +337,7 @@ def run_mechanism_telemetry_cohort(
                         head_tv = 0.0
                 else:
                     ent_l1 = ent_l2 = ent_l3 = ent_all = 0.0
+                    ent_l4 = ent_l5 = ent_l6 = float("nan")
                     fg_hit = 0.0
                     a_top1_w = 0.0
                     head_ent_max_delta = 0.0
@@ -330,10 +347,14 @@ def run_mechanism_telemetry_cohort(
                 logits_b = a_comp["enc_outputs_class"][b]
                 scores_b = logits_b.sigmoid().max(dim=-1)[0].cpu().numpy()
                 sorted_s = np.sort(scores_b)[::-1]
+                k_nq_eff = min(n_queries_model, len(sorted_s))
+                idx_nq = max(0, k_nq_eff - 1)
                 s_top1 = float(sorted_s[0])
-                s_top300 = float(sorted_s[min(n_queries_model - 1, len(sorted_s) - 1)])
-                dropoff = float(s_top1 / max(s_top300, 1e-6))
+                s_top300 = float(sorted_s[idx_nq])
+                dropoff = float((s_top1 + 1e-4) / (s_top300 + 1e-4))
                 margin = float(s_top1 - s_top300)
+                sel_mean_margin = float(np.mean(sorted_s[:k_nq_eff]) - np.mean(sorted_s[k_nq_eff:])) if len(sorted_s) > k_nq_eff else 0.0
+                step_gap = float(sorted_s[idx_nq] - sorted_s[idx_nq + 1]) if len(sorted_s) > idx_nq + 1 else 0.0
 
                 adv_ref_b = a_comp["init_reference_points"][b].sigmoid()[:, :2].cpu().numpy()
                 drift = compute_reference_coordinate_drift(clean_refs_all[img_idx], adv_ref_b)
@@ -342,10 +363,15 @@ def run_mechanism_telemetry_cohort(
                 cond_results[cond]["entropy_l1"].append(ent_l1)
                 cond_results[cond]["entropy_l2"].append(ent_l2)
                 cond_results[cond]["entropy_l3"].append(ent_l3)
+                cond_results[cond]["entropy_l4"].append(ent_l4)
+                cond_results[cond]["entropy_l5"].append(ent_l5)
+                cond_results[cond]["entropy_l6"].append(ent_l6)
                 cond_results[cond]["entropy_all_layers"].append(ent_all)
                 cond_results[cond]["fg_hit_rate"].append(fg_hit)
                 cond_results[cond]["dropoff_ratio"].append(dropoff)
                 cond_results[cond]["score_margin"].append(margin)
+                cond_results[cond]["selection_mean_margin"].append(sel_mean_margin)
+                cond_results[cond]["boundary_step_gap"].append(step_gap)
                 cond_results[cond]["top1_score"].append(s_top1)
                 cond_results[cond]["top300_score"].append(s_top300)
                 cond_results[cond]["ref_drift"].append(drift)
@@ -367,12 +393,18 @@ def run_mechanism_telemetry_cohort(
             f"{cond}_ent_l1",
             f"{cond}_ent_l2",
             f"{cond}_ent_l3",
+            f"{cond}_ent_all",
+            f"{cond}_top1_attn_weight",
             f"{cond}_fg_hit",
             f"{cond}_dropoff",
             f"{cond}_margin",
+            f"{cond}_selection_mean_margin",
+            f"{cond}_boundary_step_gap",
             f"{cond}_ref_drift",
             f"{cond}_hungarian_ref_drift",
         ])
+        if observed_max_layers >= 4:
+            header.extend([f"{cond}_ent_l4", f"{cond}_ent_l5", f"{cond}_ent_l6"])
 
     csv_rows: List[List[Any]] = []
     for i in range(n_eval):
@@ -384,12 +416,22 @@ def run_mechanism_telemetry_cohort(
                 f"{cond_results[cond]['entropy_l1'][i]:.5f}",
                 f"{cond_results[cond]['entropy_l2'][i]:.5f}",
                 f"{cond_results[cond]['entropy_l3'][i]:.5f}",
+                f"{cond_results[cond]['entropy_all_layers'][i]:.5f}",
+                f"{cond_results[cond]['top1_attn_weight'][i]:.5f}",
                 f"{cond_results[cond]['fg_hit_rate'][i]:.5f}",
                 f"{cond_results[cond]['dropoff_ratio'][i]:.2f}",
                 f"{cond_results[cond]['score_margin'][i]:.4f}",
+                f"{cond_results[cond]['selection_mean_margin'][i]:.5f}",
+                f"{cond_results[cond]['boundary_step_gap'][i]:.6f}",
                 f"{cond_results[cond]['ref_drift'][i]:.4f}",
                 f"{cond_results[cond]['hungarian_ref_drift'][i]:.4f}",
             ])
+            if observed_max_layers >= 4:
+                row.extend([
+                    f"{cond_results[cond]['entropy_l4'][i]:.5f}" if not np.isnan(cond_results[cond]["entropy_l4"][i]) else "",
+                    f"{cond_results[cond]['entropy_l5'][i]:.5f}" if not np.isnan(cond_results[cond]["entropy_l5"][i]) else "",
+                    f"{cond_results[cond]['entropy_l6'][i]:.5f}" if not np.isnan(cond_results[cond]["entropy_l6"][i]) else "",
+                ])
         csv_rows.append(row)
 
     write_csv_rows(csv_path, header, csv_rows)
@@ -506,22 +548,33 @@ def run_mechanism_telemetry_cohort(
             cond_results["clean"]["entropy_all_layers"],
             bound=0.02,
             alpha=0.05,
+            bound_justification=(
+                "Biên tương đương +/-0.02 đơn vị Normalized Shannon Entropy [0, 1] "
+                "(< 2% toàn thang đo chuẩn hóa giữa các ảnh COCO)."
+            ),
         )
         ent_tost_05 = compute_paired_tost_equivalence(
             cond_results[target_atk]["entropy_all_layers"],
             cond_results["clean"]["entropy_all_layers"],
             bound=0.05,
             alpha=0.05,
+            bound_justification=(
+                "Biên tương đương +/-0.05 đơn vị Normalized Shannon Entropy [0, 1] "
+                "(< 5% toàn thang đo chuẩn hóa giữa các ảnh COCO)."
+            ),
         )
 
     cohort_stats["hypothesis_tests"] = {
         "target_attack": target_atk,
+        "observed_num_decoder_layers": int(observed_max_layers),
         "entropy_invariance_t_stat": float(t_stat_ent),
         "entropy_invariance_p_value": float(p_val_ent),
         "entropy_wilcoxon_w": float(w_stat_ent),
         "entropy_wilcoxon_p": float(p_val_w_ent),
         "entropy_cohen_d": float(d_ent),
         "entropy_invariant_at_alpha_05": bool(p_val_ent > 0.05) if not np.isnan(p_val_ent) else True,
+        "entropy_all_layers_wilcoxon_w": float(stats.wilcoxon(np.array(cond_results[target_atk]["entropy_all_layers"]) - np.array(cond_results["clean"]["entropy_all_layers"]))[0]) if (target_atk is not None and n_eval >= 2 and np.any(np.array(cond_results[target_atk]["entropy_all_layers"]) != np.array(cond_results["clean"]["entropy_all_layers"]))) else float("nan"),
+        "entropy_all_layers_wilcoxon_p": float(stats.wilcoxon(np.array(cond_results[target_atk]["entropy_all_layers"]) - np.array(cond_results["clean"]["entropy_all_layers"]))[1]) if (target_atk is not None and n_eval >= 2 and np.any(np.array(cond_results[target_atk]["entropy_all_layers"]) != np.array(cond_results["clean"]["entropy_all_layers"]))) else float("nan"),
         "entropy_equivalence_tost_bound_0.02": ent_tost_02,
         "entropy_equivalence_tost_bound_0.05": ent_tost_05,
         "fg_hit_degradation_t_stat": float(t_stat_hit),

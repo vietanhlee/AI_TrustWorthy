@@ -41,6 +41,7 @@ from paper_1_aqsm_mechanism.experiments.config import (
     ADV_CACHE_DIR,
     COCO_ANN_FILE,
     COCO_VAL_DIR,
+    COHORT_SIZE,
     MODEL_NAME,
     configure_cpu_threads,
     detect_hardware_environment,
@@ -49,8 +50,8 @@ from paper_1_aqsm_mechanism.experiments.config import (
     get_img_size,
     get_model_tag,
     get_pgd_num_steps,
-    get_pgd_step_size,
     resolve_model_name,
+    resolve_pgd_schedule,
     update_experiment_paths,
 )
 
@@ -64,6 +65,7 @@ def generate_single_attack_cache(
     batch_size: int = 8,
     out_dir: Optional[Path] = None,
     skip_existing: bool = True,
+    restarts: int = 1,
 ) -> Path:
     """
     Sinh adversarial perturbation delta cho toàn bộ tập ảnh và lưu vào file .npz chuẩn.
@@ -79,8 +81,7 @@ def generate_single_attack_cache(
     device = wrapper.device
 
     eps = float(eps_int) / 255.0
-    base_alpha = float(get_pgd_step_size())
-    alpha = base_alpha if eps_int >= 8 else min(base_alpha, 1.0 / 255.0)
+    _, alpha = resolve_pgd_schedule(eps, base_steps=steps)
 
     model_tag = get_model_tag(getattr(wrapper, "pretrained_model_name", None))
     out_file = save_dir / f"adv_cache_{model_tag}_{attack_name.lower()}_eps{eps_int}_n{n_total}.npz"
@@ -157,11 +158,27 @@ def generate_single_attack_cache(
             for i in tqdm(range(0, n_total, batch_size), desc=f"{attack_name.upper()}_eps{eps_int}"):
                 end_idx = min(i + batch_size, n_total)
                 b_clean = clean_proxy[i : end_idx].to(device)
+                b_ids = image_ids[i : end_idx]
 
                 if attack_name.lower() == "aqsm":
-                    b_adv = attacker.generate_query_selection_attack(b_clean, steps=steps, alpha=alpha)
+                    b_adv = attacker.generate_query_selection_attack(
+                        b_clean,
+                        steps=steps,
+                        alpha=alpha,
+                        lambda_rank=1.2,
+                        lambda_elev=0.5,
+                        bg_seed=42,
+                        restarts=restarts,
+                        image_ids=b_ids,
+                    )
                 elif attack_name.lower() in ["vanishing", "query_vanishing"]:
-                    b_adv = attacker.generate_vanishing_attack(b_clean, steps=steps, alpha=alpha)
+                    b_adv = attacker.generate_vanishing_attack(
+                        b_clean,
+                        steps=steps,
+                        alpha=alpha,
+                        restarts=restarts,
+                        image_ids=b_ids,
+                    )
                 elif attack_name.lower() in ["taskpgd", "task_pgd"]:
                     b_hf_labels = dataset.hf_labels[i : end_idx] if getattr(dataset, "hf_labels", None) is not None else None
                     b_adv = attacker.generate_standard_task_pgd(
@@ -169,11 +186,31 @@ def generate_single_attack_cache(
                         hf_labels=b_hf_labels,
                         steps=steps,
                         alpha=alpha,
+                        restarts=restarts,
+                        image_ids=b_ids,
                     )
                 elif attack_name.lower() in ["aqsm_mem_constrained", "aqsm_mem", "mem_constrained"]:
-                    b_adv = attacker.generate_memory_isolated_query_attack(b_clean, steps=steps, alpha=alpha)
+                    b_adv = attacker.generate_memory_isolated_query_attack(
+                        b_clean,
+                        steps=steps,
+                        alpha=alpha,
+                        lambda_rank=1.2,
+                        lambda_elev=0.5,
+                        bg_seed=42,
+                        image_ids=b_ids,
+                    )
                 elif attack_name.lower() in ["pure_memory", "mem_pure"]:
                     b_adv = attacker.generate_pure_memory_attack(b_clean, steps=steps, alpha=alpha)
+                elif attack_name.lower() in ["enc_attn", "encoder_attention"]:
+                    b_adv = attacker.generate_encoder_attention_attack(b_clean, steps=steps, alpha=alpha)
+                elif attack_name.lower() in ["box_misalign", "box_misalignment"]:
+                    b_adv = attacker.generate_box_misalignment_attack(
+                        b_clean,
+                        steps=steps,
+                        alpha=alpha,
+                        restarts=restarts,
+                        image_ids=b_ids,
+                    )
                 elif attack_name.lower() in ["adaptive_sqa", "sqa_adaptive"]:
                     sqa_dim = int(getattr(wrapper, "d_model", getattr(wrapper.model.config, "d_model", 256)))
                     sqa_mod = StaticQueryAugmenter(num_static_anchors=30, strategy="uniform_grid", hidden_dim=sqa_dim).to(device)
@@ -203,6 +240,10 @@ def generate_single_attack_cache(
             "epsilon": eps,
             "alpha": alpha,
             "steps": steps,
+            "restarts": restarts,
+            "lambda_rank": 1.2 if attack_name.lower() in ["aqsm", "aqsm_mem_constrained", "aqsm_mem", "mem_constrained"] else None,
+            "lambda_elev": 0.5 if attack_name.lower() in ["aqsm", "aqsm_mem_constrained", "aqsm_mem", "mem_constrained"] else None,
+            "bg_seed": 42 if attack_name.lower() in ["aqsm", "aqsm_mem_constrained", "aqsm_mem", "mem_constrained"] else None,
             "resolution": f"{img_w}x{img_h}",
             "num_candidates": int(getattr(wrapper, "num_candidates", (img_h // 8) * (img_w // 8) + (img_h // 16) * (img_w // 16) + (img_h // 32) * (img_w // 32))),
             "dtype": "float32",
@@ -252,8 +293,12 @@ def main():
     parser.add_argument("--epsilons", type=str, default="16", help="Danh sách epsilon /255 (ví dụ: '16' hoặc '4,8,16')")
     parser.add_argument("--include_sweep", action="store_true", default=False, help="Sinh kèm sweep eps 4 và 8")
     parser.add_argument("--force_recompute", action="store_true", default=False, help="Bắt buộc sinh lại cache kể cả khi đã có")
-    parser.add_argument("--max_samples", type=int, default=1000, help="Số lượng ảnh tối đa cần sinh cache (mặc định: 1000 ảnh)")
+    parser.add_argument("--max_samples", type=int, default=COHORT_SIZE, help=f"Số lượng ảnh tối đa cần sinh cache (mặc định: {COHORT_SIZE} ảnh)")
     parser.add_argument("--img_size", type=int, default=None, help="Kích thước ảnh vuông (mặc định theo cấu hình)")
+    parser.add_argument("--pgd_restarts", type=int, default=1, help="Số lần restart PGD (mặc định: 1)")
+    parser.add_argument("--legacy_low_eps_steps", action="store_true", default=False, help="Dùng lại cắt bước <=10 cho eps<16 (legacy compatibility)")
+    parser.add_argument("--sampling_mode", type=str, default=None, choices=["sequential", "random"], help="Chiến lược chọn mẫu COCO")
+    parser.add_argument("--dataset_seed", type=int, default=None, help="Random seed cho sampling_mode=random")
     args = parser.parse_args()
 
     chosen_model = resolve_model_name(args.model)
@@ -264,6 +309,10 @@ def main():
         model=chosen_model,
         pgd_steps=args.steps,
         img_size=args.img_size,
+        sampling_mode=args.sampling_mode,
+        dataset_seed=args.dataset_seed,
+        pgd_restarts=args.pgd_restarts,
+        legacy_low_eps_steps=args.legacy_low_eps_steps,
     )
     eff_img_size = int(get_img_size())
 
@@ -304,7 +353,7 @@ def main():
     # Xác định danh sách epsilons
     eps_list = [int(e.strip()) for e in args.epsilons.split(",") if e.strip()]
     if args.include_sweep:
-        for extra in [4, 8]:
+        for extra in [1, 2, 4, 8]:
             if extra not in eps_list:
                 eps_list.append(extra)
     eps_list = sorted(eps_list)
@@ -312,7 +361,11 @@ def main():
     skip_existing = not args.force_recompute
 
     for eps_i in eps_list:
-        step_i = args.steps if eps_i >= 16 else min(args.steps, 10)
+        step_i, _ = resolve_pgd_schedule(
+            float(eps_i) / 255.0,
+            base_steps=args.steps,
+            legacy_low_eps_steps=args.legacy_low_eps_steps,
+        )
         for atk in attacks:
             generate_single_attack_cache(
                 wrapper=wrapper,
@@ -323,6 +376,7 @@ def main():
                 batch_size=batch_size,
                 out_dir=Path(args.cache_dir),
                 skip_existing=skip_existing,
+                restarts=args.pgd_restarts,
             )
             if torch.cuda.is_available():
                 torch.cuda.empty_cache()
