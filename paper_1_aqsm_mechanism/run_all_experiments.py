@@ -182,8 +182,14 @@ def _build_task_registry(
     # Task 5 args (Multi-Family Unsaturated Matched-Budget Sweep)
     def build_task5_args() -> List[str]:
         t5_args = list(common_args)
+        if getattr(args, "fig_dir", None):
+            t5_args.extend(["--fig_dir", str(args.fig_dir)])
         if getattr(args, "sweep_epsilons", None):
             t5_args.extend(["--epsilons", str(args.sweep_epsilons)])
+        if getattr(args, "sweep_max_samples", None) is not None and int(args.sweep_max_samples) > 0:
+            t5_args.extend(["--sweep_max_samples", str(args.sweep_max_samples)])
+        if getattr(args, "sweep_pgd_steps", None) is not None and int(args.sweep_pgd_steps) > 0:
+            t5_args.extend(["--pgd_steps", str(args.sweep_pgd_steps)])
         if getattr(args, "core_attacks_only", False):
             t5_args.append("--core_attacks_only")
         return t5_args
@@ -434,7 +440,9 @@ def main():
     parser.add_argument("--skip_cache_gen", action="store_true", default=False, help="Bỏ qua Task 0 (dùng On-The-Fly VRAM streaming 0 GB đĩa nếu chưa có cache)")
     parser.add_argument("--force_recompute", action="store_true", default=False, help="Bắt buộc sinh lại cache từ đầu kể cả khi đã có")
     parser.add_argument("--include_sweep", action="store_true", default=False, help="Tiền sinh thêm cache eps 1,2,4,8 ra đĩa (mặc định False để Task 5 chạy streaming 0 GB đĩa)")
-    parser.add_argument("--sweep_epsilons", type=str, default="1,2,4,8,16", help="Danh sách epsilon /255 cho Task 5 (mặc định: '1,2,4,8,16')")
+    parser.add_argument("--sweep_epsilons", type=str, default="0.5,1,2,4,8,16", help="Danh sách epsilon /255 cho Task 5 (mặc định: '0.5,1,2,4,8,16')")
+    parser.add_argument("--sweep_max_samples", type=int, default=None, help="Giới hạn cỡ mẫu riêng cho Task 5 Multi-Family Sweep (vd: 500)")
+    parser.add_argument("--sweep_pgd_steps", type=int, default=None, help="Số bước lặp PGD riêng cho Task 5 Multi-Family Sweep (vd: 20)")
     parser.add_argument("--core_attacks_only", action="store_true", default=False, help="Chỉ quét 3 tấn công gốc trong Task 5 thay vì đủ 8 họ + nhiễu Gauss")
     parser.add_argument("--n_cal_disjoint", type=int, default=DISJOINT_CAL_SIZE, help=f"Cỡ tập ảnh sạch hiệu chuẩn không giao từ val2017 cho Task 8 (mặc định: {DISJOINT_CAL_SIZE})")
     parser.add_argument("--run_sqa_ablation", action="store_true", default=False, help="Chạy trực tiếp Live GPU Forward Pass cho SQA và các controls trong Task 8")

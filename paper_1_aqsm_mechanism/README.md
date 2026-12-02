@@ -9,12 +9,13 @@ Code, experiment runners, and stored artifacts supporting the current paper draf
 
 ```
 paper_1_aqsm_mechanism/
-├── run_experiments.sh           # Entry point duy nhất cho Linux / WSL / Git Bash
+├── run_all.sh                   # Entry point cho Linux / WSL / Vast.ai
 ├── run_experiments.ps1          # Entry point cho Windows PowerShell
 ├── run_all_experiments.py       # Master Experiment Orchestrator điều phối toàn diện
-├── kaggle_run_experiments.py    # Runner tối ưu cho môi trường Kaggle GPU / Colab
-├── main.tex                     # Bản thảo LaTeX hoàn chỉnh theo chuẩn Elsevier EAAI
-├── main.pdf                     # Bản PDF xuất bản (17 trang A4)
+├── kaggle_run_experiments.py    # Runner tối ưu cho GPU Server (Vast.ai / Colab / Kaggle)
+├── main.tex                     # Bản thảo LaTeX hoàn chỉnh theo chuẩn Image and Vision Computing
+├── main.pdf                     # Bản PDF xuất bản (18 trang A4)
+├── highlights.tex / .pdf / .txt # Tệp Highlights chuẩn IMAVIS (<= 85 ký tự/ý)
 ├── refs_EAAI.bib                # Danh mục tài liệu tham khảo BibTeX chuẩn hóa
 ├── elsarticle.cls               # Document class chuẩn của nhà xuất bản Elsevier
 │
@@ -54,9 +55,7 @@ paper_1_aqsm_mechanism/
 │   ├── evaluate_sqa_controls.py                 # Đánh giá controls và tấn công thích ứng SQA
 │   ├── compute_set_distance_and_instance_coverage.py # Khoảng cách tập hợp Hungarian / nearest-anchor
 │   ├── compute_nonparametric_statistics.py      # Thống kê phi tham số Wilcoxon & Paired Bootstrap CI
-│   ├── generate_fig12_gemini.py                 # Công cụ sinh Figure 1 & 2 qua Gemini Interactions API
-│   ├── generate_architecture_diagram.py         # Sinh sơ đồ kiến trúc vector
-│   └── generate_publication_diagrams.py         # Sinh biểu đồ phân tích xuất bản
+│   └── generate_fig12_gemini.py                 # Công cụ sinh Figure 1 & 2 qua Gemini Interactions API
 │
 ├── outputs/                     # Thư mục lưu trữ kết quả thực nghiệm tự động
 │   ├── tables/                  # Các bảng LaTeX (.tex), Markdown (.md) và bảng CSV

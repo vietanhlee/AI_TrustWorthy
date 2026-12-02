@@ -92,8 +92,8 @@ def main():
     attacks_to_eval = [a.strip().lower() for a in args.attacks.split(",") if a.strip()]
     adv_dict: Dict[str, Any] = {}
     for atk in attacks_to_eval:
-        adv_imgs, _ = load_cached_adv_images(
-            attack=atk,
+        adv_dict[atk] = (lambda a=atk: load_cached_adv_images(
+            attack=a,
             eps_num=eff_eps_num,
             n_eval=n_total,
             clean_imgs=clean_imgs,
@@ -102,8 +102,7 @@ def main():
             wrapper=wrapper,
             steps=eff_steps,
             hf_labels=dataset.hf_labels,
-        )
-        adv_dict[atk] = adv_imgs
+        )[0])
 
     print("\n=======================================================")
     print(f"--> [Task 3] Khởi chạy Telemetry Deformable Attention trên N={n_total} ảnh...")

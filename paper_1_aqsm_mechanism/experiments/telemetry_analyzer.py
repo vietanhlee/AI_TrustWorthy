@@ -285,8 +285,12 @@ def run_mechanism_telemetry_cohort(
             cond_results["clean"]["scale_mass_s5"].append(float(c_sm[2]) if len(c_sm) > 2 else 0.0)
 
     for cond in adv_imgs_dict:
+        if "adv_tensor" in locals():
+            del adv_tensor
+            gc.collect()
         print(f">>> Thu thập dữ liệu cho đòn tấn công: {cond.upper()}...")
-        adv_tensor = adv_imgs_dict[cond]
+        raw_src = adv_imgs_dict[cond]
+        adv_tensor = raw_src() if callable(raw_src) else raw_src
 
         for start in tqdm(range(0, n_eval, batch_size), desc=f"{cond} Telemetry"):
             end = min(n_eval, start + batch_size)

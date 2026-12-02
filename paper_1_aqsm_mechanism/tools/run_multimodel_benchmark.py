@@ -535,6 +535,10 @@ def _format_arch_display_name(tag: str) -> str:
         return "RT-DETRv2-R18VD"
     if "rtdetr_v2_r50" in t or "rtdetrv2_r50" in t:
         return "RT-DETRv2-R50VD"
+    if "dfine" in t:
+        return "D-FINE-S"
+    if "deim" in t:
+        return "DEIMv2-N"
     if "r18" in t and "rtdetr" in t:
         return "RT-DETR-R18VD"
     if "r50" in t and "rtdetr" in t:
@@ -596,6 +600,7 @@ def main():
     parser.add_argument("--folder_image", type=str, default=str(COCO_VAL_DIR), help="Thư mục ảnh COCO")
     parser.add_argument("--annotations", type=str, default=str(COCO_ANN_FILE), help="File instances_val2017.json")
     parser.add_argument("--output_dir", type=str, default=str(OUTPUTS_DIR), help="Thư mục xuất kết quả")
+    parser.add_argument("--cache_dir", type=str, default=None, help="Thư mục bộ nhớ đệm mẫu đối kháng .npz (tái sử dụng cache SHA-256 nếu có)")
     parser.add_argument("--max_samples", type=int, default=COHORT_SIZE, help=f"Số ảnh đánh giá cho mỗi model (mặc định {COHORT_SIZE})")
     parser.add_argument("--batch_size", type=int, default=None, help="Batch size suy luận")
     parser.add_argument("--device", type=str, default="auto", help="Thiết bị (auto / cuda / cpu)")
@@ -614,6 +619,7 @@ def main():
         folder_image=args.folder_image,
         annotations=args.annotations,
         output_dir=args.output_dir,
+        cache_dir=args.cache_dir,
         pgd_steps=eff_pgd_steps,
         eps_l_inf=float(eff_eps_255) / 255.0,
         sampling_mode=args.sampling_mode,
@@ -634,26 +640,34 @@ def main():
     print(f" Thiết bị tính toán: {device} | Batch Size: {batch_size}")
     print("=" * 85)
 
-    all_results: Dict[str, Dict[str, Any]] = {}
-    for m_spec in models_list:
-        res = benchmark_single_model(
-            model_name_or_alias=m_spec,
-            folder_image=args.folder_image,
-            annotations=args.annotations,
-            max_samples=args.max_samples,
-            batch_size=batch_size,
-            device=device,
-            eps_255=eff_eps_255,
-            pgd_steps=eff_pgd_steps,
-            n_boot=int(args.n_boot),
-        )
-        all_results[res["model_tag"]] = res
-
-    # Lưu JSON tổng hợp
     out_dir = Path(args.output_dir)
     summary_dir = out_dir / "summary_json"
     summary_dir.mkdir(parents=True, exist_ok=True)
     json_path = summary_dir / "multimodel_benchmark_summary.json"
+
+    all_results: Dict[str, Dict[str, Any]] = {}
+    for m_spec in models_list:
+        try:
+            res = benchmark_single_model(
+                model_name_or_alias=m_spec,
+                folder_image=args.folder_image,
+                annotations=args.annotations,
+                max_samples=args.max_samples,
+                batch_size=batch_size,
+                device=device,
+                eps_255=eff_eps_255,
+                pgd_steps=eff_pgd_steps,
+                n_boot=int(args.n_boot),
+            )
+            all_results[res["model_tag"]] = res
+            save_json(all_results, json_path)
+        except Exception as exc:
+            print(f"\n[WARNING] Bỏ qua model '{m_spec}' do lỗi thực thi: {exc}", flush=True)
+            if torch.cuda.is_available():
+                torch.cuda.empty_cache()
+            gc.collect()
+
+    # Lưu JSON tổng hợp
     save_json(all_results, json_path)
     print(f"\n>>> Đã xuất kết quả tổng hợp JSON: {json_path}")
 

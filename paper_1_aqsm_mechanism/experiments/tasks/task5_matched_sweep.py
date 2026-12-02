@@ -104,6 +104,7 @@ def _compute_rank_correlation(
         }
     sp = stats.spearmanr(x_arr, y_arr)
     kd = stats.kendalltau(x_arr, y_arr)
+    pr = stats.pearsonr(x_arr, y_arr)
     rho_ci = None
     if n_pts >= 5 and n_boot > 0:
         rng = np.random.RandomState(int(seed))
@@ -126,6 +127,8 @@ def _compute_rank_correlation(
         "spearman_rho": round(float(sp.statistic), 4) if not np.isnan(sp.statistic) else None,
         "spearman_p": float(sp.pvalue) if not np.isnan(sp.pvalue) else None,
         "spearman_ci95": rho_ci,
+        "pearson_r": round(float(pr.statistic), 4) if not np.isnan(pr.statistic) else None,
+        "pearson_p": float(pr.pvalue) if not np.isnan(pr.pvalue) else None,
         "kendall_tau": round(float(kd.statistic), 4) if not np.isnan(kd.statistic) else None,
         "kendall_p": float(kd.pvalue) if not np.isnan(kd.pvalue) else None,
     }
@@ -387,9 +390,12 @@ def run_matched_budget_sweep(
     parity_preds_store: Dict[str, List[Dict[str, np.ndarray]]] = {"clean": clean_preds}
 
     for eps in eps_list:
-        eps_int = int(round(eps * 255.0))
-        eps_num = f"{eps_int}/255"
-        eps_key = f"eps_{eps_int}"
+        eps_val_255 = float(eps * 255.0)
+        is_int_eps = abs(eps_val_255 - round(eps_val_255)) < 1e-5
+        eps_int = int(round(eps_val_255))
+        eps_label = str(eps_int) if is_int_eps else f"{eps_val_255:g}"
+        eps_num = f"{eps_label}/255"
+        eps_key = f"eps_{eps_label}"
         step_i, alpha_i = resolve_pgd_schedule(
             eps,
             base_steps=eff_pgd_steps,
@@ -419,7 +425,7 @@ def run_matched_budget_sweep(
             dec_box_drift_list: List[float] = []
 
             adv_all = None
-            if atk in ("aqsm", "vanishing", "taskpgd"):
+            if is_int_eps and atk in ("aqsm", "vanishing", "taskpgd"):
                 try:
                     adv_all, cache_meta = load_cached_adv_images(
                         attack=atk,
@@ -433,7 +439,7 @@ def run_matched_budget_sweep(
                         steps=step_i,
                         hf_labels=resolved_hf_labels,
                     )
-                    print(f"      [Cache Hit] Đã nạp cache trên đĩa cho {atk.upper()} (eps={eps_num}, T={cache_meta.get('steps', step_i)})")
+                    print(f"      [Cache Hit] Đã nạp cache trên đĩa cho {atk.upper()} (eps={eps_num}, T={cache_meta.get('steps', step_i)}, sha256={str(cache_meta.get('cache_sha256', 'N/A'))[:12]})")
                 except Exception:
                     adv_all = None
 
@@ -827,6 +833,66 @@ def run_matched_budget_sweep(
     save_json(final_output, summary_json_dir / "matched_budget_results.json")
     print(f">>> Đã lưu tổng hợp JSON Multi-Family Matched-Budget Sweep: {json_path}")
 
+    # Tự động vẽ đồ thị gộp nhóm theo từng họ attack (Dose-Response + Metric Correlation)
+    try:
+        import matplotlib
+        matplotlib.use("Agg")
+        import matplotlib.pyplot as plt
+        from paper_1_aqsm_mechanism.experiments.config import get_fig_dir
+
+        fig_out_dir = get_fig_dir()
+        fig_out_dir.mkdir(parents=True, exist_ok=True)
+        fig, axes = plt.subplots(1, 3, figsize=(16.5, 4.8), dpi=200)
+        eps_axis_vals = [round(e * 255.0, 2) for e in eps_list]
+        for atk in attacks_list:
+            xs_e, ys_map, ys_cos, ys_turn = [], [], [], []
+            for eps in eps_list:
+                ev255 = float(eps * 255.0)
+                elbl = str(int(round(ev255))) if abs(ev255 - round(ev255)) < 1e-5 else f"{ev255:g}"
+                ek = f"eps_{elbl}"
+                row = sweep_results.get(atk, {}).get(ek)
+                if row:
+                    xs_e.append(ev255)
+                    ys_map.append(float(row.get("mAP@50") or 0.0))
+                    cos_v = row.get("post_encoder_cosine")
+                    ys_cos.append(float(cos_v) if cos_v is not None else 1.0)
+                    turn_v = row.get("conf_weighted_turnover_pct")
+                    if turn_v is None:
+                        turn_v = row.get("unweighted_turnover_pct")
+                    ys_turn.append(float(turn_v) if turn_v is not None else 0.0)
+            if xs_e:
+                axes[0].plot(xs_e, ys_map, marker="o", linewidth=1.8, label=atk)
+                axes[1].plot(ys_cos, ys_map, marker="s", linewidth=1.6, label=atk)
+                axes[2].plot(ys_turn, ys_map, marker="^", linewidth=1.6, label=atk)
+
+        axes[0].axhline(clean_map50, linestyle="--", color="gray", linewidth=1.2, label="Clean")
+        axes[0].set_xscale("log", base=2)
+        axes[0].set_xticks(eps_axis_vals)
+        axes[0].set_xticklabels([f"{v:g}" for v in eps_axis_vals])
+        axes[0].set_xlabel(r"$\epsilon$ (/255)")
+        axes[0].set_ylabel("mAP@50 (%)")
+        axes[0].set_title(f"Dose-Response by Attack Family (N={n_eval}, T={eff_pgd_steps})")
+        axes[0].grid(True, alpha=0.3)
+
+        axes[1].set_xlabel("Post-Encoder Memory Cosine")
+        axes[1].set_ylabel("mAP@50 (%)")
+        axes[1].set_title("mAP@50 vs. Encoder Memory Cosine")
+        axes[1].grid(True, alpha=0.3)
+
+        axes[2].set_xlabel("Query Selection Turnover (%)")
+        axes[2].set_ylabel("mAP@50 (%)")
+        axes[2].set_title("mAP@50 vs. Query Selection Turnover")
+        axes[2].grid(True, alpha=0.3)
+        axes[2].legend(fontsize=7.5, loc="best", ncol=2)
+
+        plt.tight_layout()
+        for ext in ("pdf", "png"):
+            fig.savefig(fig_out_dir / f"fig_sweep_family_correlation.{ext}", bbox_inches="tight")
+        plt.close(fig)
+        print(f">>> Đã xuất đồ thị gộp họ attack: {fig_out_dir / 'fig_sweep_family_correlation.pdf'}")
+    except Exception as plot_exc:
+        print(f"[Ghi chú] Không thể vẽ đồ thị sweep tự động: {plot_exc}")
+
     if torch.cuda.is_available():
         torch.cuda.empty_cache()
     gc.collect()
@@ -836,8 +902,11 @@ def run_matched_budget_sweep(
 
 def main():
     parser = create_base_parser("Multi-Family Matched-Budget Perturbation Sweep (Table 9)", task_name="Task 5")
-    parser.add_argument("--epsilons", type=str, default="1,2,4,8,16", help="Danh sách epsilon /255 (mặc định: '1,2,4,8,16' bao phủ cả vùng chưa bão hòa)")
-    parser.add_argument("--full_dose_response", action="store_true", default=True, help="Giữ tương thích CLI: quét đầy đủ eps in {1,2,4,8,16}/255")
+    parser.add_argument("--epsilons", type=str, default="0.5,1,2,4,8,16", help="Danh sách epsilon /255 (mặc định: '0.5,1,2,4,8,16' bao phủ cả vùng chưa bão hòa)")
+    parser.add_argument("--fig_dir", type=str, default=None, help="Thư mục lưu đồ thị gộp họ tấn công (mặc định theo cấu hình)")
+    parser.add_argument("--sweep_max_samples", type=int, default=None, help="Giới hạn số ảnh riêng cho sweep (vd: 500 theo góp ý phản biện)")
+    parser.add_argument("--pgd_steps", type=int, default=None, help="Số bước lặp PGD cho sweep (vd: 20)")
+    parser.add_argument("--full_dose_response", action="store_true", default=True, help="Giữ tương thích CLI: quét đầy đủ eps in {0.5,1,2,4,8,16}/255")
     parser.add_argument("--core_attacks_only", action="store_true", default=False, help="Chỉ chạy 3 đòn gốc (aqsm,vanishing,taskpgd) thay vì đủ 8 họ + nhiễu Gauss")
     parser.add_argument("--extra_attacks", type=str, default="", help="Bổ sung thêm tên tấn công tùy chọn")
     args = parser.parse_args()
@@ -848,6 +917,7 @@ def main():
         annotations=args.annotations,
         output_dir=args.output_dir,
         cache_dir=args.cache_dir,
+        fig_dir=args.fig_dir,
         model=chosen_model,
     )
 
@@ -861,6 +931,7 @@ def main():
     wrapper = RTDETRModelWrapper(pretrained_model_name=chosen_model, device=device)
     wrapper.eval()
 
+    effective_sweep_n = args.sweep_max_samples if args.sweep_max_samples is not None else args.max_samples
     dataset = FlexibleCOCODataset(
         folder_image=args.folder_image,
         annotations_file=args.annotations,
@@ -868,7 +939,7 @@ def main():
         id2label=wrapper.model.config.id2label,
         lazy_tensors=True,
         device=device,
-        max_samples=args.max_samples,
+        max_samples=effective_sweep_n,
     )
 
     clean_imgs = dataset.tensors

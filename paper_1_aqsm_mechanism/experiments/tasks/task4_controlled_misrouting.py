@@ -20,6 +20,7 @@ import os
 os.environ["KMP_DUPLICATE_LIB_OK"] = "TRUE"
 import sys
 import time
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
@@ -471,13 +472,29 @@ def run_controlled_misrouting_evaluation(
                     rec_dict["max_size_l2_err"] = batch_shift_q_diags[f"{cond}_max_s"][b]
                 disp_metrics_by_cond[cond].append(rec_dict)
 
-    print(">>> Đang đánh giá COCO mAP toàn cục cho tất cả các nhánh...")
+    print(f">>> Đang đánh giá COCO mAP toàn cục cho tất cả {len(conditions)} nhánh (đa luồng CPU)...", flush=True)
     map_results: Dict[str, Dict[str, Any]] = {}
     per_image_aps: Dict[str, np.ndarray] = {}
 
-    for cond in conditions:
-        eval_m = evaluate_coco_predictions(preds_by_cond[cond], gt_list)
-        ap50_vec, _ = compute_per_image_coco_aps(preds_by_cond[cond], gt_list)
+    def _eval_single_cond(cond_name: str) -> Tuple[str, Dict[str, Any], np.ndarray]:
+        eval_m_local = evaluate_coco_predictions(preds_by_cond[cond_name], gt_list)
+        ap50_vec_local, _ = compute_per_image_coco_aps(preds_by_cond[cond_name], gt_list)
+        return cond_name, eval_m_local, ap50_vec_local
+
+    # Tận dụng đa lõi CPU (giải phóng GIL trong NumPy) trên máy chủ nhiều nhân (Vast.ai) khi tập ảnh lớn
+    n_cpu = os.cpu_count() or 1
+    eval_workers = min(len(conditions), max(1, min(8, n_cpu // 2))) if n_total >= 50 else 1
+    if eval_workers > 1:
+        with ThreadPoolExecutor(max_workers=eval_workers) as pool:
+            eval_outputs = list(tqdm(
+                pool.map(_eval_single_cond, conditions),
+                total=len(conditions),
+                desc="COCO Eval (27 branches)",
+            ))
+    else:
+        eval_outputs = [_eval_single_cond(c) for c in tqdm(conditions, desc="COCO Eval")]
+
+    for cond, eval_m, ap50_vec in eval_outputs:
         recs = disp_metrics_by_cond[cond]
         cov_c_arr = [m["gt_cov_center"] for m in recs if not np.isnan(m["gt_cov_center"])]
         cov_i_arr = [m["gt_cov_iou30"] for m in recs if not np.isnan(m["gt_cov_iou30"])]

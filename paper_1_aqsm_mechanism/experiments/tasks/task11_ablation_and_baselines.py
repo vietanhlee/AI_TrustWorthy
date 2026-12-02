@@ -411,7 +411,7 @@ def run_ablation_and_baselines(
             image_ids=conv_ids,
         )
         conv_grid: Dict[str, Dict[str, Any]] = {}
-        conv_schedules = [(15, 1), (30, 1), (50, 1), (30, 3)]
+        conv_schedules = [(15, 1), (30, 1), (50, 1), (50, 2), (30, 3)]
         for st_val, rs_val in conv_schedules:
             sched_key = f"T{st_val}_R{rs_val}"
             conv_grid[sched_key] = {
@@ -461,13 +461,57 @@ def run_ablation_and_baselines(
                     image_ids=conv_ids,
                 ),
             }
+        # Bổ sung E2E PGD mạnh (T=50, restarts=2) ở cả eps=2/255 (unsaturated) và đối chiếu eps=16/255
+        eps2_val = 2.0 / 255.0
+        eps2_alpha = max(eps2_val / 10.0, 0.25 / 255.0)
+        attacker_eps2 = DETRAttackGenerator(wrapper, epsilon=eps2_val, alpha=eps2_alpha, num_steps=50)
+        strong_eps2_grid: Dict[str, Any] = {}
+        for st_val, rs_val in [(15, 1), (50, 2)]:
+            sk = f"T{st_val}_R{rs_val}"
+            strong_eps2_grid[sk] = {
+                "steps": st_val,
+                "restarts": rs_val,
+                "epsilon_l_inf": eps2_val,
+                "aqsm": _evaluate_condition(
+                    wrapper=wrapper,
+                    clean_imgs=conv_clean,
+                    gt_list=conv_gt,
+                    generator_fn=lambda x, image_ids=None, st=st_val, rs=rs_val: attacker_eps2.generate_query_selection_attack(
+                        x, steps=st, restarts=rs, lambda_rank=1.2, bg_seed=seed, image_ids=image_ids
+                    ),
+                    desc=f"Strong-eps2 AQSM {sk}",
+                    batch_size=batch_size,
+                    n_boot=min(200, n_boot),
+                    seed=seed,
+                    image_ids=conv_ids,
+                ),
+                "taskpgd": _evaluate_condition(
+                    wrapper=wrapper,
+                    clean_imgs=conv_clean,
+                    gt_list=conv_gt,
+                    generator_fn=lambda x, image_ids=None, st=st_val, rs=rs_val: attacker_eps2.generate_standard_task_pgd(
+                        x,
+                        hf_labels=([conv_hf[conv_ids.index(iid)] for iid in image_ids] if (conv_hf is not None and conv_ids is not None and image_ids is not None) else None),
+                        steps=st,
+                        restarts=rs,
+                        image_ids=image_ids,
+                    ),
+                    desc=f"Strong-eps2 TaskPGD {sk}",
+                    batch_size=batch_size,
+                    n_boot=min(200, n_boot),
+                    seed=seed,
+                    image_ids=conv_ids,
+                ),
+            }
+
         pgd_convergence_out = {
-            "experiment": "PGD Convergence & Multi-Restart Diagnostic",
+            "experiment": "PGD Convergence & Multi-Restart Diagnostic (eps=2/255 & eps=16/255)",
             "model": wrapper.pretrained_model_name,
             "n_images": n_conv,
             "epsilon_l_inf": eff_eps,
             "clean_baseline": conv_clean_res,
             "schedules": conv_grid,
+            "schedules_eps2": strong_eps2_grid,
             "timestamp": time.strftime("%Y-%m-%d %H:%M:%S"),
         }
 

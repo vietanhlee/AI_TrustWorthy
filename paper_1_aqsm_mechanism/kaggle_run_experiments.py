@@ -61,7 +61,9 @@ def main():
     parser.add_argument("--max_samples", type=int, default=COHORT_SIZE, help=f"Số lượng ảnh thực nghiệm chuẩn đồng nhất (mặc định {COHORT_SIZE} ảnh)")
     parser.add_argument("--num_images", type=int, default=None, help="Alias tương đương --max_samples")
     parser.add_argument("--n_cal_disjoint", type=int, default=DISJOINT_CAL_SIZE, help=f"Số ảnh sạch hiệu chuẩn không giao từ val2017 cho Task 8 (mặc định {DISJOINT_CAL_SIZE})")
-    parser.add_argument("--sweep_epsilons", type=str, default="1,2,4,8,16", help="Chuỗi epsilon /255 cho Task 5 (mặc định '1,2,4,8,16')")
+    parser.add_argument("--sweep_epsilons", type=str, default="0.5,1,2,4,8,16", help="Chuỗi epsilon /255 cho Task 5 (mặc định '0.5,1,2,4,8,16')")
+    parser.add_argument("--sweep_max_samples", type=int, default=500, help="Số ảnh cho Task 5 Multi-Family Sweep (mặc định 500; <=0 để dùng bằng --max_samples)")
+    parser.add_argument("--sweep_pgd_steps", type=int, default=20, help="Số bước lặp PGD cho Task 5 Multi-Family Sweep (mặc định 20)")
     parser.add_argument("--core_attacks_only", action="store_true", default=False, help="Chỉ chạy 3 tấn công gốc trong Task 5 thay vì đủ 8 họ + nhiễu Gauss")
     parser.add_argument("--tasks", type=str, default="0,1,2,3,4,5,6,8,10,11,7,9", help="Danh sách tasks cần chạy (mặc định gồm đầy đủ Task 0..11)")
     parser.add_argument("--skip_cache_gen", action="store_true", default=False, help="Bỏ qua Task 0 nếu cache đã có hoặc muốn chạy On-The-Fly")
@@ -86,7 +88,8 @@ def main():
     parser.add_argument("--latency_images", type=int, default=50, help="Số ảnh COCO đa dạng dùng cho profiling xen kẽ ở Task 6 (mặc định 50)")
     parser.add_argument("--cnn_baseline", type=str, default="retinanet", choices=["none", "retinanet", "fasterrcnn"], help="Detector CNN+NMS đối chứng ở Task 6 (mặc định retinanet)")
     parser.add_argument("--n_boot", type=int, default=1000, help="Số lần bootstrap CI đồng nhất trên pooled mAP (mặc định 1000)")
-    parser.add_argument("--cross_models", type=str, default=None, help="Tuỳ chọn: danh sách model cho run_multimodel_benchmark.py (vd: 'r18,r50,rtdetrv2_r18,deformable_detr_twostage,detr_r50')")
+    parser.add_argument("--cross_models", type=str, default=None, help="Tuỳ chọn: danh sách model cho run_multimodel_benchmark.py (vd: 'r18,r50,rtdetrv2_r18,dfine_s,deim_s,deformable_detr_twostage,detr_r50,retinanet')")
+    parser.add_argument("--cross_batch_size", type=int, default=None, help="Tuỳ chọn: batch size riêng cho Cross-Architecture Benchmark (tránh OOM khi r18 chạy batch lớn)")
     args = parser.parse_args()
 
     if args.num_images is not None:
@@ -129,7 +132,7 @@ def main():
         effective_max_samples = args.max_samples
     else:
         eff_img = int(get_img_size())
-        bytes_per_sample = 3 * eff_img * eff_img * 4  # Float32 delta per image
+        bytes_per_sample = 3 * eff_img * eff_img * 2  # IEEE 754 float16 delta per image (50% disk footprint)
         num_attacks = 3  # aqsm, vanishing, taskpgd
         actual_dir_count = 5000
         if args.folder_image and Path(args.folder_image).is_dir():
@@ -176,7 +179,10 @@ def main():
         "--model", str(args.model),
         "--n_cal_disjoint", str(args.n_cal_disjoint),
         "--sweep_epsilons", str(args.sweep_epsilons),
+        "--sweep_pgd_steps", str(args.sweep_pgd_steps),
     ]
+    if args.sweep_max_samples is not None and int(args.sweep_max_samples) > 0:
+        cmd.extend(["--sweep_max_samples", str(args.sweep_max_samples)])
     if args.cache_dir:
         cmd.extend(["--cache_dir", str(Path(args.cache_dir).resolve())])
     if args.core_attacks_only:
@@ -229,12 +235,13 @@ def main():
         sys.exit(result.returncode)
 
     if args.cross_models:
+        cross_bs = int(args.cross_batch_size) if args.cross_batch_size is not None else min(int(args.batch_size), 16)
         mm_cmd = [
             sys.executable,
             str(paper_dir / "tools" / "run_multimodel_benchmark.py"),
             "--models", str(args.cross_models),
             "--max_samples", str(effective_max_samples if effective_max_samples is not None else 1000),
-            "--batch_size", str(args.batch_size),
+            "--batch_size", str(cross_bs),
             "--device", device,
             "--output_dir", str(output_dir),
             "--pgd_steps", str(args.pgd_steps),
@@ -243,6 +250,8 @@ def main():
             "--dataset_seed", str(args.dataset_seed),
             "--n_boot", str(args.n_boot),
         ]
+        if args.cache_dir:
+            mm_cmd.extend(["--cache_dir", str(Path(args.cache_dir).resolve())])
         if args.folder_image:
             mm_cmd.extend(["--folder_image", str(args.folder_image)])
         if args.annotations:

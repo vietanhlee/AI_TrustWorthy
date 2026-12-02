@@ -10,6 +10,8 @@ Hỗ trợ:
 """
 
 import json
+import struct
+import zipfile
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence, Tuple, Union
 import numpy as np
@@ -163,10 +165,39 @@ def load_cached_adv_proxy(
             )
         raise FileNotFoundError(f"Chưa tìm thấy cache đối kháng cho {attack} (eps={eps_num}) tại: {fpath}")
 
+    def _open_npz_entry_memmap(cache_path: Path, entry_name: str, n_limit: int) -> Optional[np.ndarray]:
+        """Mở trực tiếp mảng .npy không nén (ZIP_STORED) trong file .npz bằng np.memmap (0 MB System RAM)."""
+        try:
+            with zipfile.ZipFile(cache_path, "r") as zf:
+                zinfo = zf.getinfo(entry_name)
+                if zinfo.compress_type != zipfile.ZIP_STORED:
+                    return None
+                local_offset = zinfo.header_offset
+            with open(cache_path, "rb") as raw_f:
+                raw_f.seek(local_offset)
+                lheader = raw_f.read(30)
+                if len(lheader) < 30 or lheader[:4] != b"PK\x03\x04":
+                    return None
+                name_len, extra_len = struct.unpack("<HH", lheader[26:30])
+                raw_f.seek(local_offset + 30 + name_len + extra_len)
+                major, minor = np.lib.format.read_magic(raw_f)
+                if (major, minor) == (1, 0):
+                    shape, fortran_order, dtype = np.lib.format.read_array_header_1_0(raw_f)
+                elif (major, minor) == (2, 0):
+                    shape, fortran_order, dtype = np.lib.format.read_array_header_2_0(raw_f)
+                else:
+                    return None
+                data_offset = raw_f.tell()
+            order = "F" if fortran_order else "C"
+            mm = np.memmap(cache_path, dtype=dtype, mode="r", offset=data_offset, shape=shape, order=order)
+            return mm[:n_limit]
+        except Exception:
+            return None
+
     def _read_npz_validated(
         cache_path: Path,
     ) -> Tuple[List[int], np.ndarray, Dict[str, Any]]:
-        """Mở, kiểm tra và giải phóng handle tệp npz an toàn (tránh rò rỉ file descriptor)."""
+        """Mở, kiểm tra và giải phóng handle tệp npz an toàn; ưu tiên zero-RAM memmap chống OOM tuyệt đối."""
         try:
             ctx = np.load(cache_path, mmap_mode="r")
         except Exception:
@@ -174,8 +205,19 @@ def load_cached_adv_proxy(
         with ctx as data:
             cached_ids_local = data["image_ids"].tolist()
             delta_key_local = "delta" if "delta" in data else ("delta_f32" if "delta_f32" in data else "delta_f16")
-            delta_sub = np.array(data[delta_key_local][:n_eval], copy=True)
             meta_local = json.loads(str(data["meta_json"])) if "meta_json" in data else {}
+
+        # Ưu tiên ánh xạ trực tiếp từ đĩa (0 MB RAM) để triệt tiêu lỗi OOM Killer (-9) trên tập lớn
+        delta_mm = _open_npz_entry_memmap(cache_path, f"{delta_key_local}.npy", n_eval)
+        if delta_mm is not None:
+            meta_local["load_mode"] = "zero_ram_memmap"
+            sha_short = str(meta_local.get("cache_sha256", "legacy"))[:16]
+            print(f"[ADV CACHE] Zero-RAM Memmap Hit: {cache_path.name} (N={n_eval}, dtype={delta_mm.dtype}, sha256={sha_short})")
+            return cached_ids_local, delta_mm, meta_local
+
+        with np.load(cache_path, allow_pickle=False) as data:
+            delta_sub = np.array(data[delta_key_local][:n_eval], copy=True)
+        meta_local["load_mode"] = "in_memory_copy"
         return cached_ids_local, delta_sub, meta_local
 
     try:

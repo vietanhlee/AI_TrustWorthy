@@ -792,13 +792,24 @@ def run_defense_evaluation(
     if cal_enc_hidden:
         emm_monitor.fit(cal_enc_hidden)
 
-    # Đánh giá ESM/SCM/Box/EMM trên Clean Test (FPR + Ensemble Union Bound)
-    print(f"[Defense Eval] Đánh giá FPR trên {n_test} ảnh sạch kiểm thử độc lập...")
-    test_clean_enc = []
-    test_clean_refs = []
-    test_clean_preds_b = []
-    test_clean_dec_logits = []
-    test_clean_enc_hidden = []
+    # Trích xuất đặc trưng calibration 1D rồi giải phóng ngay tensor lớn khỏi RAM (tránh OOM -9 ở N=4500)
+    cal_dropoffs_chunks: List[np.ndarray] = []
+    cal_margins_chunks: List[np.ndarray] = []
+    for _cl in cal_logits:
+        _cd, _cm = EncoderSelectionMonitor.extract_features_from_logits(_cl, num_queries=n_q_model)
+        cal_dropoffs_chunks.append(np.asarray(_cd, dtype=np.float64))
+        cal_margins_chunks.append(np.asarray(_cm, dtype=np.float64))
+    del cal_logits, cal_refs, cal_preds_b, cal_dec_logits, cal_enc_hidden
+    gc.collect()
+
+    # Đánh giá ESM/SCM/Box/EMM trên Clean Test theo từng batch (Zero-OOM Streaming: <2GB RAM thay vì 56GB)
+    print(f"[Defense Eval] Đánh giá FPR (Streaming) trên {n_test} ảnh sạch kiểm thử độc lập...")
+    esm_clean_score_chunks: List[np.ndarray] = []
+    scm_clean_score_chunks: List[np.ndarray] = []
+    emm_clean_score_chunks: List[np.ndarray] = []
+    test_clean_dropoffs_chunks: List[np.ndarray] = []
+    test_clean_margins_chunks: List[np.ndarray] = []
+    test_clean_dec_logits: List[torch.Tensor] = []
     with torch.no_grad():
         for i in range(0, n_test, bsz):
             start_idx = eval_offset + i
@@ -807,35 +818,47 @@ def run_defense_evaluation(
             if hasattr(b, "to"):
                 b = b.to(device)
             out = wrapper.model(b)
-            lgt = out.enc_outputs_class if hasattr(out, "enc_outputs_class") and out.enc_outputs_class is not None else out.logits
-            r = out.init_reference_points if hasattr(out, "init_reference_points") and out.init_reference_points is not None else out.pred_boxes
-            test_clean_enc.append(lgt.cpu())
-            test_clean_refs.append(r.cpu())
-            test_clean_preds_b.append(out.pred_boxes.cpu())
-            test_clean_dec_logits.append(out.logits.cpu())
-            enc_h = getattr(out, "encoder_last_hidden_state", None)
-            if enc_h is not None:
-                test_clean_enc_hidden.append([t.cpu() for t in enc_h] if isinstance(enc_h, (list, tuple)) else enc_h.cpu())
+            lgt_cpu = (
+                out.enc_outputs_class if hasattr(out, "enc_outputs_class") and out.enc_outputs_class is not None else out.logits
+            ).detach().cpu()
+            r_cpu = (
+                out.init_reference_points if hasattr(out, "init_reference_points") and out.init_reference_points is not None else out.pred_boxes
+            ).detach().cpu()
+            pb_cpu = out.pred_boxes.detach().cpu()
+            test_clean_dec_logits.append(out.logits.detach().cpu())
 
-    test_clean_enc_cat = torch.cat(test_clean_enc, dim=0)
-    esm_clean_scores = esm_fitted.score(test_clean_enc_cat)
+            esm_clean_score_chunks.append(np.asarray(esm_fitted.score(lgt_cpu), dtype=np.float64))
+            _td, _tm = EncoderSelectionMonitor.extract_features_from_logits(lgt_cpu, num_queries=n_q_model)
+            test_clean_dropoffs_chunks.append(np.asarray(_td, dtype=np.float64))
+            test_clean_margins_chunks.append(np.asarray(_tm, dtype=np.float64))
+            scm_clean_score_chunks.append(np.asarray(scm.score(r_cpu, pb_cpu), dtype=np.float64))
+
+            enc_h = getattr(out, "encoder_last_hidden_state", None)
+            if emm_monitor.is_fitted and enc_h is not None:
+                enc_h_cpu = [t.detach().cpu() for t in enc_h] if isinstance(enc_h, (list, tuple)) else enc_h.detach().cpu()
+                emm_clean_score_chunks.append(np.asarray(emm_monitor.score_batches([enc_h_cpu]), dtype=np.float64))
+                del enc_h_cpu
+            del lgt_cpu, r_cpu, pb_cpu, out
+
+    esm_clean_scores = np.concatenate(esm_clean_score_chunks, axis=0)
     esm_clean_flags = esm_clean_scores >= esm_fitted.fused_thresh
     esm_clean_fpr = float(np.mean(esm_clean_flags)) * 100.0
     esm_clean_k = int(np.sum(esm_clean_flags))
 
-    all_clean_enc_cat = torch.cat(cal_logits + test_clean_enc, dim=0)
-    all_clean_dropoffs, all_clean_margins = EncoderSelectionMonitor.extract_features_from_logits(
-        all_clean_enc_cat,
-        num_queries=n_q_model,
-    )
+    all_clean_dropoffs = np.concatenate(cal_dropoffs_chunks + test_clean_dropoffs_chunks, axis=0)
+    all_clean_margins = np.concatenate(cal_margins_chunks + test_clean_margins_chunks, axis=0)
 
-    scm_clean_scores = scm.score(torch.cat(test_clean_refs, dim=0), torch.cat(test_clean_preds_b, dim=0))
+    scm_clean_scores = np.concatenate(scm_clean_score_chunks, axis=0)
     scm_clean_flags = scm_clean_scores >= scm.fused_thresh
     scm_clean_fpr = float(np.mean(scm_clean_flags)) * 100.0
     test_clean_dec_cat = torch.cat(test_clean_dec_logits, dim=0)
     box_clean_counts = box_monitor.count_active_boxes(test_clean_dec_cat)
     box_clean_flags = box_monitor.twosided_monitor.predict(box_clean_counts) > 0
-    emm_clean_scores = emm_monitor.score_batches(test_clean_enc_hidden) if (emm_monitor.is_fitted and test_clean_enc_hidden) else np.zeros(n_test, dtype=np.float64)
+    emm_clean_scores = (
+        np.concatenate(emm_clean_score_chunks, axis=0)
+        if (emm_monitor.is_fitted and emm_clean_score_chunks)
+        else np.zeros(n_test, dtype=np.float64)
+    )
     emm_clean_flags = (emm_clean_scores >= emm_monitor.fused_thresh) if emm_monitor.is_fitted else np.zeros(n_test, dtype=bool)
     emm_clean_fpr = float(np.mean(emm_clean_flags)) * 100.0
     union_3ch_fpr = float(np.mean(esm_clean_flags | scm_clean_flags | box_clean_flags)) * 100.0
@@ -877,11 +900,12 @@ def run_defense_evaluation(
     adv_aqsm_dropoffs: Optional[np.ndarray] = None
     adv_aqsm_margins: Optional[np.ndarray] = None
     for atk_name, adv_full in adv_dict.items():
-        test_adv_enc = []
-        test_adv_refs = []
-        test_adv_preds_b = []
-        test_adv_dec_lgt = []
-        test_adv_enc_hidden = []
+        esm_adv_chunks: List[np.ndarray] = []
+        scm_adv_chunks: List[np.ndarray] = []
+        emm_adv_chunks: List[np.ndarray] = []
+        aqsm_d_chunks: List[np.ndarray] = []
+        aqsm_m_chunks: List[np.ndarray] = []
+        test_adv_dec_lgt: List[torch.Tensor] = []
         with torch.no_grad():
             for i in range(0, n_test, bsz):
                 start_idx = eval_offset + i
@@ -890,24 +914,34 @@ def run_defense_evaluation(
                 if hasattr(b, "to"):
                     b = b.to(device)
                 out = wrapper.model(b)
-                lgt = out.enc_outputs_class if hasattr(out, "enc_outputs_class") and out.enc_outputs_class is not None else out.logits
-                r = out.init_reference_points if hasattr(out, "init_reference_points") and out.init_reference_points is not None else out.pred_boxes
-                test_adv_enc.append(lgt.cpu())
-                test_adv_refs.append(r.cpu())
-                test_adv_preds_b.append(out.pred_boxes.cpu())
-                test_adv_dec_lgt.append(out.logits.cpu())
-                enc_h = getattr(out, "encoder_last_hidden_state", None)
-                if enc_h is not None:
-                    test_adv_enc_hidden.append([t.cpu() for t in enc_h] if isinstance(enc_h, (list, tuple)) else enc_h.cpu())
+                lgt_cpu = (
+                    out.enc_outputs_class if hasattr(out, "enc_outputs_class") and out.enc_outputs_class is not None else out.logits
+                ).detach().cpu()
+                r_cpu = (
+                    out.init_reference_points if hasattr(out, "init_reference_points") and out.init_reference_points is not None else out.pred_boxes
+                ).detach().cpu()
+                pb_cpu = out.pred_boxes.detach().cpu()
+                test_adv_dec_lgt.append(out.logits.detach().cpu())
 
-        # Đánh giá ESM trên cùng batch đã suy luận
-        test_adv_enc_cat = torch.cat(test_adv_enc, dim=0)
-        if atk_name == "aqsm":
-            adv_aqsm_dropoffs, adv_aqsm_margins = EncoderSelectionMonitor.extract_features_from_logits(
-                test_adv_enc_cat,
-                num_queries=n_q_model,
-            )
-        scores_adv_esm = esm_fitted.score(test_adv_enc_cat)
+                esm_adv_chunks.append(np.asarray(esm_fitted.score(lgt_cpu), dtype=np.float64))
+                if atk_name == "aqsm":
+                    _ad, _am = EncoderSelectionMonitor.extract_features_from_logits(lgt_cpu, num_queries=n_q_model)
+                    aqsm_d_chunks.append(np.asarray(_ad, dtype=np.float64))
+                    aqsm_m_chunks.append(np.asarray(_am, dtype=np.float64))
+                scm_adv_chunks.append(np.asarray(scm.score(r_cpu, pb_cpu), dtype=np.float64))
+
+                enc_h = getattr(out, "encoder_last_hidden_state", None)
+                if emm_monitor.is_fitted and enc_h is not None:
+                    enc_h_cpu = [t.detach().cpu() for t in enc_h] if isinstance(enc_h, (list, tuple)) else enc_h.detach().cpu()
+                    emm_adv_chunks.append(np.asarray(emm_monitor.score_batches([enc_h_cpu]), dtype=np.float64))
+                    del enc_h_cpu
+                del lgt_cpu, r_cpu, pb_cpu, out
+
+        # Đánh giá ESM trên cùng batch đã suy luận (Streaming)
+        if atk_name == "aqsm" and aqsm_d_chunks:
+            adv_aqsm_dropoffs = np.concatenate(aqsm_d_chunks, axis=0)
+            adv_aqsm_margins = np.concatenate(aqsm_m_chunks, axis=0)
+        scores_adv_esm = np.concatenate(esm_adv_chunks, axis=0)
         adv_hits = scores_adv_esm >= esm_fitted.fused_thresh
         tpr_esm = float(np.mean(adv_hits)) * 100.0
         adv_k = int(np.sum(adv_hits))
@@ -925,7 +959,8 @@ def run_defense_evaluation(
         print(f"   + [ESM] {atk_name.upper():12s}: TPR = {tpr_esm:5.2f}% | AUROC = {auroc_esm:.4f}")
 
         test_adv_dec_logits_dict[atk_name] = torch.cat(test_adv_dec_lgt, dim=0)
-        scores_adv_scm = scm.score(torch.cat(test_adv_refs, dim=0), torch.cat(test_adv_preds_b, dim=0))
+        del test_adv_dec_lgt
+        scores_adv_scm = np.concatenate(scm_adv_chunks, axis=0)
         tpr_scm = float(np.mean(scores_adv_scm >= scm.fused_thresh)) * 100.0
         all_scs = np.concatenate([scm_clean_scores, scores_adv_scm])
         try:
@@ -940,8 +975,8 @@ def run_defense_evaluation(
         }
         print(f"   + [SCM] {atk_name.upper():12s}: TPR = {tpr_scm:5.2f}% | AUROC = {auroc_scm:.4f}")
 
-        if emm_monitor.is_fitted and test_adv_enc_hidden:
-            scores_adv_emm = emm_monitor.score_batches(test_adv_enc_hidden)
+        if emm_monitor.is_fitted and emm_adv_chunks:
+            scores_adv_emm = np.concatenate(emm_adv_chunks, axis=0)
             emm_hits = scores_adv_emm >= emm_monitor.fused_thresh
             tpr_emm = float(np.mean(emm_hits)) * 100.0
             try:
@@ -955,6 +990,7 @@ def run_defense_evaluation(
                 "mean_anomaly_score": round(float(np.mean(scores_adv_emm)), 4),
             }
             print(f"   + [EMM] {atk_name.upper():12s}: TPR = {tpr_emm:5.2f}% | AUROC = {auroc_emm:.4f}")
+        gc.collect()
 
     defense_results["spatial_consistency_monitor"] = scm_results
     defense_results["encoder_memory_monitor"] = emm_results
@@ -969,9 +1005,11 @@ def run_defense_evaluation(
         seed=RANDOM_SEED,
     )
     box_count_eval = box_monitor.evaluate_cohort(
-        torch.cat(test_clean_dec_logits, dim=0),
+        test_clean_dec_cat,
         test_adv_dec_logits_dict,
     )
+    del test_clean_dec_logits, test_clean_dec_cat, test_adv_dec_logits_dict
+    gc.collect()
     defense_results["box_count_monitor"] = box_count_eval
     print(
         f"   + [BoxWatchdog] Clean FPR(upper/2-sided)={box_count_eval['clean_fpr_upper_pct']:.2f}% / {box_count_eval['clean_fpr_twosided_pct']:.2f}% | "

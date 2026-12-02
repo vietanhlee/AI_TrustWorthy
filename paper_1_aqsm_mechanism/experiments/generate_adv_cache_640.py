@@ -15,6 +15,7 @@ trên toàn bộ tập ảnh chỉ định (COCO val2017).
 
 import argparse
 import gc
+import hashlib
 import json
 import os
 os.environ["KMP_DUPLICATE_LIB_OK"] = "TRUE"
@@ -109,8 +110,8 @@ def generate_single_attack_cache(
     print("[CACHE GEN] ==================================================================")
 
     img_h, img_w = int(getattr(dataset, "img_size", 640)), int(getattr(dataset, "img_size", 640))
-    # Kiểm tra dung lượng đĩa trước khi khởi tạo
-    needed_bytes = n_total * 3 * img_h * img_w * 4
+    # Kiểm tra dung lượng đĩa trước khi khởi tạo (lưu float16 để giảm 50% đĩa & hỗ trợ zero-RAM memmap)
+    needed_bytes = n_total * 3 * img_h * img_w * 2
     try:
         free_bytes = shutil.disk_usage(save_dir).free
         if free_bytes < needed_bytes:
@@ -141,18 +142,20 @@ def generate_single_attack_cache(
     max_linf = 0.0
     all_l2s: List[float] = []
     delta_shape = (n_total, 3, img_h, img_w)
+    sha256_hasher = hashlib.sha256()
+    sha256_hasher.update(np.array(image_ids, dtype=np.int64).tobytes("C"))
 
-    print(f"[CACHE GEN] Khởi tạo tệp bộ nhớ đệm Streaming Direct: {out_file.name}...")
+    print(f"[CACHE GEN] Khởi tạo tệp bộ nhớ đệm Streaming Direct (float16 + SHA-256): {out_file.name}...")
     with zipfile.ZipFile(out_temp_file, mode="w", compression=zipfile.ZIP_STORED, allowZip64=True) as zf:
         # 1. Ghi image_ids.npy
         with zf.open("image_ids.npy", "w", force_zip64=True) as f_ids:
             np.lib.format.write_array(f_ids, np.array(image_ids, dtype=np.int64))
 
-        # 2. Ghi delta.npy theo luồng từng batch (Zero Extra Disk Space, ZIP64 cho file > 4GB)
-        with zf.open("delta.npy", "w", force_zip64=True) as f_delta:
+        # 2. Ghi delta_f16.npy theo luồng từng batch (Zero Extra Disk Space, ZIP64 + hỗ trợ Zero-RAM memmap)
+        with zf.open("delta_f16.npy", "w", force_zip64=True) as f_delta:
             np.lib.format.write_array_header_2_0(
                 f_delta,
-                {"descr": "<f4", "fortran_order": False, "shape": delta_shape}
+                {"descr": "<f2", "fortran_order": False, "shape": delta_shape}
             )
 
             for i in tqdm(range(0, n_total, batch_size), desc=f"{attack_name.upper()}_eps{eps_int}"):
@@ -219,22 +222,27 @@ def generate_single_attack_cache(
                     raise ValueError(f"Đòn tấn công không được hỗ trợ: {attack_name}")
 
                 delta_np = (b_adv - b_clean).detach().cpu().to(torch.float32).numpy()
-                f_delta.write(delta_np.tobytes("C"))
+                delta_f16 = delta_np.astype(np.float16)
+                raw_bytes = delta_f16.tobytes("C")
+                f_delta.write(raw_bytes)
+                sha256_hasher.update(raw_bytes)
 
                 max_linf = max(max_linf, float(np.max(np.abs(delta_np))))
                 l2s = np.linalg.norm(delta_np.reshape(len(delta_np), -1), axis=1)
                 all_l2s.extend(l2s.tolist())
 
-                del b_clean, b_adv, delta_np
+                del b_clean, b_adv, delta_np, delta_f16, raw_bytes
                 if torch.cuda.is_available():
                     torch.cuda.empty_cache()
 
-        # 3. Ghi meta_json.npy
+        # 3. Ghi meta_json.npy (kèm SHA-256 hash để xác thực đồng nhất giữa mọi bảng)
         elapsed = time.time() - t_start
+        cache_sha256 = sha256_hasher.hexdigest()
         mean_l2 = float(np.mean(all_l2s)) if all_l2s else 0.0
         std_l2 = float(np.std(all_l2s, ddof=1)) if len(all_l2s) > 1 else 0.0
         meta_info = {
             "attack": attack_name.lower(),
+            "cache_sha256": cache_sha256,
             "n_eval": n_total,
             "epsilon_num_255": eps_int,
             "epsilon": eps,
@@ -246,7 +254,7 @@ def generate_single_attack_cache(
             "bg_seed": 42 if attack_name.lower() in ["aqsm", "aqsm_mem_constrained", "aqsm_mem", "mem_constrained"] else None,
             "resolution": f"{img_w}x{img_h}",
             "num_candidates": int(getattr(wrapper, "num_candidates", (img_h // 8) * (img_w // 8) + (img_h // 16) * (img_w // 16) + (img_h // 32) * (img_w // 32))),
-            "dtype": "float32",
+            "dtype": "float16",
             "max_linf": max_linf,
             "mean_l2": mean_l2,
             "std_l2": std_l2,
@@ -255,6 +263,7 @@ def generate_single_attack_cache(
             "device": str(device),
             "timestamp": time.strftime("%Y-%m-%d %H:%M:%S"),
         }
+        print(f"[CACHE GEN] SHA-256 Digest ({attack_name.upper()}): {cache_sha256[:16]}...", flush=True)
         with zf.open("meta_json.npy", "w", force_zip64=True) as f_meta:
             np.lib.format.write_array(f_meta, np.array(json.dumps(meta_info, indent=2)))
 
