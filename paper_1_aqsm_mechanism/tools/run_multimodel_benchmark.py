@@ -599,11 +599,11 @@ def _format_arch_display_name(tag: str) -> str:
         return "RT-DETR-R18VD"
     if "r50" in t and "rtdetr" in t:
         return "RT-DETR-R50VD"
-    if "two-stage" in t or "twostage" in t:
+    if "two-stage" in t or "two_stage" in t or "twostage" in t:
         return "Deformable-DETR (2-Stage)"
     if "deformable" in t:
         return "Deformable-DETR (1-Stage)"
-    if "detr-resnet-50" in t or "detr_r50" in t:
+    if "detr-resnet-50" in t or "detr_resnet_50" in t or "detr_r50" in t:
         return "DETR-R50 (Static)"
     if "retinanet" in t:
         return "RetinaNet-R50-FPN (CNN+NMS)"
