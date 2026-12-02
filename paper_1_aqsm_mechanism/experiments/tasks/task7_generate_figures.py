@@ -502,15 +502,30 @@ def plot_matched_budget_figure(json_path: Path, output_pdf: Path, output_png: Pa
     vanish_sweep = sweep["vanishing"]
     taskpgd_sweep = sweep["taskpgd"]
 
+    def _parse_eps_float(k: str) -> float:
+        try:
+            return float(k.split("_", 1)[1])
+        except Exception:
+            return 0.0
+
+    def _fmt_eps_tick(v: float) -> str:
+        return f"{int(round(v))}/255" if abs(v - round(v)) < 1e-5 else f"{v:g}/255"
+
     available_keys = sorted(
-        [k for k in aqsm_sweep.keys() if k.startswith("eps_")],
-        key=lambda x: int(x.split("_")[1]) if x.split("_")[1].isdigit() else 0
+        [
+            k for k in aqsm_sweep.keys()
+            if k.startswith("eps_")
+            and isinstance(aqsm_sweep.get(k), dict) and "mAP@50" in aqsm_sweep[k]
+            and isinstance(vanish_sweep.get(k), dict) and "mAP@50" in vanish_sweep[k]
+            and isinstance(taskpgd_sweep.get(k), dict) and "mAP@50" in taskpgd_sweep[k]
+        ],
+        key=_parse_eps_float,
     )
     if not available_keys:
         raise KeyError(f"Thiếu khóa eps_* trong {json_path}")
 
-    eps_numeric = [0] + [int(k.split("_")[1]) for k in available_keys]
-    x_tick_labels = ["Clean (0)"] + [f"{int(k.split('_')[1])}/255" for k in available_keys]
+    eps_numeric = list(range(len(available_keys) + 1))
+    x_tick_labels = ["0"] + [_fmt_eps_tick(_parse_eps_float(k)) for k in available_keys]
 
     aqsm_pts = [clean_map50]
     vanish_pts = [clean_map50]

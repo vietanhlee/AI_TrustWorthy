@@ -331,13 +331,17 @@ def run_matched_budget_sweep(
 
     attacks_list = list(attacks) if attacks else list(CANONICAL_MULTI_FAMILY_ATTACKS)
 
+    def _fmt_eps_label(eps_val: float) -> str:
+        val_255 = float(eps_val * 255.0)
+        return str(int(round(val_255))) if abs(val_255 - round(val_255)) < 1e-5 else f"{val_255:g}"
+
     print("\n==================================================================")
-    print(f" [Matched-Budget Sweep] Quét L_inf qua eps={[f'{int(round(e*255))}/255' for e in eps_list]}")
+    print(f" [Matched-Budget Sweep] Quét L_inf qua eps={[f'{_fmt_eps_label(e)}/255' for e in eps_list]}")
     print(f" Quy mô: N={n_eval} ảnh | Số họ tấn công: {len(attacks_list)} ({attacks_list})")
     print("==================================================================")
 
     sweep_results: Dict[str, Dict[str, Any]] = {
-        atk: {f"eps_{int(round(e*255))}": {} for e in eps_list}
+        atk: {f"eps_{_fmt_eps_label(e)}": {} for e in eps_list}
         for atk in attacks_list
     }
     raw_rows: List[List[Any]] = []

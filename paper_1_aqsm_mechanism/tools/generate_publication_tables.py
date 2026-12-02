@@ -1053,11 +1053,23 @@ def generate_table9(summary_dir: Path) -> Tuple[str, str, List[str], List[List[A
     pgd_sw = require_val(matched, ["taskpgd"], "matched.taskpgd")
     van_sw = require_val(matched, ["vanishing"], "matched.vanishing")
 
+    def _parse_eps_val(k: str) -> float:
+        try:
+            return float(k.split("_", 1)[1])
+        except Exception:
+            return 0.0
+
     headers = ["Perturb. Budget (eps)", "Metric / Telemetry Indicator", "Standard Task PGD", "AQSM (Encoder Ranking)", "PGD Vanishing"]
     rows = []
     available_eps_keys = sorted(
-        [k for k in aq_sw.keys() if k.startswith("eps_") and k in pgd_sw and k in van_sw],
-        key=lambda x: int(x.split("_")[1]) if x.split("_")[1].isdigit() else 0,
+        [
+            k for k in aq_sw.keys()
+            if k.startswith("eps_")
+            and isinstance(aq_sw.get(k), dict) and "mAP@50" in aq_sw[k]
+            and isinstance(pgd_sw.get(k), dict) and "mAP@50" in pgd_sw[k]
+            and isinstance(van_sw.get(k), dict) and "mAP@50" in van_sw[k]
+        ],
+        key=_parse_eps_val,
     )
     if not available_eps_keys:
         raise KeyError("Không tìm thấy khóa eps_* chung nào giữa aqsm/taskpgd/vanishing trong matched_budget!")
@@ -1065,11 +1077,11 @@ def generate_table9(summary_dir: Path) -> Tuple[str, str, List[str], List[List[A
     eps_tex_blocks: List[str] = []
     eps_caption_vals: List[str] = []
     for idx_e, eps_key in enumerate(available_eps_keys):
-        eps_num_str = eps_key.split("_")[1]
-        eps_num_i = int(eps_num_str) if eps_num_str.isdigit() else 16
-        eps_f = eps_num_i / 255.0
-        eps_label = f"{eps_num_i}/255 ({eps_f:.4f})"
-        eps_caption_vals.append(f"{eps_num_i}/255")
+        eps_num_f = _parse_eps_val(eps_key)
+        eps_num_disp = str(int(round(eps_num_f))) if abs(eps_num_f - round(eps_num_f)) < 1e-5 else f"{eps_num_f:g}"
+        eps_f = eps_num_f / 255.0
+        eps_label = f"{eps_num_disp}/255 ({eps_f:.4f})"
+        eps_caption_vals.append(f"{eps_num_disp}/255")
 
         aq = require_val(aq_sw, [eps_key], f"matched.aqsm.{eps_key}")
         pgd = require_val(pgd_sw, [eps_key], f"matched.taskpgd.{eps_key}")
@@ -1081,7 +1093,7 @@ def generate_table9(summary_dir: Path) -> Tuple[str, str, List[str], List[List[A
         is_last = idx_e == (len(available_eps_keys) - 1)
         if is_last:
             row1 = (
-                rf"\multirow{{2}}{{*}}{{${eps_num_i}/255$ (${eps_f:.4f}$)}} & COCO mAP@50 (mAP@50:95) & "
+                rf"\multirow{{2}}{{*}}{{${eps_num_disp}/255$ (${eps_f:.4f}$)}} & COCO mAP@50 (mAP@50:95) & "
                 f"{float(pgd['mAP@50']):.2f}\\% ({float(pgd['mAP@50:95']):.2f}\\%) & "
                 rf"\textbf{{{float(aq['mAP@50']):.2f}\% ({float(aq['mAP@50:95']):.2f}\%)}} & "
                 f"{float(van['mAP@50']):.2f}\\% ({float(van['mAP@50:95']):.2f}\\%) \\\\"
@@ -1093,7 +1105,7 @@ def generate_table9(summary_dir: Path) -> Tuple[str, str, List[str], List[List[A
             )
         else:
             row1 = (
-                rf"\multirow{{2}}{{*}}{{${eps_num_i}/255$ (${eps_f:.4f}$)}} & COCO mAP@50 (mAP@50:95) & "
+                rf"\multirow{{2}}{{*}}{{${eps_num_disp}/255$ (${eps_f:.4f}$)}} & COCO mAP@50 (mAP@50:95) & "
                 f"{float(pgd['mAP@50']):.2f}\\% ({float(pgd['mAP@50:95']):.2f}\\%) & "
                 f"{float(aq['mAP@50']):.2f}\\% ({float(aq['mAP@50:95']):.2f}\\%) & "
                 f"{float(van['mAP@50']):.2f}\\% ({float(van['mAP@50:95']):.2f}\\%) \\\\"
@@ -1752,11 +1764,11 @@ def main():
 
             if mb_j.get("clean_baseline"):
                 test_patterns.append(("Table 1 Clean mAP", f"{mb_j['clean_baseline']['mAP@50']:.2f}%"))
-            if mb_j.get("sweep_results", {}).get("aqsm"):
-                test_patterns.extend([
-                    ("Table 1 AQSM mAP", f"{mb_j['sweep_results']['aqsm']['eps_16']['mAP@50']:.2f}%"),
-                    ("Table 9 AQSM eps4", f"{mb_j['sweep_results']['aqsm']['eps_4']['mAP@50']:.2f}%"),
-                ])
+            aq_sw_check = mb_j.get("sweep_results", {}).get("aqsm", {})
+            if isinstance(aq_sw_check.get("eps_16"), dict) and "mAP@50" in aq_sw_check["eps_16"]:
+                test_patterns.append(("Table 1 AQSM mAP", f"{aq_sw_check['eps_16']['mAP@50']:.2f}%"))
+            if isinstance(aq_sw_check.get("eps_4"), dict) and "mAP@50" in aq_sw_check["eps_4"]:
+                test_patterns.append(("Table 9 AQSM eps4", f"{aq_sw_check['eps_4']['mAP@50']:.2f}%"))
             if c_aq.get("point_maps"):
                 pm = c_aq["point_maps"]
                 test_patterns.extend([
