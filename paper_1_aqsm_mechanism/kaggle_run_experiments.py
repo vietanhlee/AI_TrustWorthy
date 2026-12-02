@@ -120,11 +120,13 @@ def main():
     else:
         print(">>> [CẢNH BÁO] Không tìm thấy GPU, đang chạy trên CPU.")
 
-    # Kiểm tra dung lượng đĩa khả dụng và tự động tính toán giới hạn an toàn
-    disk_stat = shutil.disk_usage(".")
+    # Kiểm tra dung lượng ổ đĩa đích (ưu tiên thư mục cache_dir nếu được chỉ định, vd: /dev/shm RAM-disk)
+    disk_target = Path(args.cache_dir).resolve() if args.cache_dir else Path(".").resolve()
+    disk_target.mkdir(parents=True, exist_ok=True)
+    disk_stat = shutil.disk_usage(str(disk_target))
     free_gb = disk_stat.free / (1024 ** 3)
     total_gb = disk_stat.total / (1024 ** 3)
-    print(f">>> Dung lượng ổ cứng khả dụng: {free_gb:.2f} GB / {total_gb:.2f} GB")
+    print(f">>> Dung lượng đĩa khả dụng tại [{disk_target}]: {free_gb:.2f} GB / {total_gb:.2f} GB")
 
     if args.skip_cache_gen:
         print(">>> Cờ --skip_cache_gen ĐƯỢC BẬT: Bỏ qua Task 0 (tiền sinh cache đối kháng ra đĩa).")

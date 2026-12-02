@@ -481,9 +481,9 @@ def run_controlled_misrouting_evaluation(
         ap50_vec_local, _ = compute_per_image_coco_aps(preds_by_cond[cond_name], gt_list)
         return cond_name, eval_m_local, ap50_vec_local
 
-    # Tận dụng đa lõi CPU (giải phóng GIL trong NumPy) trên máy chủ nhiều nhân (Vast.ai) khi tập ảnh lớn
+    # Tận dụng đa lõi CPU (giải phóng GIL trong NumPy) trên máy chủ nhiều nhân (Vast.ai 40-core EPYC)
     n_cpu = os.cpu_count() or 1
-    eval_workers = min(len(conditions), max(1, min(8, n_cpu // 2))) if n_total >= 50 else 1
+    eval_workers = min(len(conditions), max(1, min(27, n_cpu - 4))) if n_total >= 50 else 1
     if eval_workers > 1:
         with ThreadPoolExecutor(max_workers=eval_workers) as pool:
             eval_outputs = list(tqdm(

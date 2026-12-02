@@ -8,6 +8,8 @@ cũng như phân tích phương sai Repeated-Measures 2x2 ANOVA đầy đủ.
 """
 
 import json
+import os
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence, Tuple, Union
 
@@ -517,11 +519,13 @@ def _evaluate_class_ap_for_subset(
         precisions = tp_cum / np.maximum(tp_cum + fp_cum, 1e-12)
         recalls = tp_cum / float(n_gt_total)
 
-        # Envelope giảm đơn điệu từ phải sang trái (tương đương np.max(precisions[recalls >= r]))
+        # Envelope giảm đơn điệu từ phải sang trái O(M) (tương đương tuyệt đối np.max(precisions[recalls >= r]))
+        prec_env = np.maximum.accumulate(precisions[::-1])[::-1]
+        pos = np.searchsorted(recalls, recall_levels, side="left")
+        valid_r = pos < len(recalls)
         prec_interp = np.zeros(len(recall_levels), dtype=np.float64)
-        for r_i, r_val in enumerate(recall_levels):
-            mask_r = recalls >= r_val
-            prec_interp[r_i] = np.max(precisions[mask_r]) if np.any(mask_r) else 0.0
+        if np.any(valid_r):
+            prec_interp[valid_r] = prec_env[pos[valid_r]]
         aps[t_idx] = float(np.mean(prec_interp))
 
     return aps
@@ -687,11 +691,38 @@ def precompute_coco_match_cache(
             scores_list.append(pr_scores_c.astype(np.float64))
             matches_list.append(matched_status)
 
+        # Tiền sắp xếp mảng phẳng toàn cục theo điểm giảm dần để bootstrap dùng trọng số tần suất ảnh
+        # (loại bỏ hoàn toàn concatenate + argsort lặp lại 1000 lần và giải phóng GIL trong NumPy).
+        has_any_det = bool(any(len(s) > 0 for s in scores_list))
+        if has_any_det:
+            img_idx_parts = [
+                np.full(len(scores_list[i]), i, dtype=np.int32)
+                for i in range(n_img)
+                if len(scores_list[i]) > 0
+            ]
+            sc_nonempty = [scores_list[i] for i in range(n_img) if len(scores_list[i]) > 0]
+            mt_nonempty = [matches_list[i] for i in range(n_img) if len(scores_list[i]) > 0]
+            all_sc = np.concatenate(sc_nonempty, axis=0)
+            all_mt = np.concatenate(mt_nonempty, axis=0)
+            all_img_idx = np.concatenate(img_idx_parts, axis=0)
+            g_ord = np.argsort(-all_sc, kind="mergesort")
+            sorted_mt = all_mt[g_ord]
+            flat_img_idx = all_img_idx[g_ord]
+            flat_tp_mask = (sorted_mt == 1).astype(np.uint8)
+            flat_fp_mask = (sorted_mt == 0).astype(np.uint8)
+        else:
+            flat_img_idx = np.zeros((0,), dtype=np.int32)
+            flat_tp_mask = np.zeros((0, len(iou_thresholds)), dtype=np.uint8)
+            flat_fp_mask = np.zeros((0, len(iou_thresholds)), dtype=np.uint8)
+
         per_class.append({
             "n_gt_vec": n_gt_vec,
             "scores": scores_list,
             "matches": matches_list,
-            "has_any_det": bool(any(len(s) > 0 for s in scores_list)),
+            "has_any_det": has_any_det,
+            "flat_img_idx": flat_img_idx,
+            "flat_tp_mask": flat_tp_mask,
+            "flat_fp_mask": flat_fp_mask,
         })
 
     return {
@@ -707,22 +738,55 @@ def evaluate_coco_from_match_cache(
     indices: Optional[Sequence[int]] = None,
     return_class_matrix: bool = False,
 ) -> Dict[str, Any]:
-    """Tính nhanh COCO mAP@50, mAP@75 và mAP@50:95 từ cache đã precompute."""
-    idx_arr = np.arange(cache["n_img"], dtype=np.int64) if indices is None else np.asarray(indices, dtype=np.int64)
+    """Tính nhanh COCO mAP@50, mAP@75 và mAP@50:95 từ cache đã precompute (vectorized O(M))."""
+    n_img = int(cache["n_img"])
+    idx_arr = np.arange(n_img, dtype=np.int64) if indices is None else np.asarray(indices, dtype=np.int64)
     n_thr = len(cache["iou_thresholds"])
     num_classes = cache["num_classes"]
     recall_levels = np.linspace(0.0, 1.0, 101)
     class_ap_mat = np.full((num_classes, n_thr), np.nan, dtype=np.float64)
+    img_counts = np.bincount(idx_arr, minlength=n_img).astype(np.int64)
 
     for c in range(num_classes):
         cd = cache["per_class"][c]
-        n_gt_total = int(np.sum(cd["n_gt_vec"][idx_arr]))
+        n_gt_total = int(np.dot(cd["n_gt_vec"], img_counts))
         if n_gt_total == 0:
             continue
         if not cd["has_any_det"]:
             class_ap_mat[c] = 0.0
             continue
 
+        flat_img_idx = cd.get("flat_img_idx")
+        if flat_img_idx is not None:
+            # Đường vector hóa chuẩn xác theo trọng số tần suất lặp ảnh trong bootstrap (giải phóng GIL 100%)
+            w_all = img_counts[flat_img_idx]
+            active_mask = w_all > 0
+            if not np.any(active_mask):
+                class_ap_mat[c] = 0.0
+                continue
+            w_act = w_all[active_mask].astype(np.float64)[:, None]
+            tp_inc = w_act * cd["flat_tp_mask"][active_mask]
+            fp_inc = w_act * cd["flat_fp_mask"][active_mask]
+            tp_cum = np.cumsum(tp_inc, axis=0)
+            fp_cum = np.cumsum(fp_inc, axis=0)
+            denom = np.maximum(tp_cum + fp_cum, 1e-12)
+            precisions = tp_cum / denom
+            recalls = tp_cum / float(n_gt_total)
+            prec_env = np.maximum.accumulate(precisions[::-1], axis=0)[::-1]
+
+            aps = np.zeros(n_thr, dtype=np.float64)
+            n_rows = prec_env.shape[0]
+            for t_idx in range(n_thr):
+                if tp_cum[-1, t_idx] <= 0.0:
+                    continue
+                pos = np.searchsorted(recalls[:, t_idx], recall_levels, side="left")
+                valid_r = pos < n_rows
+                if np.any(valid_r):
+                    aps[t_idx] = float(np.sum(prec_env[pos[valid_r], t_idx]) / float(len(recall_levels)))
+            class_ap_mat[c] = aps
+            continue
+
+        # Fallback tương thích ngược cho cache không chứa flat_img_idx
         sc_parts = [cd["scores"][i] for i in idx_arr if len(cd["scores"][i]) > 0]
         if not sc_parts:
             class_ap_mat[c] = 0.0
@@ -805,23 +869,38 @@ def compute_pooled_coco_bootstrap_ci(
     full_mat = point["class_ap_mat"]
     valid_full = point["valid_classes"]
 
+    n_b = max(1, int(n_boot))
     rng = np.random.RandomState(int(seed))
-    boot_m50 = np.empty(max(1, int(n_boot)), dtype=np.float64)
-    boot_m50_fixed = np.empty(max(1, int(n_boot)), dtype=np.float64)
-    boot_m95 = np.empty(max(1, int(n_boot)), dtype=np.float64)
-    for b_idx in range(max(1, int(n_boot))):
-        sample_idx = rng.randint(0, n_img, size=n_img)
+    # Sinh sẵn toàn bộ chỉ số lấy mẫu tất định trước khi phân luồng song song (đảm bảo bất biến theo seed)
+    sample_indices_list = [rng.randint(0, n_img, size=n_img) for _ in range(n_b)]
+    has_valid_full = bool(np.any(valid_full))
+    full_col50 = full_mat[valid_full, 0] if has_valid_full else None
+
+    def _run_boot_draw(sample_idx: np.ndarray) -> Tuple[float, float, float]:
         ev_b = evaluate_coco_from_match_cache(cache, indices=sample_idx, return_class_matrix=True)
-        boot_m50[b_idx] = ev_b["mAP@50"]
-        boot_m95[b_idx] = ev_b["mAP@50:95"]
-        if np.any(valid_full):
+        m50_v = float(ev_b["mAP@50"])
+        m95_v = float(ev_b["mAP@50:95"])
+        if has_valid_full and full_col50 is not None:
             col50 = ev_b["class_ap_mat"][valid_full, 0].copy()
             missing = np.isnan(col50)
             if np.any(missing):
-                col50[missing] = full_mat[valid_full, 0][missing]
-            boot_m50_fixed[b_idx] = float(np.mean(col50)) * 100.0
+                col50[missing] = full_col50[missing]
+            m50_fix = float(np.mean(col50)) * 100.0
         else:
-            boot_m50_fixed[b_idx] = 0.0
+            m50_fix = 0.0
+        return m50_v, m50_fix, m95_v
+
+    n_cpu = os.cpu_count() or 1
+    boot_workers = min(24, max(1, n_cpu // 2)) if (n_b >= 32 and n_img >= 100 and n_cpu >= 4) else 1
+    if boot_workers > 1:
+        with ThreadPoolExecutor(max_workers=boot_workers) as pool:
+            boot_tuples = list(pool.map(_run_boot_draw, sample_indices_list))
+    else:
+        boot_tuples = [_run_boot_draw(s_idx) for s_idx in sample_indices_list]
+
+    boot_m50 = np.array([t[0] for t in boot_tuples], dtype=np.float64)
+    boot_m50_fixed = np.array([t[1] for t in boot_tuples], dtype=np.float64)
+    boot_m95 = np.array([t[2] for t in boot_tuples], dtype=np.float64)
 
     # Bootstrap không chệch trên per-image macro AP_i
     ap50_i, _ = compute_per_image_coco_aps(preds, gt_list)

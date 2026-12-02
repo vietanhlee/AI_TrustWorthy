@@ -104,6 +104,35 @@ def _compute_batch_eviction_and_cosine(
     return evict_list, cos_val
 
 
+def _resolve_safe_model_batch_size(
+    requested_batch_size: int,
+    family: str,
+    model_tag: str,
+    device: torch.device,
+) -> int:
+    """
+    Tự động điều chỉnh batch_size theo họ kiến trúc và dung lượng VRAM khả dụng,
+    giúp các mô hình nhẹ (R18, RT-DETRv2, D-FINE, DEIMv2, DETR) tận dụng tối đa batch lớn
+    mà các mô hình tốn VRAM đột biến khi PGD backward (Deformable-DETR 4-scale, R50, RetinaNet)
+    không bị CUDA OutOfMemoryError.
+    """
+    eff_bs = max(1, int(requested_batch_size))
+    if device.type != "cuda":
+        return eff_bs
+    try:
+        vram_gb = float(torch.cuda.get_device_properties(device).total_memory) / (1024.0 ** 3)
+    except Exception:
+        vram_gb = 24.0
+    if vram_gb < 32.0:
+        if family == "deformable_detr":
+            eff_bs = min(eff_bs, 8)
+        elif family == "cnn_nms":
+            eff_bs = min(eff_bs, 12)
+        elif "r50" in model_tag.lower() and family in ("rtdetr", "rtdetrv2"):
+            eff_bs = min(eff_bs, 16)
+    return max(1, eff_bs)
+
+
 def _benchmark_cnn_nms_model(
     cnn_alias: str,
     folder_image: str,
@@ -132,6 +161,8 @@ def _benchmark_cnn_nms_model(
         cnn_model = tv_det.retinanet_resnet50_fpn_v2(weights=weights_enum).to(device).eval()
         full_name = "torchvision/retinanet_resnet50_fpn_v2"
         model_tag = "retinanet_nms"
+
+    batch_size = _resolve_safe_model_batch_size(batch_size, "cnn_nms", model_tag, device)
 
     cats_91 = weights_enum.meta.get("categories", [])
     id2label = {idx: name for idx, name in enumerate(cats_91)} if cats_91 else None
@@ -335,11 +366,12 @@ def benchmark_single_model(
     full_model_name = wrapper.pretrained_model_name
     model_tag = get_model_tag(full_model_name)
     pp_mode = _get_postprocess_mode(wrapper)
+    batch_size = _resolve_safe_model_batch_size(batch_size, wrapper.family, model_tag, device)
 
     print("\n" + "=" * 80)
     print(f" [BENCHMARK] Khởi chạy đánh giá mô hình: {full_model_name} ({model_tag})")
     print(f" Family: {wrapper.family} | Dynamic Selection: {wrapper.has_dynamic_selection} | Mode: {pp_mode}")
-    print(f" Samples: {max_samples} | Batch size: {batch_size} | Device: {device}")
+    print(f" Samples: {max_samples} | Effective batch size: {batch_size} | Device: {device}")
     print("=" * 80)
 
     # 2. Nạp Dataset
@@ -476,23 +508,43 @@ def benchmark_single_model(
         print(f">>> 2/3: Bỏ qua AQSM Attack vì {model_tag} dùng Static Queries (không có encoder top-K selection).")
         results["aqsm"] = None
 
-    # 5. Đánh giá Task PGD
-    print(">>> 3/3: Đánh giá Task PGD Attack (eps=16/255)...")
+    # 5. Đánh giá Task PGD (ưu tiên tái sử dụng cache chuẩn nếu khớp model/cohort để đồng nhất 100% mAP)
+    print(f">>> 3/3: Đánh giá Task PGD Attack (eps={eps_255}/255)...")
     pgd_preds = []
     pgd_evictions = []
     pgd_cosines = []
+    cached_taskpgd = None
+    try:
+        cached_taskpgd, _ = load_cached_adv_images(
+            attack="taskpgd",
+            eps_num=int(eps_255),
+            n_eval=n_eval,
+            clean_imgs=clean_proxy,
+            expected_image_ids=dataset.image_ids,
+            wrapper=wrapper,
+            allow_onthefly=False,
+            model_name=full_model_name,
+            steps=pgd_steps,
+        )
+        print(f"   [Cache Hit] Đã nạp cache Task PGD cho {model_tag}.")
+    except Exception:
+        cached_taskpgd = None
+
     for i in tqdm(range(0, n_eval, batch_size), desc=f"{model_tag}_taskpgd"):
         end_idx = min(i + batch_size, n_eval)
         b_clean = clean_proxy[i:end_idx].to(device)
-        b_hf_labels = dataset.hf_labels[i:end_idx] if getattr(dataset, "hf_labels", None) is not None else None
-        b_ids = dataset.image_ids[i:end_idx] if hasattr(dataset, "image_ids") else None
-        b_adv = attacker.generate_standard_task_pgd(
-            b_clean,
-            hf_labels=b_hf_labels,
-            steps=pgd_steps,
-            restarts=get_pgd_restarts(),
-            image_ids=b_ids,
-        )
+        if cached_taskpgd is not None:
+            b_adv = cached_taskpgd[i:end_idx].to(device)
+        else:
+            b_hf_labels = dataset.hf_labels[i:end_idx] if getattr(dataset, "hf_labels", None) is not None else None
+            b_ids = dataset.image_ids[i:end_idx] if hasattr(dataset, "image_ids") else None
+            b_adv = attacker.generate_standard_task_pgd(
+                b_clean,
+                hf_labels=b_hf_labels,
+                steps=pgd_steps,
+                restarts=get_pgd_restarts(),
+                image_ids=b_ids,
+            )
 
         with torch.no_grad():
             c_out = model(pixel_values=b_clean, return_dict=True)
