@@ -396,3 +396,28 @@ def test_fair_defense_profiler_and_multimodel_config():
     )
     assert len(pareto["sqd_radius_sweep"]) == 2
     assert len(pareto["containment_iomin_sweep"]) == 2
+
+
+def test_related_work_attacks_tog_and_daedalus():
+    from types import SimpleNamespace
+    from paper_2_phantom_fabrication.attacks.phantom_attacks import generate_batch_adversarial
+
+    class _DummyDetr(torch.nn.Module):
+        def __init__(self):
+            super().__init__()
+            self.p = torch.nn.Parameter(torch.zeros(1))
+
+        def forward(self, pixel_values):
+            b = pixel_values.shape[0]
+            scale = pixel_values.mean(dim=(1, 2, 3), keepdim=True).view(b, 1, 1)
+            logits = torch.full((b, 60, 80), -3.0, device=pixel_values.device) + scale
+            pred_boxes = torch.full((b, 60, 4), 0.3, device=pixel_values.device) + 0.05 * scale
+            enc = torch.full((b, 100, 80), -3.0, device=pixel_values.device) + scale
+            return SimpleNamespace(logits=logits, pred_boxes=pred_boxes, enc_outputs_class=enc)
+
+    m = _DummyDetr()
+    bx = torch.rand(2, 3, 64, 64)
+    for atk in ("TOG_Fabrication", "Daedalus_Flood", "EQF", "DQF", "Untargeted_PGD"):
+        adv = generate_batch_adversarial(m, bx, attack_type=atk, epsilon=16 / 255, alpha=4 / 255, steps=2, k_fake_eqf=10, k_fake_dqf=5)
+        assert adv.shape == bx.shape
+        assert (adv - bx).abs().max().item() <= 16 / 255 + 1e-5

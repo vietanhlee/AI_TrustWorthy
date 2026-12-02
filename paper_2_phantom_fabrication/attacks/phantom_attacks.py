@@ -114,9 +114,10 @@ def generate_batch_adversarial(
 
     encoder_attacks = ("eqf", "standard_eqf", "eqf_preserve", "eqf_with_fg_preserve", "rab_eqf", "rab", "rank_aware_eqf")
     decoder_attacks = ("dqf", "output_logit", "output_logit_attack", "dc_eqf", "dc_dqf", "dc", "dispersion_constrained_eqf")
+    related_attacks = ("tog_fabrication", "tog_fab", "tog", "daedalus_flood", "daedalus")
     untargeted_attacks = ("untargeted_pgd", "untargeted", "pgd")
 
-    if norm_type not in encoder_attacks + decoder_attacks + untargeted_attacks:
+    if norm_type not in encoder_attacks + decoder_attacks + related_attacks + untargeted_attacks:
         raise ValueError(f"Dạng tấn công không hợp lệ: {attack_type}")
 
     # 1. Forward pass ảnh sạch để trích xuất background / foreground / inactive mask
