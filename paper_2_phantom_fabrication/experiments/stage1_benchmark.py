@@ -165,6 +165,8 @@ def run_stage_1_benchmark(
     yolo_ckpt = _discover_yolo_checkpoint(yolo_model_path, ("yolov8s.pt", "yolov8n.pt"))
     chosen_yolo = str(yolo_ckpt) if yolo_ckpt is not None else (yolo_model_path or "yolov8s.pt")
     yolo_model = YOLO(chosen_yolo)
+    if hasattr(yolo_model, "to"):
+        yolo_model.to(device)
     yolo_latency = benchmark_yolo_latency(yolo_model, device)
     actual_yolo_path = Path(getattr(yolo_model, "ckpt_path", chosen_yolo)).resolve()
     logger.info(f"Đã nạp YOLOv8 baseline: {actual_yolo_path} ({yolo_latency['mean_ms']:.2f} ± {yolo_latency['std_ms']:.2f} ms)")
@@ -177,6 +179,8 @@ def run_stage_1_benchmark(
     if chosen_y10:
         try:
             yolo_nms_free_model = YOLO(chosen_y10)
+            if hasattr(yolo_nms_free_model, "to"):
+                yolo_nms_free_model.to(device)
             yolo10_latency = benchmark_yolo_latency(yolo_nms_free_model, device)
             logger.info(f"Đã nạp YOLOv10 (NMS-free CNN): {chosen_y10} ({yolo10_latency['mean_ms']:.2f} ms)")
         except Exception as e:
@@ -445,6 +449,7 @@ def run_stage_1_benchmark(
         )
 
         del clean_logits, clean_boxes, eqf_logits, eqf_boxes, dqf_logits, dqf_boxes
+        del res_clean, res_noise, res_pgd, res_tog, res_daed, res_eqf, res_dqf, res_yolo_disp, res_yolo_daed
         gc.collect()
         if device.type == "cuda":
             torch.cuda.empty_cache()

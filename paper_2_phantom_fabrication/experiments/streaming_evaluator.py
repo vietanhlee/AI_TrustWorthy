@@ -333,6 +333,9 @@ def run_streaming_condition_eval(
             yolo_raw_preds = None
             if raw_yolo_pt is not None:
                 try:
+                    if hasattr(raw_yolo_pt, "to"):
+                        raw_yolo_pt = raw_yolo_pt.to(device)
+                    raw_yolo_pt.eval()
                     with torch.no_grad():
                         raw_out = raw_yolo_pt(adv_b)
                         yolo_raw_preds = _extract_yolo_raw_tensor(raw_out).detach()
@@ -485,6 +488,9 @@ def run_streaming_condition_eval(
                 )
 
             raw_yolo_pt = getattr(yolo_model, "model", yolo_model)
+            if hasattr(raw_yolo_pt, "to"):
+                raw_yolo_pt = raw_yolo_pt.to(device)
+            raw_yolo_pt.eval()
             with torch.no_grad():
                 raw_out = raw_yolo_pt(yolo_eval_b)
                 yolo_raw_preds = _extract_yolo_raw_tensor(raw_out).detach()

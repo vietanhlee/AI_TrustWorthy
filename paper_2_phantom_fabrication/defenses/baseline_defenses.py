@@ -351,6 +351,25 @@ def apply_filter_on_decoded_detections(
             res.append({"boxes": r["boxes"][keep], "scores": r["scores"][keep], "labels": r["labels"][keep]})
         return res
 
+    if defense_type in ("hybrid", "hybrid_sqd_containment"):
+        # Ket hop SQD-Filter (khoang cach tam) + Containment-NMS (IoMin long nhau)
+        d_th = float(kw.get("dist_thresh", 0.12))
+        iomin_th = float(kw.get("iomin_thresh", 0.65))
+        step1 = apply_sqd_filter_on_decoded(raw_detections, dist_thresh=d_th, iou_thresh=0.50)
+        res = []
+        for r in step1:
+            if len(r["boxes"]) <= 1:
+                res.append(r)
+                continue
+            keep = []
+            for cls_id in np.unique(r["labels"]):
+                idx = np.where(r["labels"] == cls_id)[0]
+                k_c = containment_nms_single_image(r["boxes"][idx], r["scores"][idx], iomin_thresh=iomin_th)
+                keep.extend(idx[k_c].tolist())
+            keep.sort()
+            res.append({"boxes": r["boxes"][keep], "scores": r["scores"][keep], "labels": r["labels"][keep]})
+        return res
+
     raise ValueError(f"Kiểu phòng thủ không được hỗ trợ: {defense_type}")
 
 
@@ -438,6 +457,7 @@ def evaluate_defenses_suite(
         {"name": "Threshold Elevation (tau=0.50)", "type": "thresh", "kwargs": {"thresh": 0.50}},
         {"name": "Spatial DBSCAN (eps=0.15)", "type": "dbscan", "kwargs": {"eps": 0.15}},
         {"name": "SQD-Filter (dist=0.15)", "type": "sqd", "kwargs": {"dist_thresh": 0.15}},
+        {"name": "Hybrid SQD+Containment (d=0.12, IoMin=0.65)", "type": "hybrid_sqd_containment", "kwargs": {"dist_thresh": 0.12, "iomin_thresh": 0.65}},
     ]
 
     # Tiền giải mã thống nhất một lần cho phép đo Isolated Filter Overhead công bằng

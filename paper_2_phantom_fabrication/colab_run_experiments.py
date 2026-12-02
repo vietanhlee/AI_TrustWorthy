@@ -54,7 +54,7 @@ def _detect_vram_and_batch_sizes() -> Tuple[int, int, int, int]:
         return vram, 32, 24, 12   # A100 40GB
     if vram >= 20000:
         return vram, 24, 16, 12   # L4 24GB
-    return vram, 16, 12, 8        # T4 16GB
+    return vram, 12, 8, 8         # T4 16GB (an toan tuyet doi VRAM & 12GB System RAM)
 
 
 def _run_logged(cmd: str, env: dict, log_file) -> None:
@@ -113,9 +113,25 @@ def main() -> None:
     img_dir = coco_root / "val2017"
     ann_file = coco_root / "annotations" / "instances_val2017.json"
 
-    # 3. Probe VRAM & thiết lập batch size chống OOM
+    # 3. Probe VRAM & thiết lập batch size chống OOM + giới hạn thời gian an toàn trên T4
     vram, bs18, bs50, bsx = _detect_vram_and_batch_sizes()
-    print(f"=== [STEP 3] GPU VRAM={vram} MiB -> bs_r18={bs18}, bs_r50={bs50}, bs_cross={bsx} ===", flush=True)
+    eff_main_samples = int(args.main_samples)
+    eff_pgd_steps = int(args.pgd_steps)
+    causal_bs = 8 if vram >= 20000 else 4
+    if 0 < vram < 20000 and eff_main_samples > 1000:
+        print(
+            f"[T4 GUARD] Phát hiện T4 (VRAM={vram} MiB, ~12GB RAM) -> tự tối ưu "
+            f"main_samples={eff_main_samples}->1000 (5 seeds = 5,000 lượt đo, PGD steps=10) "
+            "để hoàn tất trọn vẹn cả 5 Phase trong 1 phiên Colab không bị OOM/timeout!",
+            flush=True,
+        )
+        eff_main_samples = 1000
+        eff_pgd_steps = min(eff_pgd_steps, 10)
+    print(
+        f"=== [STEP 3] GPU VRAM={vram} MiB -> bs_r18={bs18}, bs_r50={bs50}, bs_cross={bsx}, "
+        f"causal_bs={causal_bs}, main_N={eff_main_samples}, steps={eff_pgd_steps} ===",
+        flush=True,
+    )
 
     env = dict(
         os.environ,
@@ -133,13 +149,13 @@ def main() -> None:
         m_out.mkdir(parents=True, exist_ok=True)
         m_fig.mkdir(parents=True, exist_ok=True)
 
-        # Task 1: Main 5-Seed Benchmark trên N=4500 (sequential + random_start + On-The-Fly VRAM)
+        # Task 1: Main 5-Seed Benchmark (sequential + random_start + On-The-Fly VRAM)
         t1_done = (m_out / "stage1_benchmark_telemetry.json").exists()
         if args.force or not t1_done:
             _run_logged(
                 f"{py} {orch} --model {model_alias} --folder_image \"{img_dir}\" --annotations \"{ann_file}\" "
-                f"--output_dir \"{m_out}\" --fig_dir \"{m_fig}\" --tasks 1 --max_samples {args.main_samples} "
-                f"--seeds {args.seeds} --sampling_mode sequential --dataset_seed 42 --pgd_steps {args.pgd_steps} "
+                f"--output_dir \"{m_out}\" --fig_dir \"{m_fig}\" --tasks 1 --max_samples {eff_main_samples} "
+                f"--seeds {args.seeds} --sampling_mode sequential --dataset_seed 42 --pgd_steps {eff_pgd_steps} "
                 f"--random_start --batch_size {bs} --device cuda --skip_cache_gen --skip_paper_compile "
                 f"--yolo_model {args.yolo_model} --yolo_nms_free_model {args.yolo_nms_free}",
                 env,
@@ -151,7 +167,7 @@ def main() -> None:
             _run_logged(
                 f"{py} {orch} --model {model_alias} --folder_image \"{img_dir}\" --annotations \"{ann_file}\" "
                 f"--output_dir \"{m_out}\" --fig_dir \"{m_fig}\" --tasks 2 --max_samples {args.ablation_samples} "
-                f"--dataset_seed 42 --pgd_steps {args.pgd_steps} --random_start --batch_size {bs} "
+                f"--dataset_seed 42 --pgd_steps {eff_pgd_steps} --random_start --batch_size {bs} "
                 f"--device cuda --skip_cache_gen --skip_paper_compile",
                 env,
                 log_f,
@@ -161,7 +177,7 @@ def main() -> None:
             _run_logged(
                 f"{py} {orch} --model {model_alias} --folder_image \"{img_dir}\" --annotations \"{ann_file}\" "
                 f"--output_dir \"{m_out}\" --fig_dir \"{m_fig}\" --tasks 3 --max_samples {args.ablation_samples} "
-                f"--dataset_seed 42 --pgd_steps {args.pgd_steps} --random_start --batch_size {bs} "
+                f"--dataset_seed 42 --pgd_steps {eff_pgd_steps} --random_start --batch_size {bs} "
                 f"--device cuda --skip_cache_gen --skip_paper_compile",
                 env,
                 log_f,
@@ -172,7 +188,7 @@ def main() -> None:
             _run_logged(
                 f"{py} {orch} --model {model_alias} --folder_image \"{img_dir}\" --annotations \"{ann_file}\" "
                 f"--output_dir \"{m_out}\" --fig_dir \"{m_fig}\" --tasks 4 --max_samples {args.ablation_samples} "
-                f"--dataset_seed 2024 --pgd_steps {args.pgd_steps} --random_start --batch_size {bs} "
+                f"--dataset_seed 2024 --pgd_steps {eff_pgd_steps} --random_start --batch_size {bs} "
                 f"--device cuda --skip_cache_gen --skip_paper_compile",
                 env,
                 log_f,
@@ -183,7 +199,7 @@ def main() -> None:
             _run_logged(
                 f"{py} {orch} --model {model_alias} --folder_image \"{img_dir}\" --annotations \"{ann_file}\" "
                 f"--output_dir \"{m_out}\" --fig_dir \"{m_fig}\" --tasks 5 --max_samples {args.ablation_samples} "
-                f"--dataset_seed 42 --pgd_steps {args.pgd_steps} --random_start --batch_size {min(bs, 8)} "
+                f"--dataset_seed 42 --pgd_steps {eff_pgd_steps} --random_start --batch_size {min(bs, causal_bs)} "
                 f"--device cuda --skip_cache_gen --skip_paper_compile",
                 env,
                 log_f,
@@ -194,7 +210,7 @@ def main() -> None:
             _run_logged(
                 f"{py} {orch} --model {model_alias} --folder_image \"{img_dir}\" --annotations \"{ann_file}\" "
                 f"--output_dir \"{m_out}\" --fig_dir \"{m_fig}\" --tasks 6 --max_samples {args.latency_samples} "
-                f"--dataset_seed 42 --pgd_steps {args.pgd_steps} --random_start --batch_size 1 "
+                f"--dataset_seed 42 --pgd_steps {eff_pgd_steps} --random_start --batch_size 1 "
                 f"--device cuda --skip_cache_gen --skip_paper_compile",
                 env,
                 log_f,
