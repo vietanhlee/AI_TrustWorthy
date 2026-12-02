@@ -18,6 +18,7 @@ import os
 os.environ["KMP_DUPLICATE_LIB_OK"] = "TRUE"
 import sys
 import time
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Any, Dict, List, Tuple
 
@@ -205,21 +206,33 @@ def run_causal_surgery(
     elapsed = time.time() - t_start
     print(f">>> Hoàn thành suy luận 6 nhánh trong {elapsed:.2f}s ({elapsed / max(1, n_eval):.3f}s/ảnh)")
 
-    point_maps: Dict[str, Dict[str, float]] = {}
-    for arm in arms:
-        eval_res = evaluate_coco_predictions(preds_by_arm[arm], gt_list)
-        point_maps[arm] = {
-            "mAP@50": float(eval_res["mAP@50"]),
-            "mAP@50:95": float(eval_res["mAP@50:95"]),
-        }
+    # Đánh giá song song 6 nhánh can thiệp trên đa lõi CPU (giải phóng GIL trong NumPy)
+    n_cpu = os.cpu_count() or 1
+    arm_workers = min(len(arms), max(1, n_cpu // 2)) if n_eval >= 50 else 1
 
+    def _eval_one_arm(arm_name: str) -> Tuple[str, Dict[str, float], Dict[str, np.ndarray], Dict[str, Any]]:
+        eval_res = evaluate_coco_predictions(preds_by_arm[arm_name], gt_list)
+        ap50_arr, ap95_arr = compute_per_image_coco_aps(preds_by_arm[arm_name], gt_list)
+        m_cache = precompute_coco_match_cache(preds_by_arm[arm_name], gt_list)
+        return (
+            arm_name,
+            {"mAP@50": float(eval_res["mAP@50"]), "mAP@50:95": float(eval_res["mAP@50:95"])},
+            {"ap50": ap50_arr, "ap50_95": ap95_arr},
+            m_cache,
+        )
+
+    point_maps: Dict[str, Dict[str, float]] = {}
     per_image_aps: Dict[str, Dict[str, np.ndarray]] = {}
-    for arm in arms:
-        ap50_arr, ap95_arr = compute_per_image_coco_aps(preds_by_arm[arm], gt_list)
-        per_image_aps[arm] = {
-            "ap50": ap50_arr,
-            "ap50_95": ap95_arr,
-        }
+    arm_caches: Dict[str, Dict[str, Any]] = {}
+    if arm_workers > 1:
+        with ThreadPoolExecutor(max_workers=arm_workers) as pool:
+            arm_eval_out = list(pool.map(_eval_one_arm, arms))
+    else:
+        arm_eval_out = [_eval_one_arm(a) for a in arms]
+    for arm_name, pm, pi, mc in arm_eval_out:
+        point_maps[arm_name] = pm
+        per_image_aps[arm_name] = pi
+        arm_caches[arm_name] = mc
 
     raw_csv_dir = get_raw_csv_dir()
     raw_csv_dir.mkdir(parents=True, exist_ok=True)
@@ -293,16 +306,33 @@ def run_causal_surgery(
     boot_deltas: Dict[str, Dict[str, Any]] = {}
     rng = np.random.RandomState(seed)
 
-    arm_caches = {arm: precompute_coco_match_cache(preds_by_arm[arm], gt_list) for arm in arms}
+    # Tiền sinh sẵn chuỗi chỉ số bootstrap tất định để song song hóa 100% bất biến theo seed
+    sample_indices_list = [rng.randint(0, n_eval, size=n_eval) for _ in range(max(0, int(n_boot)))]
     d50_samples: Dict[str, List[float]] = {p: [] for p, _, _ in pairs}
     d95_samples: Dict[str, List[float]] = {p: [] for p, _, _ in pairs}
 
-    for _ in tqdm(range(n_boot), desc=f"Bootstrap 95% CI ({attack_name})", leave=False):
-        idx = rng.randint(0, n_eval, size=n_eval).tolist()
-        boot_m = {arm: evaluate_coco_from_match_cache(arm_caches[arm], indices=idx) for arm in arms}
-        for p_name, arm1, arm2 in pairs:
-            d50_samples[p_name].append(boot_m[arm1]["mAP@50"] - boot_m[arm2]["mAP@50"])
-            d95_samples[p_name].append(boot_m[arm1]["mAP@50:95"] - boot_m[arm2]["mAP@50:95"])
+    def _run_boot_step(idx_arr: np.ndarray) -> Tuple[Dict[str, float], Dict[str, float]]:
+        boot_m = {arm: evaluate_coco_from_match_cache(arm_caches[arm], indices=idx_arr) for arm in arms}
+        d50_row = {p_name: boot_m[a1]["mAP@50"] - boot_m[a2]["mAP@50"] for p_name, a1, a2 in pairs}
+        d95_row = {p_name: boot_m[a1]["mAP@50:95"] - boot_m[a2]["mAP@50:95"] for p_name, a1, a2 in pairs}
+        return d50_row, d95_row
+
+    boot_workers = min(24, max(1, n_cpu // 2)) if (len(sample_indices_list) >= 32 and n_eval >= 50 and n_cpu >= 4) else 1
+    if boot_workers > 1:
+        with ThreadPoolExecutor(max_workers=boot_workers) as pool:
+            boot_rows = list(tqdm(
+                pool.map(_run_boot_step, sample_indices_list),
+                total=len(sample_indices_list),
+                desc=f"Bootstrap 95% CI ({attack_name})",
+                leave=False,
+            ))
+    else:
+        boot_rows = [_run_boot_step(idx_arr) for idx_arr in tqdm(sample_indices_list, desc=f"Bootstrap 95% CI ({attack_name})", leave=False)]
+
+    for d50_row, d95_row in boot_rows:
+        for p_name, _, _ in pairs:
+            d50_samples[p_name].append(d50_row[p_name])
+            d95_samples[p_name].append(d95_row[p_name])
 
     for p_name, arm1, arm2 in pairs:
         d50_pt = point_maps[arm1]["mAP@50"] - point_maps[arm2]["mAP@50"]
