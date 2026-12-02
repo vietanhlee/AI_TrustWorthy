@@ -355,7 +355,7 @@ def apply_filter_on_decoded_detections(
         # Ket hop SQD-Filter (khoang cach tam) + Containment-NMS (IoMin long nhau)
         d_th = float(kw.get("dist_thresh", 0.12))
         iomin_th = float(kw.get("iomin_thresh", 0.65))
-        step1 = apply_sqd_filter_on_decoded(raw_detections, dist_thresh=d_th, iou_thresh=0.50)
+        step1 = apply_sqd_filter_on_decoded(raw_detections, dist_thresh=d_th)
         res = []
         for r in step1:
             if len(r["boxes"]) <= 1:

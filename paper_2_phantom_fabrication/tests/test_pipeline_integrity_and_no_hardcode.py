@@ -397,6 +397,25 @@ def test_fair_defense_profiler_and_multimodel_config():
     assert len(pareto["sqd_radius_sweep"]) == 2
     assert len(pareto["containment_iomin_sweep"]) == 2
 
+    from paper_2_phantom_fabrication.defenses.baseline_defenses import evaluate_defenses_suite
+    suite = evaluate_defenses_suite(
+        clean_logits=clean_logits,
+        clean_boxes=clean_boxes,
+        eqf_logits=eqf_logits,
+        eqf_boxes=eqf_boxes,
+        dqf_logits=eqf_logits,
+        dqf_boxes=eqf_boxes,
+        gt_list=gt_list,
+        nominal_clean_active_mean=1.0,
+        nominal_clean_map50=50.0,
+        raw_eqf_phantoms_mean=3.0,
+        raw_dqf_phantoms_mean=3.0,
+        target_cls=1,
+        timing_repeats=2,
+    )
+    assert len(suite) == 9
+    assert any("Hybrid SQD+Containment" in d["name"] for d in suite)
+
 
 def test_related_work_attacks_tog_and_daedalus():
     from types import SimpleNamespace
