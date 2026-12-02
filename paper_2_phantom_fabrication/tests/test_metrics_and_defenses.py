@@ -26,6 +26,7 @@ if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
 import unittest
+from types import SimpleNamespace
 import numpy as np
 import torch
 
@@ -34,6 +35,11 @@ from paper_2_phantom_fabrication.core.metrics import (
     compute_disentangled_precision_breakdown,
     compute_phantom_metrics,
 )
+from paper_2_phantom_fabrication.core.causal_surgery import (
+    evaluate_decoded_image,
+    query_overlap,
+)
+from paper_2_phantom_fabrication.attacks.phantom_attacks import generate_batch_adversarial
 from paper_2_phantom_fabrication.defenses.baseline_defenses import (
     JPEGCompressionDefense,
     containment_nms_single_image,
@@ -48,6 +54,62 @@ from paper_2_phantom_fabrication.defenses.sqd_filter import apply_sqd_filter
 
 
 class TestPaper2MetricsAndDefenses(unittest.TestCase):
+
+    def test_dqf_optimizes_each_item_in_a_batch_and_respects_linf(self):
+        class TinyDetector(torch.nn.Module):
+            def forward(self, pixel_values):
+                values = pixel_values.mean(dim=(1, 2, 3))
+                target_logits = (values - 5.0).unsqueeze(1).expand(-1, 4)
+                other_logits = torch.full_like(target_logits, -10.0)
+                logits = torch.stack((other_logits, target_logits, other_logits), dim=-1)
+                boxes = torch.full((pixel_values.shape[0], 4, 4), 0.5, device=pixel_values.device)
+                return SimpleNamespace(logits=logits, pred_boxes=boxes)
+
+        model = TinyDetector().eval()
+        images = torch.stack((torch.full((3, 8, 8), 0.35), torch.full((3, 8, 8), 0.65)))
+        epsilon = 4.0 / 255.0
+        adversarial = generate_batch_adversarial(
+            model, images, attack_type="DQF", target_class_idx=1,
+            epsilon=epsilon, alpha=2.0 / 255.0, steps=1, k_fake_dqf=2,
+        )
+        delta = adversarial - images
+        self.assertTrue(torch.all(delta.abs().flatten(1).amax(dim=1) > 0), "Every batch item should receive gradient updates")
+        self.assertLessEqual(float(delta.abs().max()), epsilon + 1e-6)
+        self.assertGreaterEqual(float(adversarial.min()), 0.0)
+        self.assertLessEqual(float(adversarial.max()), 1.0)
+
+    def test_causal_paired_primitives_and_scale_attribution(self):
+        """Causal telemetry uses paired query indices and derives scale from shapes."""
+        clean = torch.tensor([0, 3, 7, 9])
+        attacked = torch.tensor([3, 7, 10, 11])
+        self.assertAlmostEqual(query_overlap(clean, attacked), 0.5)
+
+        logits = torch.full((2, 80), -10.0)
+        logits[0, 1] = 5.0
+        logits[1, 1] = 4.0
+        boxes = torch.tensor([[0.25, 0.25, 0.10, 0.10], [0.75, 0.75, 0.20, 0.20]])
+        result = evaluate_decoded_image(
+            logits=logits,
+            pred_boxes=boxes,
+            query_indices=torch.tensor([10, 6500]),
+            spatial_shapes=[(80, 80), (40, 40), (20, 20)],
+            gt={"boxes_xyxy": np.zeros((0, 4)), "labels": np.zeros((0,), dtype=np.int64)},
+            target_class=1,
+            score_threshold=0.35,
+            max_detections=10,
+        )
+        self.assertEqual(result["phantoms"], 2)
+        self.assertEqual(result["phantoms_by_scale"], {"S3": 1, "S4": 1, "S5": 0})
+
+    def test_paired_bootstrap_rejects_unpaired_inputs(self):
+        from paper_2_phantom_fabrication.utils.stats import paired_bootstrap_wilcoxon
+
+        with self.assertRaises(ValueError):
+            paired_bootstrap_wilcoxon([1.0, 2.0], [1.0])
+
+        result = paired_bootstrap_wilcoxon([1.0, 2.0, 3.0], [2.0, 2.0, 4.0], n_boot=200)
+        self.assertEqual(result["n_pairs"], 3)
+        self.assertAlmostEqual(result["mean_difference"], 2.0 / 3.0)
 
     def test_strict_phantom_matching(self):
         """Kiểm tra logic phân loại TP, FP_target (Phantom) và FP_other."""

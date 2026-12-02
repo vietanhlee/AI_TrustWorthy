@@ -48,6 +48,15 @@ c_purple = '#9467bd'
 c_gray = '#7f7f7f'
 
 
+def _required(mapping, key, context):
+    if key not in mapping or mapping[key] is None:
+        raise KeyError(f"Missing empirical telemetry field: {context}.{key}")
+    value = mapping[key]
+    if isinstance(value, (int, float, np.number)) and not np.isfinite(value):
+        raise ValueError(f"Non-finite empirical telemetry field: {context}.{key}={value!r}")
+    return value
+
+
 import argparse
 
 def load_audits(telemetry_path=None):
@@ -57,10 +66,12 @@ def load_audits(telemetry_path=None):
         with open(unified_path, "r", encoding="utf-8") as f:
             t = json.load(f)
             
+        t1 = t.get("table1_benchmarks", t.get("stage1_benchmark", {}))
         audit_640 = {}
-        if "table1_benchmarks" in t:
-            audit_640["rtdetr_aggregated"] = t["table1_benchmarks"].get("rtdetr_aggregated", {})
-            audit_640["yolov8_aggregated"] = t["table1_benchmarks"].get("yolov8_aggregated", {})
+        if t1:
+            audit_640["rtdetr_aggregated"] = t1["rtdetr_aggregated"]
+            audit_640["yolov8_aggregated"] = t1["yolov8_aggregated"]
+            audit_640["per_seed_results"] = t1["per_seed_results"]
         if "table4_defenses" in t:
             t_def = t["table4_defenses"]
             if isinstance(t_def, dict):
@@ -69,23 +80,25 @@ def load_audits(telemetry_path=None):
                 audit_640["defenses_aggregated"] = t_def
             else:
                 audit_640["defenses_aggregated"] = []
-        if "per_seed_results" in t:
-            audit_640["per_seed_results"] = t["per_seed_results"]
-            
+        elif "table4_defenses" in t1:
+            audit_640["defenses_aggregated"] = t1["table4_defenses"]
+
         parallel_audit = {}
-        if "table2_budget_and_iterations" in t:
-            parallel_audit["budget_sweep"] = t["table2_budget_and_iterations"].get("budget_sweep", {})
-            parallel_audit["iteration_sweep"] = t["table2_budget_and_iterations"].get("iteration_sweep", {})
-        if "table3_cross_class_and_sizes" in t:
-            parallel_audit["cross_class"] = t["table3_cross_class_and_sizes"].get("cross_class", {})
-        if "downstream_and_figures" in t:
-            df = t["downstream_and_figures"]
+        t2 = t.get("table2_budget_and_iterations", t.get("sensitivity_sweeps", {}))
+        if t2:
+            parallel_audit["budget_sweep"] = t2["budget_sweep"]
+            parallel_audit["iteration_sweep"] = t2["iteration_sweep"]
+        t3 = t.get("table3_cross_class_and_sizes", t.get("table3_downstream", {}))
+        if t3:
+            parallel_audit["cross_class"] = t3["cross_class"]
+        df = t.get("downstream_and_figures", t3.get("downstream_and_figures", t3))
+        if df:
             parallel_audit["sizes_and_downstream"] = {
-                "size_breakdown": df.get("size_breakdown", {}),
-                "pairwise_phantom_points": df.get("pairwise_phantom_points", {}),
-                "bytetrack": df.get("bytetrack", {}),
-                "aeb_hazard": df.get("aeb_hazard", {}),
-                "sqd_radius_sweep": df.get("sqd_radius_sweep", {}),
+                "size_breakdown": df["size_breakdown"],
+                "pairwise_phantom_points": df["pairwise_phantom_points"],
+                "bytetrack": df["bytetrack"],
+                "aeb_hazard": df["aeb_hazard"],
+                "sqd_radius_sweep": df["sqd_radius_sweep"],
             }
             if "untargeted_baseline" in df:
                 parallel_audit["untargeted_baseline"] = df["untargeted_baseline"]
@@ -116,18 +129,14 @@ def plot_figure_1(audit_640):
     x = np.arange(len(categories))
     width = 0.32
 
-    # Latencies from empirical multi-seed telemetry on edge CPU
-    yolo_clean_lat = 217.6
-    yolo_adv_lat = 541.2
-
-    if audit_640 and "per_seed_results" in audit_640:
-        clean_lats = [s["rtdetr_metrics"]["Clean"]["latency_ms"] for s in audit_640["per_seed_results"]]
-        eqf_lats = [s["rtdetr_metrics"]["EQF"]["latency_ms"] for s in audit_640["per_seed_results"]]
-        rtdetr_clean_lat = float(np.mean(clean_lats))
-        rtdetr_adv_lat = float(np.mean(eqf_lats))
-    else:
-        rtdetr_clean_lat = 436.9
-        rtdetr_adv_lat = 442.9
+    if not audit_640:
+        raise KeyError("Benchmark telemetry is required to plot Figure 1")
+    rt = audit_640["rtdetr_aggregated"]
+    yolo = audit_640["yolov8_aggregated"]
+    yolo_clean_lat = float(_required(yolo["Clean"], "latency_mean", "YOLO Clean"))
+    yolo_adv_lat = float(_required(yolo["Targeted_Fabrication"], "latency_mean", "YOLO Targeted_Fabrication"))
+    rtdetr_clean_lat = float(_required(rt["Clean"], "latency_mean", "RT-DETR Clean"))
+    rtdetr_adv_lat = float(_required(rt["EQF"], "latency_mean", "RT-DETR EQF"))
 
     clean_lat_cpu = [yolo_clean_lat, rtdetr_clean_lat]
     adv_lat_cpu = [yolo_adv_lat, rtdetr_adv_lat]
@@ -143,26 +152,25 @@ def plot_figure_1(audit_640):
     ax1.grid(True, axis='y', alpha=0.6, linestyle=':')
     ax1.legend(loc='upper left', frameon=True, fontsize=8.5)
 
-    ax1.annotate('+148% Latency Surge\n(Quadratic NMS Complexity)', xy=(x[0] + width/2, adv_lat_cpu[0]),
+    yolo_diff_pct = (yolo_adv_lat - yolo_clean_lat) / yolo_clean_lat * 100.0 if yolo_clean_lat else float("nan")
+    ax1.annotate(f'{yolo_diff_pct:+.1f}% latency change', xy=(x[0] + width/2, adv_lat_cpu[0]),
                  xytext=(x[0] + 0.28, adv_lat_cpu[0] + 45),
                  arrowprops=dict(facecolor='black', shrink=0.08, width=1, headwidth=5),
                  ha='center', fontsize=8.5, fontweight='bold', color=c_red)
 
     diff_pct = (rtdetr_adv_lat - rtdetr_clean_lat) / rtdetr_clean_lat * 100.0
-    ax1.annotate(f'Empirically Invariant\n(Fixed Graph: +{diff_pct:.1f}%)', xy=(x[1] + width/2, adv_lat_cpu[1]),
+    ax1.annotate(f'{diff_pct:+.1f}% latency change', xy=(x[1] + width/2, adv_lat_cpu[1]),
                  xytext=(x[1] + 0.05, adv_lat_cpu[1] + 55),
                  arrowprops=dict(facecolor='black', shrink=0.08, width=1, headwidth=5),
                  ha='center', fontsize=8.5, fontweight='bold', color=c_green)
 
     # (b) Downstream Phantom Flood Exposure
-    if audit_640 and "yolov8_aggregated" in audit_640 and "rtdetr_aggregated" in audit_640:
-        yolo_pre = audit_640["yolov8_aggregated"]["Targeted_Fabrication"]["pre_nms_mean"]
-        yolo_post = audit_640["yolov8_aggregated"]["Targeted_Fabrication"]["post_nms_mean"]
-        eqf_pht = audit_640["rtdetr_aggregated"]["EQF"]["phantoms_mean"]
-        dqf_pht = audit_640["rtdetr_aggregated"]["DQF"]["phantoms_mean"]
-        yolo_rej = audit_640["yolov8_aggregated"]["Targeted_Fabrication"]["nms_rejection_mean"]
-    else:
-        yolo_pre, yolo_post, eqf_pht, dqf_pht, yolo_rej = 46.5, 5.1, 19.29, 19.58, 88.9
+    yolo_attack = yolo["Targeted_Fabrication"]
+    yolo_pre = float(_required(yolo_attack, "pre_nms_mean", "YOLO Targeted_Fabrication"))
+    yolo_post = float(_required(yolo_attack, "post_nms_mean", "YOLO Targeted_Fabrication"))
+    eqf_pht = float(_required(rt["EQF"], "phantoms_mean", "RT-DETR EQF"))
+    dqf_pht = float(_required(rt["DQF"], "phantoms_mean", "RT-DETR DQF"))
+    yolo_rej = float(_required(yolo_attack, "nms_rejection_mean", "YOLO Targeted_Fabrication"))
 
     detectors = ['YOLOv8-Small\n(Pre-NMS)', 'YOLOv8-Small\n(Post-NMS)', 'RT-DETR\n(EQF Attack)', 'RT-DETR\n(DQF Attack)']
     pht_vals = [yolo_pre, yolo_post, eqf_pht, dqf_pht]
@@ -186,7 +194,7 @@ def plot_figure_1(audit_640):
                  arrowprops=dict(facecolor='black', shrink=0.08, width=1, headwidth=5),
                  fontsize=8.5, color=c_blue, fontweight='bold')
 
-    ax2.annotate('100% Phantoms Pass\nDownstream Unfiltered!\n(Direct Set Prediction)', xy=(bars[2].get_x() + bars[2].get_width()/2, eqf_pht),
+    ax2.annotate('NMS-free query output', xy=(bars[2].get_x() + bars[2].get_width()/2, eqf_pht),
                  xytext=(2.2, max(pht_vals) * 0.75),
                  arrowprops=dict(facecolor='black', shrink=0.08, width=1, headwidth=5),
                  fontsize=8.5, color=c_red, fontweight='bold')
@@ -209,9 +217,9 @@ def plot_figure_2(audit_640, parallel_audit):
         center_dists = np.array(pts["center_distances"])
         ious = np.array(pts["ious"])
     else:
-        # Exact empirical telemetry slices from 640x640 validation cohort
-        center_dists = np.array([0.3082, 0.5962, 0.7250, 0.2548, 0.6010, 0.3995, 0.5529, 0.2060, 0.5047, 0.6353, 0.1039, 0.0949, 0.1374])
-        ious = np.array([0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0421, 0.0815, 0.0123])
+        raise KeyError("Observed pairwise phantom geometry is required for Figure 2")
+    if center_dists.size == 0 or ious.size == 0 or center_dists.shape != ious.shape:
+        raise ValueError("Pairwise distance and IoU telemetry must be nonempty and aligned")
 
     ax1.scatter(center_dists, ious, color=c_red, alpha=0.55, s=30, edgecolors='black', linewidth=0.5, label='Adversarial Phantom Pairs')
     ax1.axhline(y=0.50, color='black', linestyle='--', linewidth=1.5, label='Standard NMS Threshold (IoU = 0.50)')
@@ -241,8 +249,7 @@ def plot_figure_2(audit_640, parallel_audit):
         untarg_displ = np.array(parallel_audit["untargeted_baseline"]["displacement_rates_raw"])
         m_untarg = float(parallel_audit["untargeted_baseline"]["displacement_rate_mean"])
     else:
-        untarg_displ = np.array([57.33, 79.33, 75.0, 66.33, 58.33, 57.0, 74.0, 60.0, 68.0, 50.33])
-        m_untarg = float(np.mean(untarg_displ))
+        raise KeyError("Observed Untargeted PGD displacement data are required for Figure 2")
 
     if parallel_audit and "budget_sweep" in parallel_audit and "eps_16" in parallel_audit["budget_sweep"]:
         eqf_displ = np.array(parallel_audit["budget_sweep"]["eps_16"]["EQF"]["displacement_rates_raw"])
@@ -250,10 +257,9 @@ def plot_figure_2(audit_640, parallel_audit):
         m_eqf = float(np.mean(eqf_displ))
         m_dqf = float(np.mean(dqf_displ))
     else:
-        eqf_displ = np.array([55.0, 68.67, 77.0, 70.33, 50.67, 69.33, 65.67, 50.67, 65.67, 62.67])
-        dqf_displ = np.array([52.0, 63.67, 62.67, 49.33, 45.33, 57.33, 67.0, 60.33, 56.0, 45.67])
-        m_eqf = float(np.mean(eqf_displ))
-        m_dqf = float(np.mean(dqf_displ))
+        raise KeyError("Observed EQF/DQF displacement arrays are required for Figure 2")
+    if not (untarg_displ.size and eqf_displ.size and dqf_displ.size):
+        raise ValueError("Displacement telemetry arrays must be nonempty")
 
     plot_ecdf(ax2, untarg_displ, f'Untargeted PGD (Mean: {m_untarg:.1f}%)', color=c_gray, linestyle=':')
     plot_ecdf(ax2, eqf_displ, f'EQF Targeted (Mean: {m_eqf:.1f}%)', color=c_red)
@@ -266,7 +272,7 @@ def plot_figure_2(audit_640, parallel_audit):
     ax2.grid(True, alpha=0.6, linestyle=':')
     ax2.set_xlim(15, 95)
 
-    ax2.text(0.04, 0.92, f'Marginal Shift: ~{abs(m_eqf - m_untarg):.1f} pp\n(Feature corruption dominates\nover slot crowding, p=0.107)',
+    ax2.text(0.04, 0.92, f'Mean displacement difference: {m_eqf - m_untarg:+.1f} pp',
              transform=ax2.transAxes, fontsize=8.5, verticalalignment='top',
              bbox=dict(boxstyle='round', facecolor='white', alpha=0.85, edgecolor='gray'))
 
@@ -287,11 +293,13 @@ def plot_figure_3(audit_640, parallel_audit):
         track_clean = np.array(bt["track_times_clean"])
         track_eqf = np.array(bt["track_times_eqf"])
         track_dqf = np.array(bt["track_times_dqf"])
-        clean_dim = bt.get("clean_matrix_dim", "N/A")
-        adv_dim = bt.get("adv_matrix_dim", "N/A")
-        exp_f = bt.get("expansion_factor", "1.0x")
+        clean_dim = _required(bt, "clean_matrix_dim", "ByteTrack")
+        adv_dim = _required(bt, "adv_matrix_dim", "ByteTrack")
+        exp_f = _required(bt, "expansion_factor", "ByteTrack")
     else:
         raise KeyError("Không tìm thấy kết quả đo đạc ByteTrack trong telemetry. Vui lòng chạy Task 3 trước khi vẽ Figure 3.")
+    if not (track_clean.size and track_eqf.size and track_dqf.size):
+        raise ValueError("ByteTrack timing arrays must be nonempty")
 
     box_labels = ['Clean\nNominal', 'Under EQF\nFlooding', 'Under DQF\nFlooding']
     box_kwargs = {'patch_artist': True, 'widths': 0.5}
@@ -324,11 +332,13 @@ def plot_figure_3(audit_640, parallel_audit):
         aeb_clean = np.array(aeb["aeb_curve_clean"])
         aeb_eqf = np.array(aeb["aeb_curve_eqf"])
         aeb_dqf = np.array(aeb["aeb_curve_dqf"])
-        risk_28m_eqf = float(aeb.get("eqf_risk_28m", 0.0))
+        risk_28m_eqf = float(_required(aeb, "eqf_risk_28m", "AEB hazard"))
     else:
         raise KeyError("Không tìm thấy kết quả đo đạc AEB Hazard trong telemetry. Vui lòng chạy Task 3 trước khi vẽ Figure 3.")
+    if not (dists.size and dists.shape == aeb_clean.shape == aeb_eqf.shape == aeb_dqf.shape):
+        raise ValueError("AEB distance/risk arrays must be nonempty and aligned")
 
-    ax2.plot(dists, aeb_clean, label='Clean Nominal (<1.0% at 28m)', color=c_green, linewidth=2.0)
+    ax2.plot(dists, aeb_clean, label='Clean Nominal', color=c_green, linewidth=2.0)
     ax2.plot(dists, aeb_eqf, label=f'Under EQF Flooding ({risk_28m_eqf:.1f}% at 28m)', color=c_red, linewidth=2.0)
     ax2.plot(dists, aeb_dqf, label='Under DQF Flooding (Raw 640x640)', color=c_orange, linewidth=2.0, linestyle='--')
 
@@ -355,32 +365,43 @@ def plot_figure_4(audit_640):
     labels = ['EQF Raw', 'EQF + SQD-0.15', 'DQF Raw', 'DQF + SQD-0.15']
     x = np.arange(len(labels))
 
-    if audit_640 and "defenses_aggregated" in audit_640:
-        d_raw = audit_640["defenses_aggregated"][0]
-        d_sqd = next((d for d in audit_640["defenses_aggregated"] if "SQD-Filter (dist=0.15)" in d["name"]), audit_640["defenses_aggregated"][-1])
-        pht_eqf_raw = d_raw["surviving_eqf_mean"]
-        pht_eqf_sqd = d_sqd["surviving_eqf_mean"]
-        pht_dqf_raw = d_raw["surviving_dqf_mean"]
-        pht_dqf_sqd = d_sqd["surviving_dqf_mean"]
-    else:
-        pht_eqf_raw, pht_eqf_sqd, pht_dqf_raw, pht_dqf_sqd = 19.29, 8.75, 19.58, 6.00
+    if not audit_640 or "defenses_aggregated" not in audit_640:
+        raise KeyError("Defense telemetry is required for Figure 4")
+    defenses = audit_640["defenses_aggregated"]
+    by_name = {entry["name"]: entry for entry in defenses}
+    raw_name = "No Defense (Raw Model)"
+    sqd_name = "SQD-Filter (dist=0.15)"
+    d_raw = _required(by_name, raw_name, "defenses_aggregated")
+    d_sqd = _required(by_name, sqd_name, "defenses_aggregated")
+    pht_eqf_raw = float(_required(d_raw, "surviving_eqf_mean", raw_name))
+    pht_eqf_sqd = float(_required(d_sqd, "surviving_eqf_mean", sqd_name))
+    pht_dqf_raw = float(_required(d_raw, "surviving_dqf_mean", raw_name))
+    pht_dqf_sqd = float(_required(d_sqd, "surviving_dqf_mean", sqd_name))
 
-    nom_retained = [8.31, 5.39, 8.31, 5.39]
     phantom_retained = [pht_eqf_raw, pht_eqf_sqd, pht_dqf_raw, pht_dqf_sqd]
+    clean_retained = [
+        float(_required(d_raw, "clean_retention_mean", raw_name)),
+        float(_required(d_sqd, "clean_retention_mean", sqd_name)),
+        float(_required(d_raw, "clean_retention_mean", raw_name)),
+        float(_required(d_sqd, "clean_retention_mean", sqd_name)),
+    ]
 
-    ax1.bar(x, nom_retained, width=0.48, label='Nominal Objects Retained', color=c_green, alpha=0.85, edgecolor='black')
-    ax1.bar(x, phantom_retained, width=0.48, bottom=nom_retained, label='Surviving Phantom Boxes', color=c_red, alpha=0.85, edgecolor='black')
+    ax1.bar(x, phantom_retained, width=0.48, label='Surviving Phantom Boxes', color=c_red, alpha=0.85, edgecolor='black')
+    ax1_twin = ax1.twinx()
+    ax1_twin.plot(x, clean_retained, 'o--', color=c_green, linewidth=1.8, label='Clean Object Retention (%)')
+    ax1_twin.set_ylabel('Clean Object Retention (%)', color=c_green)
+    ax1_twin.set_ylim(0, 105)
 
-    ax1.set_ylabel('Active Detections per Frame')
-    ax1.set_title('(a) Detection Composition (Nominal vs. Phantom)', fontweight='bold')
+    ax1.set_ylabel('Surviving Phantoms per Frame')
+    ax1.set_title('(a) Phantom Volume and Clean Retention', fontweight='bold')
     ax1.set_xticks(x)
     ax1.set_xticklabels(labels, rotation=10)
-    ax1.set_ylim(0, max([n + p for n, p in zip(nom_retained, phantom_retained)]) * 1.3)
+    ax1.set_ylim(0, max(phantom_retained) * 1.3 if max(phantom_retained) > 0 else 1.0)
     ax1.legend(loc='upper right', frameon=True)
     ax1.grid(True, axis='y', alpha=0.6, linestyle=':')
 
-    for i, (n, p) in enumerate(zip(nom_retained, phantom_retained)):
-        ax1.annotate(f'Pht: {p:.1f}\nNom: {n:.1f}',
+    for i, p in enumerate(phantom_retained):
+        ax1.annotate(f'{p:.1f}',
                      xy=(x[i], n + p),
                      xytext=(0, 4), textcoords="offset points",
                      ha='center', va='bottom', fontsize=8, fontweight='bold')
@@ -388,19 +409,22 @@ def plot_figure_4(audit_640):
     # (b) Rejection Rate vs Edge CPU Overhead across 4 distinct post-processing paradigms
     def_names = ['Standard NMS\n(IoU 0.50)', 'Threshold Elev\n(tau 0.50)', 'Spatial DBSCAN\n(eps 0.15)', 'SQD-Filter\n(dist 0.15)']
 
-    if audit_640 and "defenses_aggregated" in audit_640:
-        d_map = {d["name"]: d for d in audit_640["defenses_aggregated"]}
-        d_nms = d_map.get("Standard NMS (IoU=0.50)", {})
-        d_thresh = d_map.get("Threshold Elevation (tau=0.50)", {})
-        d_dbscan = d_map.get("Spatial DBSCAN (eps=0.15)", {})
-        d_sqd = d_map.get("SQD-Filter (dist=0.15)", {})
-
-        selected = [d_nms, d_thresh, d_dbscan, d_sqd]
-        rej_rates = [(d.get("eqf_rejection_mean", 0.0) + d.get("dqf_rejection_mean", 0.0)) / 2 for d in selected]
-        overheads = [d.get("cpu_latency_mean", 0.0) for d in selected]
-    else:
-        rej_rates = [15.4, 49.8, 74.8, 61.6]
-        overheads = [0.62, 0.13, 11.66, 1.32]
+    d_map = by_name
+    selected_names = [
+        "Standard NMS (IoU=0.50)",
+        "Threshold Elevation (tau=0.50)",
+        "Spatial DBSCAN (eps=0.15)",
+        sqd_name,
+    ]
+    selected = [_required(d_map, name, "defenses_aggregated") for name in selected_names]
+    rej_rates = [
+        0.5 * (
+            float(_required(item, "eqf_rejection_mean", item["name"]))
+            + float(_required(item, "dqf_rejection_mean", item["name"]))
+        )
+        for item in selected
+    ]
+    overheads = [float(_required(item, "cpu_latency_mean", item["name"])) for item in selected]
 
     x_def = np.arange(len(def_names))
 
@@ -416,6 +440,10 @@ def plot_figure_4(audit_640):
     ax2.set_ylim(0, 100)
     ax2_twin.set_ylim(0, max(overheads) * 1.3)
     ax2.grid(True, axis='y', alpha=0.6, linestyle=':')
+
+    lines0, labels0 = ax1.get_legend_handles_labels()
+    lines0t, labels0t = ax1_twin.get_legend_handles_labels()
+    ax1.legend(lines0 + lines0t, labels0 + labels0t, loc='upper left', frameon=True, fontsize=8)
 
     lines1, labels1 = ax2.get_legend_handles_labels()
     lines2, labels2 = ax2_twin.get_legend_handles_labels()

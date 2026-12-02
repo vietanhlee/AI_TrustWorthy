@@ -1,15 +1,16 @@
 #!/usr/bin/env bash
 # ==============================================================================
-# Master Execution Script for Paper 2: Phantom Queries Fabrication
-# Supports: Linux / Mac / Google Colab / Kaggle (CPU, Single-GPU, Multi-GPU)
-# 100% Backward Compatible with Legacy Flags & Zero-OOM Subtask Architecture
+# Master Execution Script for Paper 2: Phantom Queries Fabrication (v3.0)
+# Aligned 100% with Paper 1 Template (Tasks 0..9, Multi-Model, Strict Provenance)
 # ==============================================================================
 
 set -e
 
-# Default settings
 FOLDER_IMAGE=""
 ANNOTATIONS=""
+MODEL="r18"
+YOLO_MODEL=""
+YOLO_NMS_FREE_MODEL=""
 NUM_BENCHMARK=0
 NUM_ABLATION=0
 NUM_IMAGES=0
@@ -17,66 +18,69 @@ SEEDS="42,123,456"
 DEVICE="auto"
 BATCH_SIZE=0
 STAGE="all"
-TASKS="0,1,2,3,4,5,6"
+TASKS="0,1,2,3,4,5,6,7,8,9"
 OUTPUT_DIR="outputs"
-OUTPUT_JSON="outputs/paper2_complete_telemetry.json"
 CACHE_DIR="cache/adv_cache_640"
 FIG_DIR="fig"
 SKIP_CACHE_GEN=""
 FORCE_RECOMPUTE=""
 SYNC_ONLY=""
 SKIP_PAPER_COMPILE=""
+RANDOM_START=""
+QUICK_MODE=""
 
 print_usage() {
     echo "======================================================================"
-    echo "  PAPER 2: PHANTOM QUERIES FABRICATION - EMPIRICAL SUITE RUNNER"
+    echo "  PAPER 2: PHANTOM QUERIES FABRICATION - EMPIRICAL SUITE (v3.0)"
     echo "======================================================================"
     echo "Usage:"
-    echo "  bash run_all.sh --folder_image <path_to_coco_images> [OPTIONS]"
+    echo "  bash run_all.sh --folder_image <path_to_coco_val2017> [OPTIONS]"
     echo "  bash run_all.sh --sync_only"
     echo ""
-    echo "Required (trừ khi có --sync_only):"
-    echo "  --folder_image PATH        Đường dẫn thư mục ảnh COCO (e.g. val2017)"
-    echo ""
-    echo "Optional:"
-    echo "  --annotations PATH         Đường dẫn file instances_val2017.json"
-    echo "                             (Tự động tìm kiếm nếu bỏ trống)"
-    echo "  --tasks LIST               Danh sách tasks (0,1,2,3,4,5,6 hoặc all)"
-    echo "  --stage STAGE              Giai đoạn: all (mặc định), benchmark, ablations, figures, sync"
-    echo "  --sync_only                Chỉ chạy hậu xử lý: Figures, Markdown Report, LaTeX, PDF 24 trang"
-    echo "  --skip_paper_compile       Bỏ qua biên dịch PDF qua pdflatex (môi trường cloud)"
-    echo "  --num_images INT           Số ảnh giới hạn (0 = chạy toàn bộ ảnh)"
-    echo "  --num_benchmark INT        Số ảnh mỗi seed cho Stage 1 (Legacy)"
-    echo "  --num_ablation INT         Số ảnh cho Stage 2 Ablations (Legacy)"
-    echo "  --seeds LIST               Danh sách seed cách nhau bởi dấu phẩy ('42,123,456')"
-    echo "  --device DEV               Thiết bị: auto (mặc định), cuda, cpu"
-    echo "  --batch_size INT           Batch size suy luận (0 = tự động tính theo VRAM)"
-    echo "  --output_dir PATH          Thư mục lưu trữ kết quả và log (mặc định: outputs)"
-    echo "  --cache_dir PATH           Thư mục lưu trữ bộ nhớ đệm đối kháng (mặc định: cache/adv_cache_640)"
-    echo "  --fig_dir PATH             Thư mục lưu biểu đồ xuất bản (mặc định: fig)"
-    echo "  --skip_cache_gen           Chỉ dùng cache có sẵn, không sinh cache mới"
-    echo "  --force_recompute          Bắt buộc tính toán lại và ghi đè cache"
-    echo "  -h, --help                 Hiển thị hướng dẫn này"
+    echo "Options:"
+    echo "  --folder_image PATH          Đường dẫn thư mục ảnh COCO (e.g. val2017)"
+    echo "  --annotations PATH           Đường dẫn file instances_val2017.json"
+    echo "  --model NAME                 Kiến trúc RT-DETR (r18, r50, r101, rtdetrv2_r18, ...)"
+    echo "  --yolo_model PATH            Checkpoint YOLOv8 tùy chỉnh"
+    echo "  --yolo_nms_free_model PATH   Checkpoint YOLOv10 (NMS-free CNN) tùy chọn"
+    echo "  --tasks LIST                 Danh sách tasks (0..9 hoặc all)"
+    echo "  --stage STAGE                all | benchmark | ablations | causal | latency | figures | sync"
+    echo "  --sync_only                  Chỉ chạy hậu xử lý (Tasks 7, 8, 9)"
+    echo "  --quick_mode                 Smoke test nhanh (N=10 ảnh, 2 seeds)"
+    echo "  --skip_paper_compile         Bỏ qua pdflatex (dùng trên Kaggle/Cloud)"
+    echo "  --num_images / --max_samples Số ảnh đánh giá (mặc định 300)"
+    echo "  --seeds LIST                 Danh sách seeds (mặc định '42,123,456')"
+    echo "  --random_start               Bật khởi tạo nhiễu ngẫu nhiên đều U(-eps, +eps)"
+    echo "  --device DEV                 auto | cuda | cpu"
+    echo "  --batch_size INT             Batch size (0 = auto)"
+    echo "  --output_dir PATH            Thư mục lưu outputs (mặc định: outputs)"
+    echo "  --cache_dir PATH             Thư mục cache đối kháng"
+    echo "  --fig_dir PATH               Thư mục xuất biểu đồ (mặc định: fig)"
+    echo "  --skip_cache_gen             On-The-Fly VRAM streaming (0 GB đĩa)"
+    echo "  --force_recompute            Tính toán lại và ghi đè cache"
     echo "======================================================================"
 }
 
-# Parse command-line arguments
 while [[ "$#" -gt 0 ]]; do
     case $1 in
         --folder_image) FOLDER_IMAGE="$2"; shift ;;
         --annotations) ANNOTATIONS="$2"; shift ;;
+        --model) MODEL="$2"; shift ;;
+        --yolo_model) YOLO_MODEL="$2"; shift ;;
+        --yolo_nms_free_model) YOLO_NMS_FREE_MODEL="$2"; shift ;;
         --tasks) TASKS="$2"; shift ;;
         --stage) STAGE="$2"; shift ;;
         --sync_only|--sync-only) SYNC_ONLY="--sync_only" ;;
+        --quick_mode|--quick-mode) QUICK_MODE="--quick_mode" ;;
         --skip_paper_compile|--skip-paper-compile) SKIP_PAPER_COMPILE="--skip_paper_compile" ;;
-        --num_images) NUM_IMAGES="$2"; shift ;;
+        --random_start|--random-start) RANDOM_START="--random_start" ;;
+        --num_images|--max_samples) NUM_IMAGES="$2"; shift ;;
         --num_benchmark) NUM_BENCHMARK="$2"; shift ;;
         --num_ablation) NUM_ABLATION="$2"; shift ;;
         --seeds) SEEDS="$2"; shift ;;
         --device) DEVICE="$2"; shift ;;
         --batch_size) BATCH_SIZE="$2"; shift ;;
         --output_dir) OUTPUT_DIR="$2"; shift ;;
-        --output_json) OUTPUT_JSON="$2"; shift ;;
         --cache_dir) CACHE_DIR="$2"; shift ;;
         --fig_dir) FIG_DIR="$2"; shift ;;
         --skip_cache_gen) SKIP_CACHE_GEN="--skip_cache_gen" ;;
@@ -87,14 +91,17 @@ while [[ "$#" -gt 0 ]]; do
     shift
 done
 
-# Chuyển đổi stage sang tasks nếu stage được cung cấp
 if [ -n "$SYNC_ONLY" ] || [ "$STAGE" == "figures" ] || [ "$STAGE" == "sync" ]; then
-    TASKS="5,6"
+    TASKS="7,8,9"
     SYNC_ONLY="--sync_only"
 elif [ "$STAGE" == "benchmark" ]; then
-    TASKS="0,1,4,5,6"
+    TASKS="0,1,4,7,8,9"
 elif [ "$STAGE" == "ablations" ]; then
-    TASKS="2,3,5,6"
+    TASKS="2,3,7,8,9"
+elif [ "$STAGE" == "causal" ]; then
+    TASKS="5,7,8,9"
+elif [ "$STAGE" == "latency" ]; then
+    TASKS="6,8,9"
 fi
 
 if [ -z "$FOLDER_IMAGE" ] && [ -z "$SYNC_ONLY" ]; then
@@ -102,6 +109,8 @@ if [ -z "$FOLDER_IMAGE" ] && [ -z "$SYNC_ONLY" ]; then
         FOLDER_IMAGE="../data/coco5k/val2017"
     elif [ -d "data/coco5k/val2017" ]; then
         FOLDER_IMAGE="data/coco5k/val2017"
+    elif [ -d "../coco5k/val2017" ]; then
+        FOLDER_IMAGE="../coco5k/val2017"
     else
         echo "LỖI: Thiếu tham số bắt buộc --folder_image (trừ khi dùng --sync_only)!"
         print_usage
@@ -131,30 +140,24 @@ elif [ -f ".venv/bin/python" ]; then
     PYTHON_CMD=".venv/bin/python"
 elif command -v python3 &>/dev/null && python3 --version &>/dev/null; then
     PYTHON_CMD="python3"
-elif command -v python &>/dev/null && python --version &>/dev/null; then
-    PYTHON_CMD="python"
 fi
 
 echo "======================================================================"
-echo " KHỞI ĐỘNG HỆ THỐNG THỰC NGHIỆM PAPER 2 (ZERO-OOM ARCHITECTURE)"
+echo " KHỞI ĐỘNG HỆ THỐNG THỰC NGHIỆM PAPER 2 (10-TASK PAPER 1 STANDARD)"
 echo "----------------------------------------------------------------------"
-if [ -n "$FOLDER_IMAGE" ]; then
-    echo " Thư mục ảnh COCO : $FOLDER_IMAGE"
-else
-    echo " Chế độ thực thi  : Hậu xử lý / Đồng bộ (Sync Only)"
-fi
-echo " Thiết bị         : $DEVICE"
+echo " Mô hình RT-DETR  : $MODEL"
+echo " Thư mục ảnh COCO : ${FOLDER_IMAGE:-(sync_only)}"
 echo " Danh sách Tasks  : $TASKS (Stage: $STAGE)"
-echo " Số mẫu ảnh       : $NUM_IMAGES (0 = Toàn bộ ảnh)"
-echo " Thư mục Cache    : $CACHE_DIR (Disk-backed memmap)"
+echo " Thiết bị         : $DEVICE | Batch: $BATCH_SIZE | N: $NUM_IMAGES"
 echo " Thư mục Output   : $OUTPUT_DIR"
-echo " Thư mục Figures  : $FIG_DIR"
 echo "======================================================================"
 
-# Khởi chạy Master Orchestrator run_all_experiments.py
 $PYTHON_CMD run_all_experiments.py \
+    --model "$MODEL" \
     ${FOLDER_IMAGE:+--folder_image "$FOLDER_IMAGE"} \
     ${ANNOTATIONS:+--annotations "$ANNOTATIONS"} \
+    ${YOLO_MODEL:+--yolo_model "$YOLO_MODEL"} \
+    ${YOLO_NMS_FREE_MODEL:+--yolo_nms_free_model "$YOLO_NMS_FREE_MODEL"} \
     --tasks "$TASKS" \
     --num_images "$NUM_IMAGES" \
     --seeds "$SEEDS" \
@@ -166,30 +169,15 @@ $PYTHON_CMD run_all_experiments.py \
     $SKIP_CACHE_GEN \
     $FORCE_RECOMPUTE \
     $SYNC_ONLY \
-    $SKIP_PAPER_COMPILE
-
-EXIT_CODE=$?
-if [ $EXIT_CODE -ne 0 ]; then
-    echo "[LỖI] Chuỗi thực nghiệm thất bại với mã lỗi: $EXIT_CODE"
-    exit $EXIT_CODE
-fi
+    $SKIP_PAPER_COMPILE \
+    $RANDOM_START \
+    $QUICK_MODE
 
 echo ""
 echo "======================================================================"
-echo " TẤT CẢ THỰC NGHIỆM VÀ HẬU XỬ LÝ ĐÃ HOÀN TẤT THÀNH CÔNG 100%!"
-echo "----------------------------------------------------------------------"
-echo " 1. Kết quả Telemetry hợp nhất:"
-echo "    -> $OUTPUT_DIR/paper2_complete_telemetry.json"
-echo ""
-echo " 2. Báo cáo tổng kết thực nghiệm toàn diện:"
-echo "    -> $OUTPUT_DIR/EXPERIMENT_RESULTS_REPORT.md"
-echo ""
-echo " 3. Toàn bộ 4 đồ thị xuất bản vector PDF đã được lưu tại:"
-echo "    -> $FIG_DIR/fig1_nms_free_paradox.pdf"
-echo "    -> $FIG_DIR/fig2_displacement_tradeoff.pdf"
-echo "    -> $FIG_DIR/fig3_downstream_cyberphysical_impact.pdf"
-echo "    -> $FIG_DIR/fig4_sqd_filter_defense.pdf"
-echo ""
-echo " 4. Tệp PDF nộp bài hoàn thiện (chuẩn 24 trang Elsevier EAAI):"
-echo "    -> ../SUBMISSION_PDFS/2_Paper_Phantom_Fabrication_Elsevier_EAAI.pdf"
+echo " HOÀN TẤT TOÀN BỘ CHUỖI THỰC NGHIỆM & KIỂM TOÁN PAPER 2!"
+echo " - Telemetry hợp nhất : $OUTPUT_DIR/paper2_complete_telemetry.json"
+echo " - Provenance Manifest: $OUTPUT_DIR/data_provenance_manifest.json"
+echo " - Bảng xuất bản      : $OUTPUT_DIR/tables/all_tables.tex (.md/.csv)"
+echo " - Biểu đồ vector     : $FIG_DIR/fig*.pdf"
 echo "======================================================================"

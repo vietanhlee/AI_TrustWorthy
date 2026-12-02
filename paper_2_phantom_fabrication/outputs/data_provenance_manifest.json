@@ -1,0 +1,358 @@
+{
+  "schema_version": "3.0",
+  "paper": "paper_2_phantom_fabrication",
+  "generated_at_utc": "2026-12-02T03:39:53.735251+00:00",
+  "outputs_dir": "G:\\Edge_Sec\\paper_2_phantom_fabrication\\outputs",
+  "core_telemetry": {
+    "paper2_complete_telemetry.json": {
+      "path": "G:\\Edge_Sec\\paper_2_phantom_fabrication\\outputs\\paper2_complete_telemetry.json",
+      "relative_path": "paper2_complete_telemetry.json",
+      "exists": true,
+      "size_bytes": 348917,
+      "sha256": "7af8f692d9d3fcf2cbc365ed2ea0ae6cbb6800f94a0c7009fd485414312a9d17"
+    },
+    "stage1_benchmark_telemetry.json": {
+      "path": "G:\\Edge_Sec\\paper_2_phantom_fabrication\\outputs\\stage1_benchmark_telemetry.json",
+      "relative_path": "stage1_benchmark_telemetry.json",
+      "exists": true,
+      "size_bytes": 126472,
+      "sha256": "141f3f77af539666286c9054d6ada4e891fe9728a4f04f94a0c88a1c636058b0"
+    },
+    "stage2_sensitivity_telemetry.json": {
+      "path": "G:\\Edge_Sec\\paper_2_phantom_fabrication\\outputs\\stage2_sensitivity_telemetry.json",
+      "relative_path": "stage2_sensitivity_telemetry.json",
+      "exists": true,
+      "size_bytes": 7406,
+      "sha256": "377e41ca2d1463104ea9efecc8363ffff8a775650631a9f9ed7d983b06a8701b"
+    },
+    "stage2_downstream_telemetry.json": {
+      "path": "G:\\Edge_Sec\\paper_2_phantom_fabrication\\outputs\\stage2_downstream_telemetry.json",
+      "relative_path": "stage2_downstream_telemetry.json",
+      "exists": true,
+      "size_bytes": 14071,
+      "sha256": "0980809b57fb7d451d8c0a21d400fd8f3cb31d97d473018490828c740b6a73ac"
+    },
+    "stage1_defense_telemetry.json": {
+      "path": "G:\\Edge_Sec\\paper_2_phantom_fabrication\\outputs\\stage1_defense_telemetry.json",
+      "relative_path": "stage1_defense_telemetry.json",
+      "exists": true,
+      "size_bytes": 6536,
+      "sha256": "6e45cf97c45119a190de7634bbbc6057a2cf3bea6483ede6ad85e899fc73d826"
+    }
+  },
+  "summary_json_artifacts": {
+    "nonparametric_statistics_summary.json": {
+      "path": "G:\\Edge_Sec\\paper_2_phantom_fabrication\\outputs\\summary_json\\nonparametric_statistics_summary.json",
+      "relative_path": "summary_json\\nonparametric_statistics_summary.json",
+      "exists": true,
+      "size_bytes": 5578,
+      "sha256": "ca4b4d6216e8ee2f332d0fdbc2400e082ee8457baf20543b7f4923ef7b872390"
+    }
+  },
+  "raw_csv_artifacts": {},
+  "publication_tables": {
+    "all_tables.md": {
+      "path": "G:\\Edge_Sec\\paper_2_phantom_fabrication\\outputs\\tables\\all_tables.md",
+      "relative_path": "tables\\all_tables.md",
+      "exists": true,
+      "size_bytes": 3522,
+      "sha256": "a35af39881188d1173d7369f6b2f33919b812d4890dd127328e4413e7ed24b7e"
+    },
+    "all_tables.tex": {
+      "path": "G:\\Edge_Sec\\paper_2_phantom_fabrication\\outputs\\tables\\all_tables.tex",
+      "relative_path": "tables\\all_tables.tex",
+      "exists": true,
+      "size_bytes": 4120,
+      "sha256": "07d7e3f6b438637f0c996fe55b32b5c657bfe6d2ec5838d90e8bdbe7a3dd9eca"
+    },
+    "table1_multiseed_benchmark.csv": {
+      "path": "G:\\Edge_Sec\\paper_2_phantom_fabrication\\outputs\\tables\\table1_multiseed_benchmark.csv",
+      "relative_path": "tables\\table1_multiseed_benchmark.csv",
+      "exists": true,
+      "size_bytes": 608,
+      "sha256": "7a385e4067f2b610482d94d906a20604e623b1ac68057efe81e93011f8661c04"
+    },
+    "table1_multiseed_benchmark.tex": {
+      "path": "G:\\Edge_Sec\\paper_2_phantom_fabrication\\outputs\\tables\\table1_multiseed_benchmark.tex",
+      "relative_path": "tables\\table1_multiseed_benchmark.tex",
+      "exists": true,
+      "size_bytes": 1049,
+      "sha256": "337ab399a7f4655c8f186b6f02935389b92e03aa9b3a23bd50b15ef33e3df3c5"
+    },
+    "table2_sensitivity_sweeps.csv": {
+      "path": "G:\\Edge_Sec\\paper_2_phantom_fabrication\\outputs\\tables\\table2_sensitivity_sweeps.csv",
+      "relative_path": "tables\\table2_sensitivity_sweeps.csv",
+      "exists": true,
+      "size_bytes": 1149,
+      "sha256": "ecf365af1be00e2b29fc581bce988426836dae4d8fd6d05a08cd9c7fbfa9ed8f"
+    },
+    "table2_sensitivity_sweeps.tex": {
+      "path": "G:\\Edge_Sec\\paper_2_phantom_fabrication\\outputs\\tables\\table2_sensitivity_sweeps.tex",
+      "relative_path": "tables\\table2_sensitivity_sweeps.tex",
+      "exists": true,
+      "size_bytes": 1865,
+      "sha256": "5f91de03b21fca96f04a48ad793c097debd485694845c49162722da814abb8a5"
+    },
+    "table4_defense_mitigation.csv": {
+      "path": "G:\\Edge_Sec\\paper_2_phantom_fabrication\\outputs\\tables\\table4_defense_mitigation.csv",
+      "relative_path": "tables\\table4_defense_mitigation.csv",
+      "exists": true,
+      "size_bytes": 680,
+      "sha256": "fba21eff20c8cdbffbb87a8c3e5a36616f30f90cb33f3244e42dee7145cadaa2"
+    },
+    "table4_defense_mitigation.tex": {
+      "path": "G:\\Edge_Sec\\paper_2_phantom_fabrication\\outputs\\tables\\table4_defense_mitigation.tex",
+      "relative_path": "tables\\table4_defense_mitigation.tex",
+      "exists": true,
+      "size_bytes": 1098,
+      "sha256": "7318acba41f08f92943225784adee70b471186eb7a43a4593fbf71cb9ccd5455"
+    }
+  },
+  "figures_pdf": {
+    "fig1_nms_free_paradox.pdf": {
+      "path": "G:\\Edge_Sec\\paper_2_phantom_fabrication\\fig\\fig1_nms_free_paradox.pdf",
+      "relative_path": "fig\\fig1_nms_free_paradox.pdf",
+      "exists": true,
+      "size_bytes": 36629,
+      "sha256": "66785d41088e873ed5236438aeaa5374850ffea9be20bbaa1afa4e5c1c84ee0f"
+    },
+    "fig2_displacement_tradeoff.pdf": {
+      "path": "G:\\Edge_Sec\\paper_2_phantom_fabrication\\fig\\fig2_displacement_tradeoff.pdf",
+      "relative_path": "fig\\fig2_displacement_tradeoff.pdf",
+      "exists": true,
+      "size_bytes": 72161,
+      "sha256": "db165505dddc63471c37b20f77e0bd81fed0233a16d6fd200e2c891599ed0919"
+    },
+    "fig3_downstream_cyberphysical_impact.pdf": {
+      "path": "G:\\Edge_Sec\\paper_2_phantom_fabrication\\fig\\fig3_downstream_cyberphysical_impact.pdf",
+      "relative_path": "fig\\fig3_downstream_cyberphysical_impact.pdf",
+      "exists": true,
+      "size_bytes": 43825,
+      "sha256": "bed84ca4335d3ca08ab1275bc5b87d3c9360fbe1a45492ab64ccf715330a6c16"
+    },
+    "fig4_sqd_filter_defense.pdf": {
+      "path": "G:\\Edge_Sec\\paper_2_phantom_fabrication\\fig\\fig4_sqd_filter_defense.pdf",
+      "relative_path": "fig\\fig4_sqd_filter_defense.pdf",
+      "exists": true,
+      "size_bytes": 40491,
+      "sha256": "4fd6f5a7da85b30c65be4a6469228c01bd85e4869ece7a13889294fb72245c18"
+    },
+    "fig_qualitative_detections.pdf": {
+      "path": "G:\\Edge_Sec\\paper_2_phantom_fabrication\\fig\\fig_qualitative_detections.pdf",
+      "relative_path": "fig\\fig_qualitative_detections.pdf",
+      "exists": true,
+      "size_bytes": 7053358,
+      "sha256": "c99340b727ae0e60c36ce258df5bf3d366271583620cd46059570f0591b5c944"
+    }
+  },
+  "table_lineage": {
+    "Table_1_MultiSeed_Benchmark": {
+      "summary_json": {
+        "path": "G:\\Edge_Sec\\paper_2_phantom_fabrication\\outputs\\summary_json\\table1_multiseed_benchmark.json",
+        "relative_path": "G:\\Edge_Sec\\paper_2_phantom_fabrication\\outputs\\summary_json\\table1_multiseed_benchmark.json",
+        "exists": false,
+        "size_bytes": 0,
+        "sha256": null
+      },
+      "fallback_telemetry": {
+        "path": "G:\\Edge_Sec\\paper_2_phantom_fabrication\\outputs\\paper2_complete_telemetry.json",
+        "relative_path": "paper2_complete_telemetry.json",
+        "exists": true,
+        "size_bytes": 348917,
+        "sha256": "7af8f692d9d3fcf2cbc365ed2ea0ae6cbb6800f94a0c7009fd485414312a9d17"
+      },
+      "raw_csv": {
+        "path": "G:\\Edge_Sec\\paper_2_phantom_fabrication\\outputs\\raw_csv\\stage1_multiseed_per_image.csv",
+        "relative_path": "G:\\Edge_Sec\\paper_2_phantom_fabrication\\outputs\\raw_csv\\stage1_multiseed_per_image.csv",
+        "exists": false,
+        "size_bytes": 0,
+        "sha256": null
+      },
+      "table_tex": {
+        "path": "G:\\Edge_Sec\\paper_2_phantom_fabrication\\outputs\\tables\\table1_multiseed_benchmark.tex",
+        "relative_path": "tables\\table1_multiseed_benchmark.tex",
+        "exists": true,
+        "size_bytes": 1049,
+        "sha256": "337ab399a7f4655c8f186b6f02935389b92e03aa9b3a23bd50b15ef33e3df3c5"
+      },
+      "table_csv": {
+        "path": "G:\\Edge_Sec\\paper_2_phantom_fabrication\\outputs\\tables\\table1_multiseed_benchmark.csv",
+        "relative_path": "tables\\table1_multiseed_benchmark.csv",
+        "exists": true,
+        "size_bytes": 608,
+        "sha256": "7a385e4067f2b610482d94d906a20604e623b1ac68057efe81e93011f8661c04"
+      }
+    },
+    "Table_2_Sensitivity_Sweeps": {
+      "summary_json": {
+        "path": "G:\\Edge_Sec\\paper_2_phantom_fabrication\\outputs\\summary_json\\table2_sensitivity_sweeps.json",
+        "relative_path": "G:\\Edge_Sec\\paper_2_phantom_fabrication\\outputs\\summary_json\\table2_sensitivity_sweeps.json",
+        "exists": false,
+        "size_bytes": 0,
+        "sha256": null
+      },
+      "fallback_telemetry": {
+        "path": "G:\\Edge_Sec\\paper_2_phantom_fabrication\\outputs\\paper2_complete_telemetry.json",
+        "relative_path": "paper2_complete_telemetry.json",
+        "exists": true,
+        "size_bytes": 348917,
+        "sha256": "7af8f692d9d3fcf2cbc365ed2ea0ae6cbb6800f94a0c7009fd485414312a9d17"
+      },
+      "raw_csv": {
+        "path": "G:\\Edge_Sec\\paper_2_phantom_fabrication\\outputs\\raw_csv\\stage2_sensitivity_per_image.csv",
+        "relative_path": "G:\\Edge_Sec\\paper_2_phantom_fabrication\\outputs\\raw_csv\\stage2_sensitivity_per_image.csv",
+        "exists": false,
+        "size_bytes": 0,
+        "sha256": null
+      },
+      "table_tex": {
+        "path": "G:\\Edge_Sec\\paper_2_phantom_fabrication\\outputs\\tables\\table2_sensitivity_sweeps.tex",
+        "relative_path": "tables\\table2_sensitivity_sweeps.tex",
+        "exists": true,
+        "size_bytes": 1865,
+        "sha256": "5f91de03b21fca96f04a48ad793c097debd485694845c49162722da814abb8a5"
+      },
+      "table_csv": {
+        "path": "G:\\Edge_Sec\\paper_2_phantom_fabrication\\outputs\\tables\\table2_sensitivity_sweeps.csv",
+        "relative_path": "tables\\table2_sensitivity_sweeps.csv",
+        "exists": true,
+        "size_bytes": 1149,
+        "sha256": "ecf365af1be00e2b29fc581bce988426836dae4d8fd6d05a08cd9c7fbfa9ed8f"
+      }
+    },
+    "Table_3_Downstream_CrossClass": {
+      "summary_json": {
+        "path": "G:\\Edge_Sec\\paper_2_phantom_fabrication\\outputs\\summary_json\\table3_downstream_impact.json",
+        "relative_path": "G:\\Edge_Sec\\paper_2_phantom_fabrication\\outputs\\summary_json\\table3_downstream_impact.json",
+        "exists": false,
+        "size_bytes": 0,
+        "sha256": null
+      },
+      "fallback_telemetry": {
+        "path": "G:\\Edge_Sec\\paper_2_phantom_fabrication\\outputs\\paper2_complete_telemetry.json",
+        "relative_path": "paper2_complete_telemetry.json",
+        "exists": true,
+        "size_bytes": 348917,
+        "sha256": "7af8f692d9d3fcf2cbc365ed2ea0ae6cbb6800f94a0c7009fd485414312a9d17"
+      },
+      "raw_csv": {
+        "path": "G:\\Edge_Sec\\paper_2_phantom_fabrication\\outputs\\raw_csv\\stage3_downstream_per_image.csv",
+        "relative_path": "G:\\Edge_Sec\\paper_2_phantom_fabrication\\outputs\\raw_csv\\stage3_downstream_per_image.csv",
+        "exists": false,
+        "size_bytes": 0,
+        "sha256": null
+      },
+      "table_tex": {
+        "path": "G:\\Edge_Sec\\paper_2_phantom_fabrication\\outputs\\tables\\table3_downstream_crossclass.tex",
+        "relative_path": "G:\\Edge_Sec\\paper_2_phantom_fabrication\\outputs\\tables\\table3_downstream_crossclass.tex",
+        "exists": false,
+        "size_bytes": 0,
+        "sha256": null
+      },
+      "table_csv": {
+        "path": "G:\\Edge_Sec\\paper_2_phantom_fabrication\\outputs\\tables\\table3_downstream_crossclass.csv",
+        "relative_path": "G:\\Edge_Sec\\paper_2_phantom_fabrication\\outputs\\tables\\table3_downstream_crossclass.csv",
+        "exists": false,
+        "size_bytes": 0,
+        "sha256": null
+      }
+    },
+    "Table_4_Defense_Mitigation": {
+      "summary_json": {
+        "path": "G:\\Edge_Sec\\paper_2_phantom_fabrication\\outputs\\summary_json\\table4_defense_evaluation.json",
+        "relative_path": "G:\\Edge_Sec\\paper_2_phantom_fabrication\\outputs\\summary_json\\table4_defense_evaluation.json",
+        "exists": false,
+        "size_bytes": 0,
+        "sha256": null
+      },
+      "fallback_telemetry": {
+        "path": "G:\\Edge_Sec\\paper_2_phantom_fabrication\\outputs\\paper2_complete_telemetry.json",
+        "relative_path": "paper2_complete_telemetry.json",
+        "exists": true,
+        "size_bytes": 348917,
+        "sha256": "7af8f692d9d3fcf2cbc365ed2ea0ae6cbb6800f94a0c7009fd485414312a9d17"
+      },
+      "raw_csv": {
+        "path": "G:\\Edge_Sec\\paper_2_phantom_fabrication\\outputs\\raw_csv\\stage4_defense_evaluation.csv",
+        "relative_path": "G:\\Edge_Sec\\paper_2_phantom_fabrication\\outputs\\raw_csv\\stage4_defense_evaluation.csv",
+        "exists": false,
+        "size_bytes": 0,
+        "sha256": null
+      },
+      "table_tex": {
+        "path": "G:\\Edge_Sec\\paper_2_phantom_fabrication\\outputs\\tables\\table4_defense_mitigation.tex",
+        "relative_path": "tables\\table4_defense_mitigation.tex",
+        "exists": true,
+        "size_bytes": 1098,
+        "sha256": "7318acba41f08f92943225784adee70b471186eb7a43a4593fbf71cb9ccd5455"
+      },
+      "table_csv": {
+        "path": "G:\\Edge_Sec\\paper_2_phantom_fabrication\\outputs\\tables\\table4_defense_mitigation.csv",
+        "relative_path": "tables\\table4_defense_mitigation.csv",
+        "exists": true,
+        "size_bytes": 680,
+        "sha256": "fba21eff20c8cdbffbb87a8c3e5a36616f30f90cb33f3244e42dee7145cadaa2"
+      }
+    },
+    "Table_5_Causal_Surgery": {
+      "summary_json": {
+        "path": "G:\\Edge_Sec\\paper_2_phantom_fabrication\\outputs\\summary_json\\table5_causal_surgery.json",
+        "relative_path": "G:\\Edge_Sec\\paper_2_phantom_fabrication\\outputs\\summary_json\\table5_causal_surgery.json",
+        "exists": false,
+        "size_bytes": 0,
+        "sha256": null
+      },
+      "raw_csv": {
+        "path": "G:\\Edge_Sec\\paper_2_phantom_fabrication\\outputs\\raw_csv\\causal_surgery_per_image.csv",
+        "relative_path": "G:\\Edge_Sec\\paper_2_phantom_fabrication\\outputs\\raw_csv\\causal_surgery_per_image.csv",
+        "exists": false,
+        "size_bytes": 0,
+        "sha256": null
+      },
+      "table_tex": {
+        "path": "G:\\Edge_Sec\\paper_2_phantom_fabrication\\outputs\\tables\\table5_causal_surgery.tex",
+        "relative_path": "G:\\Edge_Sec\\paper_2_phantom_fabrication\\outputs\\tables\\table5_causal_surgery.tex",
+        "exists": false,
+        "size_bytes": 0,
+        "sha256": null
+      },
+      "table_csv": {
+        "path": "G:\\Edge_Sec\\paper_2_phantom_fabrication\\outputs\\tables\\table5_causal_surgery.csv",
+        "relative_path": "G:\\Edge_Sec\\paper_2_phantom_fabrication\\outputs\\tables\\table5_causal_surgery.csv",
+        "exists": false,
+        "size_bytes": 0,
+        "sha256": null
+      }
+    },
+    "Table_6_Latency_Profile": {
+      "summary_json": {
+        "path": "G:\\Edge_Sec\\paper_2_phantom_fabrication\\outputs\\summary_json\\table6_latency_profile.json",
+        "relative_path": "G:\\Edge_Sec\\paper_2_phantom_fabrication\\outputs\\summary_json\\table6_latency_profile.json",
+        "exists": false,
+        "size_bytes": 0,
+        "sha256": null
+      },
+      "raw_csv": {
+        "path": "G:\\Edge_Sec\\paper_2_phantom_fabrication\\outputs\\raw_csv\\latency_profiler_raw.csv",
+        "relative_path": "G:\\Edge_Sec\\paper_2_phantom_fabrication\\outputs\\raw_csv\\latency_profiler_raw.csv",
+        "exists": false,
+        "size_bytes": 0,
+        "sha256": null
+      },
+      "table_tex": {
+        "path": "G:\\Edge_Sec\\paper_2_phantom_fabrication\\outputs\\tables\\table6_latency_profile.tex",
+        "relative_path": "G:\\Edge_Sec\\paper_2_phantom_fabrication\\outputs\\tables\\table6_latency_profile.tex",
+        "exists": false,
+        "size_bytes": 0,
+        "sha256": null
+      },
+      "table_csv": {
+        "path": "G:\\Edge_Sec\\paper_2_phantom_fabrication\\outputs\\tables\\table6_latency_profile.csv",
+        "relative_path": "G:\\Edge_Sec\\paper_2_phantom_fabrication\\outputs\\tables\\table6_latency_profile.csv",
+        "exists": false,
+        "size_bytes": 0,
+        "sha256": null
+      }
+    }
+  }
+}

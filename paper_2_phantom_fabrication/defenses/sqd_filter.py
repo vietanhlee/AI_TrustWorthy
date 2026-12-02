@@ -1,89 +1,80 @@
 # -*- coding: utf-8 -*-
 """
 Module: paper_2_phantom_fabrication.defenses.sqd_filter
-Paper 2: "Phantom Queries: Exploiting NMS-Free Set Prediction for Adversarial Object Fabrication in Real-Time Transformers"
+Mục đích: Bộ lọc khử trùng lặp không gian cho truy vấn (Spatial Query Deduplication Filter - SQD-Filter).
+Triệt tiêu các cụm phantom query đồng tâm đa tỷ lệ dựa trên khoảng cách tâm chuẩn hóa ||c_i - c_j||_2
+mà không phụ thuộc phép chia diện tích hợp (union area) của IoU-NMS.
 
-Spatial Query Deduplication and Dispersion Filter (SQD-Filter)
-Ultra-lightweight post-processing filter designed for NMS-Free Detection Transformers.
-Suppresses adversarially fabricated phantom queries based on spatial proximity clusters
-and dispersion entropy without invoking heavy quadratic IoU clustering loops.
+Tách bạch rõ 2 cấp độ gọi hàm để đo độ trễ minh bạch:
+  1. `apply_sqd_filter_on_decoded(raw_detections, dist_thresh)`: Chỉ chạy bước lọc khoảng cách
+     trên các detections đã giải mã sẵn (đo chính xác isolated filter overhead).
+  2. `apply_sqd_filter(logits, pred_boxes, score_thresh, dist_thresh)`: Chạy toàn tuyến giải mã + lọc.
 """
 
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Sequence, Tuple
 import numpy as np
 import torch
 import torch.nn as nn
 
-from paper_2_phantom_fabrication.core.coco_gt import box_cxcywh_to_xyxy
+from paper_2_phantom_fabrication.core.coco_gt import (
+    box_cxcywh_to_xyxy,
+    postprocess_rtdetr_predictions,
+)
 
 
 class SpatialQueryDeduplicationFilter(nn.Module):
-    """
-    Lightweight, vectorized spatial filter for filtering fabricated queries in RT-DETR.
-    """
+    """Module PyTorch vector hóa lọc các query tụ cụm không gian trong RT-DETR."""
 
     def __init__(
         self,
-        distance_threshold: float = 0.08,  # normalized coordinate distance
+        distance_threshold: float = 0.15,
         conf_threshold: float = 0.35,
         max_active_queries: int = 300,
     ):
         super().__init__()
-        self.distance_threshold = distance_threshold
-        self.conf_threshold = conf_threshold
-        self.max_active_queries = max_active_queries
+        self.distance_threshold = float(distance_threshold)
+        self.conf_threshold = float(conf_threshold)
+        self.max_active_queries = int(max_active_queries)
 
     @torch.no_grad()
     def forward(
         self,
-        boxes: torch.Tensor,       # [B, K, 4] (cx, cy, w, h) in normalized [0, 1]
-        logits: torch.Tensor,      # [B, K, C] raw classification logits
+        boxes: torch.Tensor,   # [B, K, 4] (cx, cy, w, h) trong [0, 1]
+        logits: torch.Tensor,  # [B, K, C] raw classification logits
     ) -> Tuple[torch.Tensor, torch.Tensor, Dict[str, Any]]:
-        """
-        Filters out spatially clustered fabricated queries.
-        Returns:
-            filtered_boxes: [B, K, 4]
-            filtered_probs: [B, K, C]
-            telemetry: metrics on suppressed queries
-        """
+        """Lọc bỏ các query đồng lớp có khoảng cách tâm < distance_threshold."""
         device = boxes.device
-        B, K, C = logits.shape
+        bsz, num_k, _ = logits.shape
         probs = torch.sigmoid(logits)
-        max_p, pred_class = probs.max(dim=-1)  # [B, K], [B, K]
+        max_p, pred_class = probs.max(dim=-1)
 
-        kept_masks = torch.ones((B, K), dtype=torch.bool, device=device)
+        kept_masks = torch.ones((bsz, num_k), dtype=torch.bool, device=device)
         suppressed_count = 0
 
-        for b in range(B):
-            active_mask = (max_p[b] >= self.conf_threshold)
+        for b in range(bsz):
+            active_mask = max_p[b] >= self.conf_threshold
             active_indices = torch.where(active_mask)[0]
-            n_active = len(active_indices)
-
+            n_active = int(active_indices.numel())
             if n_active <= 1:
                 continue
 
-            active_boxes = boxes[b, active_indices]  # [N_act, 4]
-            active_classes = pred_class[b, active_indices]  # [N_act]
-            active_conf = max_p[b, active_indices]  # [N_act]
+            active_boxes = boxes[b, active_indices]
+            active_classes = pred_class[b, active_indices]
+            active_conf = max_p[b, active_indices]
 
-            # Vectorized pairwise center distances: ||(cx_i, cy_i) - (cx_j, cy_j)||_2
-            centers = active_boxes[:, :2]  # [N_act, 2]
-            diff = centers.unsqueeze(0) - centers.unsqueeze(1)  # [N_act, N_act, 2]
-            dist_matrix = torch.norm(diff, dim=-1)  # [N_act, N_act]
+            centers = active_boxes[:, :2]
+            diff = centers.unsqueeze(0) - centers.unsqueeze(1)
+            dist_matrix = torch.norm(diff, dim=-1)
 
-            # Same-class mask
-            same_class_mask = (active_classes.unsqueeze(0) == active_classes.unsqueeze(1))
-            # Proximity mask
+            same_class_mask = active_classes.unsqueeze(0) == active_classes.unsqueeze(1)
             clustered = (dist_matrix < self.distance_threshold) & same_class_mask
 
-            # Sort by confidence descending
             sorted_order = torch.argsort(active_conf, descending=True)
             suppressed = torch.zeros(n_active, dtype=torch.bool, device=device)
 
             for idx in sorted_order:
                 if suppressed[idx]:
                     continue
-                # Suppress other clustered queries of lower confidence
                 neighbors = torch.where(clustered[idx])[0]
                 for n_idx in neighbors:
                     if n_idx != idx and not suppressed[n_idx]:
@@ -93,13 +84,58 @@ class SpatialQueryDeduplicationFilter(nn.Module):
 
         filtered_boxes = boxes * kept_masks.unsqueeze(-1)
         filtered_probs = probs * kept_masks.unsqueeze(-1)
-
+        total_active = int((max_p >= self.conf_threshold).sum().item())
         telemetry = {
             "suppressed_queries": suppressed_count,
-            "suppression_rate": float(suppressed_count / max(1, (max_p >= self.conf_threshold).sum().item())),
+            "suppression_rate": float(suppressed_count / max(1, total_active)),
         }
-
         return filtered_boxes, filtered_probs, telemetry
+
+
+def apply_sqd_filter_on_decoded(
+    raw_detections: Sequence[Dict[str, np.ndarray]],
+    dist_thresh: float = 0.15,
+) -> List[Dict[str, np.ndarray]]:
+    """
+    Áp dụng bước lọc khoảng cách tâm SQD thuần túy trên danh sách detections đã giải mã sẵn.
+    Dùng cho benchmark công bằng (Fair Isolated Filter Timing) cùng pipeline giải mã với mọi baseline.
+    """
+    results: List[Dict[str, np.ndarray]] = []
+    for det in raw_detections:
+        b_boxes = det["boxes"]
+        b_scores = det["scores"]
+        b_labels = det["labels"]
+
+        if len(b_boxes) <= 1:
+            results.append({"boxes": b_boxes, "scores": b_scores, "labels": b_labels})
+            continue
+
+        centers = np.stack(
+            [(b_boxes[:, 0] + b_boxes[:, 2]) * 0.5, (b_boxes[:, 1] + b_boxes[:, 3]) * 0.5],
+            axis=1,
+        )
+        diff = centers[:, None, :] - centers[None, :, :]
+        dists = np.sqrt(np.sum(diff ** 2, axis=-1))
+
+        order = np.argsort(-b_scores)
+        suppressed = np.zeros(len(b_boxes), dtype=bool)
+        keep: List[int] = []
+
+        for idx in order:
+            if suppressed[idx]:
+                continue
+            keep.append(int(idx))
+            same_cls = b_labels == b_labels[idx]
+            within_dist = dists[idx] < dist_thresh
+            suppressed |= (same_cls & within_dist)
+
+        keep.sort()
+        results.append({
+            "boxes": b_boxes[keep],
+            "scores": b_scores[keep],
+            "labels": b_labels[keep],
+        })
+    return results
 
 
 def apply_sqd_filter(
@@ -107,59 +143,17 @@ def apply_sqd_filter(
     pred_boxes: torch.Tensor,
     score_thresh: float = 0.35,
     dist_thresh: float = 0.15,
+    decode_mode: str = "per_query_max",
 ) -> List[Dict[str, np.ndarray]]:
     """
-    Hàm tiện ích chạy Spatial Query Deduplication Filter trên dự đoán RT-DETR.
-    Nhận:
-        logits: [B, K, C] hoặc tensor logits
-        pred_boxes: [B, K, 4] dạng cxcywh [0, 1]
-    Trả về:
-        List[Dict[str, np.ndarray]] chứa boxes (xyxy [0, 1]), scores, labels
+    Hàm tiện ích chạy toàn tuyến giải mã + SQD-Filter trên tensor logits [B, K, C] và pred_boxes [B, K, 4].
     """
-    probs = torch.sigmoid(logits.detach().cpu())
-    max_p, pred_cls = probs.max(dim=-1)
-    boxes_xyxy = box_cxcywh_to_xyxy(pred_boxes.detach().cpu()).clamp(0.0, 1.0)
-
-    bsz = len(logits)
-    results = []
-
-    for b in range(bsz):
-        act_mask = max_p[b] >= score_thresh
-        b_boxes = boxes_xyxy[b, act_mask].numpy()
-        b_scores = max_p[b, act_mask].numpy()
-        b_labels = pred_cls[b, act_mask].numpy()
-
-        if len(b_boxes) <= 1:
-            results.append({"boxes": b_boxes, "scores": b_scores, "labels": b_labels})
-            continue
-
-        centers = np.stack([(b_boxes[:, 0] + b_boxes[:, 2]) / 2.0, (b_boxes[:, 1] + b_boxes[:, 3]) / 2.0], axis=1)
-        diff = centers[:, None, :] - centers[None, :, :]
-        dists = np.sqrt(np.sum(diff ** 2, axis=-1))
-
-        order = np.argsort(-b_scores)
-        suppressed = np.zeros(len(b_boxes), dtype=bool)
-        keep = []
-
-        for idx in order:
-            if suppressed[idx]:
-                continue
-            keep.append(idx)
-            same_cls = (b_labels == b_labels[idx])
-            within_dist = (dists[idx] < dist_thresh)
-            suppressed |= (same_cls & within_dist)
-
-        keep = sorted(keep)
-        results.append({
-            "boxes": b_boxes[keep],
-            "scores": b_scores[keep],
-            "labels": b_labels[keep],
-        })
-
-    return results
+    raw = postprocess_rtdetr_predictions(
+        logits, pred_boxes, score_thresh=score_thresh, mode=decode_mode
+    )
+    return apply_sqd_filter_on_decoded(raw, dist_thresh=dist_thresh)
 
 
-# Bí danh tương thích ngược và tiện ích đánh giá
 SQDFilter = SpatialQueryDeduplicationFilter
 
 
@@ -170,10 +164,8 @@ def evaluate_sqd_filter_on_detections(
     enable_cross_class_collision: bool = True,
 ) -> List[Dict[str, np.ndarray]]:
     """
-    Áp dụng lọc trùng lặp không gian (SQD Filter) trực tiếp trên danh sách detection thô.
-    Hỗ trợ cả khử trùng lặp đồng lớp (same-class deduplication) và khử xung đột không gian
-    dị lớp do ảo giác đối kháng (cross-class collision suppression).
-    detections: List các dict {"boxes": ndarray[N, 4], "scores": ndarray[N], "labels": ndarray[N]}
+    Áp dụng lọc trùng lặp không gian (SQD Filter) trực tiếp trên danh sách detection thô,
+    hỗ trợ tùy chọn khử xung đột dị lớp (cross-class collision suppression).
     """
     filtered_list = []
     for det in detections:
@@ -185,11 +177,10 @@ def evaluate_sqd_filter_on_detections(
             filtered_list.append({"boxes": boxes, "scores": scores, "labels": labels})
             continue
 
-        centers = np.stack([(boxes[:, 0] + boxes[:, 2]) / 2.0, (boxes[:, 1] + boxes[:, 3]) / 2.0], axis=1)
+        centers = np.stack([(boxes[:, 0] + boxes[:, 2]) * 0.5, (boxes[:, 1] + boxes[:, 3]) * 0.5], axis=1)
         diff = centers[:, None, :] - centers[None, :, :]
         dists = np.sqrt(np.sum(diff ** 2, axis=-1))
 
-        # Tính ma trận IoU
         x1 = np.maximum(boxes[:, None, 0], boxes[None, :, 0])
         y1 = np.maximum(boxes[:, None, 1], boxes[None, :, 1])
         x2 = np.minimum(boxes[:, None, 2], boxes[None, :, 2])
@@ -201,25 +192,23 @@ def evaluate_sqd_filter_on_detections(
 
         order = np.argsort(-scores)
         suppressed = np.zeros(len(boxes), dtype=bool)
-        keep = []
+        keep: List[int] = []
 
         for idx in order:
             if suppressed[idx]:
                 continue
-            keep.append(idx)
+            keep.append(int(idx))
             for other in range(len(boxes)):
                 if other == idx or suppressed[other]:
                     continue
-                # Điều kiện 1: Khử trùng lặp đồng lớp theo khoảng cách tâm hoặc IoU
                 if labels[idx] == labels[other]:
                     if dists[idx, other] < divergence_threshold or ious[idx, other] > iou_threshold:
                         suppressed[other] = True
-                # Điều kiện 2: Khử xung đột không gian dị lớp (hai vật thể khác loại đè lên cùng 1 vị trí)
                 elif enable_cross_class_collision:
                     if ious[idx, other] > iou_threshold or dists[idx, other] < 0.08:
                         suppressed[other] = True
 
-        keep = sorted(keep)
+        keep.sort()
         filtered_list.append({
             "boxes": boxes[keep],
             "scores": scores[keep],
@@ -227,4 +216,3 @@ def evaluate_sqd_filter_on_detections(
         })
 
     return filtered_list
-

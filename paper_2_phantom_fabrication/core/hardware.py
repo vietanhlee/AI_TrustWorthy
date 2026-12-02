@@ -144,3 +144,36 @@ def benchmark_model_latency(
         "min_ms": float(np.min(latencies)),
         "max_ms": float(np.max(latencies)),
     }
+
+
+def benchmark_yolo_latency(yolo_model: Any, device: torch.device, num_warmup: int = 3, num_runs: int = 10) -> Dict[str, Any]:
+    """Measure Ultralytics end-to-end latency, including preprocessing and NMS."""
+    if num_warmup < 0 or num_runs < 1:
+        raise ValueError("num_warmup must be nonnegative and num_runs must be positive")
+    image = np.zeros((640, 640, 3), dtype=np.uint8)
+    predict_device: Any = int(device.index or 0) if device.type == "cuda" else "cpu"
+
+    def infer() -> None:
+        yolo_model.predict(source=image, imgsz=640, device=predict_device, verbose=False, conf=0.35, iou=0.50)
+
+    for _ in range(num_warmup):
+        infer()
+    if device.type == "cuda":
+        torch.cuda.synchronize(device)
+    samples = []
+    for _ in range(num_runs):
+        start = time.perf_counter()
+        infer()
+        if device.type == "cuda":
+            torch.cuda.synchronize(device)
+        samples.append((time.perf_counter() - start) * 1000.0)
+    mean_ms = float(np.mean(samples))
+    return {
+        "mean_ms": mean_ms,
+        "std_ms": float(np.std(samples)),
+        "median_ms": float(np.median(samples)),
+        "fps": float(1000.0 / mean_ms),
+        "measurement": "end_to_end_predict_including_preprocessing_and_nms",
+        "num_warmup": int(num_warmup),
+        "num_runs": int(num_runs),
+    }

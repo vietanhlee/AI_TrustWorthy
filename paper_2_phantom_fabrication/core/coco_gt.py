@@ -160,8 +160,8 @@ class CocoCohortDataset(torch.utils.data.Dataset):
                 img_rgb = img.convert("RGB")
                 img_resized = img_rgb.resize((self.img_size, self.img_size), Image.BILINEAR)
                 t = TF.to_tensor(img_resized)  # float32 trong [0.0, 1.0]
-        except Exception:
-            t = torch.zeros(3, self.img_size, self.img_size, dtype=torch.float32)
+        except Exception as exc:
+            raise RuntimeError(f"Failed to decode COCO image {p}") from exc
         return t, idx
 
 
@@ -463,24 +463,26 @@ def postprocess_rtdetr_predictions(
     - `per_query_max`: lấy lớp có xác suất cao nhất cho mỗi query [Q].
     """
     logits_c = logits.detach().cpu()
-    boxes_xyxy = box_cxcywh_to_xyxy(pred_boxes.detach().cpu()).clamp(0.0, 1.0)
-    probs = torch.sigmoid(logits_c)
-    bsz, num_q, num_c = probs.shape
+    boxes_c = pred_boxes.detach().cpu()
+    bsz, num_q, num_c = logits_c.shape
 
     results: List[Dict[str, np.ndarray]] = []
     for b in range(bsz):
+        # Chuyen float32 theo tung anh de tranh bung RAM gap doi khi dau vao la float16 (N=4500)
+        probs_b = torch.sigmoid(logits_c[b].float())
+        boxes_xyxy_b = box_cxcywh_to_xyxy(boxes_c[b].float()).clamp(0.0, 1.0)
         if mode == "hf_multilabel":
             k_sel = min(max_dets, num_q * num_c)
-            scores, flat_idx = torch.topk(probs[b].reshape(-1), k=k_sel, dim=-1)
+            scores, flat_idx = torch.topk(probs_b.reshape(-1), k=k_sel, dim=-1)
             labels = flat_idx % num_c
             box_idx = torch.div(flat_idx, num_c, rounding_mode="floor")
-            b_boxes = boxes_xyxy[b, box_idx]
+            b_boxes = boxes_xyxy_b[box_idx]
         elif mode == "per_query_max":
-            scores, labels = probs[b].max(dim=-1)
+            scores, labels = probs_b.max(dim=-1)
             order = torch.argsort(scores, descending=True)[:max_dets]
             scores = scores[order]
             labels = labels[order]
-            b_boxes = boxes_xyxy[b, order]
+            b_boxes = boxes_xyxy_b[order]
         else:
             raise ValueError(f"mode không hợp lệ: {mode}")
 

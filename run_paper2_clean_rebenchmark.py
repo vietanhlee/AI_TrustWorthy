@@ -1,49 +1,28 @@
 # -*- coding: utf-8 -*-
 """
-Production Clean Re-Benchmark Orchestrator for Paper 2 (Elsevier EAAI)
-======================================================================
-Script thực thi và tái tạo toàn bộ thực nghiệm Paper 2 (Adversarial Object Fabrication in RT-DETR).
-
-Mục tiêu thiết kế:
-  1. Hỗ trợ đa môi trường: Kaggle GPU (T4/P100), Google Colab (A100/L4), Workstation Local (RTX 3090/4090) hoặc CPU fallback.
-  2. Quy trình khép kín một lệnh duy nhất (Single-Command End-to-End Pipeline):
-     - Task 0: Tiền sinh cache đối kháng float32 memmap (hoặc bypass on-the-fly qua GPU VRAM).
-     - Task 1: Multi-Seed Benchmark (Bảng 1: RT-DETR vs YOLOv8n trên Clean, Untargeted PGD, EQF, DQF, RAB-EQF).
-     - Task 2: Sensitivity Sweeps & Phân rã độ phân giải (Bảng 2: Budget epsilon, số bước lặp PGD T).
-     - Task 3: Phân tích Downstream Cyber-Physical (Bảng 3: Cross-class, size breakdown, ByteTrack MOT & AEB corridor proxy).
-     - Task 4: Comprehensive Defense Evaluation (Bảng 4: No Defense, Standard NMS, Threshold Elevation, DBSCAN, SQD-Filter).
-     - Task 5: Xuất toàn bộ 4 Figure vector xuất bản (Figs 1-4) và hình định tính 6-panel.
-     - Task 6: Chuỗi hậu xử lý khoa học:
-         + Tính toán chuẩn xác kiểm định Student's t hai phía (df=2).
-         + Tự động sinh báo cáo kết quả Markdown (EXPERIMENT_RESULTS_REPORT.md).
-         + Tự động sinh macro tham số LaTeX (paper2_metrics.tex).
-         + Kiểm toán tính nhất quán 100% giữa số liệu telemetry và TeX manuscript.
-         + Tự động biên dịch LaTeX sang PDF qua pdflatex + bibtex, kiểm định đạt CHÍNH XÁC 24 TRANG.
-         + Tự động xuất PDF nghiệm thu tới SUBMISSION_PDFS/.
-         + Tự động chạy pytest unit test suite để đảm bảo không có lỗi kỹ thuật.
-
-Sử dụng:
-  # 1. Chạy toàn bộ thực nghiệm khép kín từ A-Z (trên GPU):
-  python run_paper2_clean_rebenchmark.py --folder_image /path/to/coco/val2017
-
-  # 2. Chế độ hậu xử lý tức thì (sau khi tải outputs/ từ Kaggle về máy):
-  python run_paper2_clean_rebenchmark.py --sync_only
-
-  # 3. Chạy kiểm tra nhanh pipeline (smoke test 10 ảnh):
-  python run_paper2_clean_rebenchmark.py --folder_image /path/to/coco/val2017 --quick_test
+Production Clean Re-Benchmark Orchestrator for Paper 2 (v3.0 — Paper 1 Template Standard)
+=========================================================================================
+Script điều phối chạy lại toàn bộ 10 Task của Paper 2 từ thư mục gốc workspace:
+  - Task 0: Pre-generate Adversarial Cache (float32 Zero-Collision)
+  - Task 1: Multi-Seed Benchmark & Matched-Protocol Comparison (RT-DETR vs YOLOv8 / YOLOv10)
+  - Task 2: Sensitivity Sweeps (Budget eps, Iterations T, Dose-Response K_bg)
+  - Task 3: Cross-Class (5 classes), Concentric Geometry Telemetry & Downstream Proxies
+  - Task 4: Defense Suite (8 Post-Proc + Pareto + 2x2 Adaptive + Input Pre-Proc)
+  - Task 5: 2x2 Causal Surgery Factorial Intervention + Repeated-Measures ANOVA
+  - Task 6: Edge Latency Profiler & Paired TOST Timing Invariance
+  - Task 7: Scientific Vector Figures (PDF + PNG 300 DPI)
+  - Task 8: Strict-Provenance Publication Tables (.tex, .csv, .md)
+  - Task 9: Post-Run Pipeline (Two-Tier Stats, Report, Macros, SHA256 Manifest, Audit, PDF, Pytest)
 """
 
 import argparse
 import logging
 import os
-import shutil
+os.environ["KMP_DUPLICATE_LIB_OK"] = "TRUE"
 import subprocess
 import sys
 import time
 from pathlib import Path
-
-# Khắc phục lỗi OpenMP duplicate runtime trên môi trường Windows Anaconda
-os.environ["KMP_DUPLICATE_LIB_OK"] = "TRUE"
 
 logging.basicConfig(
     level=logging.INFO,
@@ -55,9 +34,7 @@ logger = logging.getLogger("MasterBenchmark")
 PROJECT_ROOT = Path(__file__).resolve().parent
 PAPER2_DIR = PROJECT_ROOT / "paper_2_phantom_fabrication"
 OUTPUTS_DIR = PAPER2_DIR / "outputs"
-RESULTS_DIR = PAPER2_DIR / "results"
 FIG_DIR = PAPER2_DIR / "fig"
-SUBMISSION_DIR = PROJECT_ROOT / "SUBMISSION_PDFS"
 
 
 def check_environment() -> None:
@@ -67,7 +44,6 @@ def check_environment() -> None:
     logger.info("=" * 80)
     logger.info(f"Project Root : {PROJECT_ROOT}")
     logger.info(f"Python Exec  : {sys.executable}")
-
     try:
         import torch
         logger.info(f"PyTorch Ver  : {torch.__version__}")
@@ -83,7 +59,7 @@ def check_environment() -> None:
 
 
 def run_master_orchestrator(args: argparse.Namespace) -> None:
-    """Chuyển tiếp thực thi tới Master Orchestrator run_all_experiments.py."""
+    """Chuyển tiếp thực thi tới Master Orchestrator `paper_2_phantom_fabrication/run_all_experiments.py`."""
     orchestrator_script = PAPER2_DIR / "run_all_experiments.py"
     if not orchestrator_script.exists():
         logger.error(f"Không tìm thấy master orchestrator: {orchestrator_script}")
@@ -92,12 +68,13 @@ def run_master_orchestrator(args: argparse.Namespace) -> None:
     cmd = [
         sys.executable,
         str(orchestrator_script),
+        "--model", str(args.model),
         "--output_dir", str(OUTPUTS_DIR),
         "--fig_dir", str(FIG_DIR),
         "--device", str(args.device),
     ]
 
-    if args.sync_only or args.stage == "figures":
+    if args.sync_only or args.stage in ("figures", "sync"):
         cmd.append("--sync_only")
         if args.skip_paper_compile:
             cmd.append("--skip_paper_compile")
@@ -106,9 +83,14 @@ def run_master_orchestrator(args: argparse.Namespace) -> None:
             cmd.extend(["--folder_image", str(args.folder_image)])
         if args.annotations:
             cmd.extend(["--annotations", str(args.annotations)])
+        if args.yolo_model:
+            cmd.extend(["--yolo_model", str(args.yolo_model)])
+        if args.yolo_nms_free_model:
+            cmd.extend(["--yolo_nms_free_model", str(args.yolo_nms_free_model)])
 
         if args.quick_test:
-            cmd.extend(["--num_images", "10", "--seeds", "42"])
+            # Dùng >= 2 seeds (42,123) để vẫn xác thực được Two-Tier Stats & paired t-test
+            cmd.extend(["--num_images", "10", "--seeds", "42,123"])
         else:
             if args.num_images > 0:
                 cmd.extend(["--num_images", str(args.num_images)])
@@ -117,22 +99,24 @@ def run_master_orchestrator(args: argparse.Namespace) -> None:
         if args.tasks:
             cmd.extend(["--tasks", str(args.tasks)])
         elif args.stage == "benchmark":
-            cmd.extend(["--tasks", "0,1,4,5,6"])
+            cmd.extend(["--tasks", "0,1,4,7,8,9"])
         elif args.stage == "ablations":
-            cmd.extend(["--tasks", "2,3,5,6"])
+            cmd.extend(["--tasks", "2,3,7,8,9"])
+        elif args.stage == "causal":
+            cmd.extend(["--tasks", "5,7,8,9"])
+        elif args.stage == "latency":
+            cmd.extend(["--tasks", "6,8,9"])
 
         if args.batch_size > 0:
             cmd.extend(["--batch_size", str(args.batch_size)])
-
         if args.cache_dir:
             cmd.extend(["--cache_dir", str(args.cache_dir)])
-
         if args.skip_cache_gen:
             cmd.append("--skip_cache_gen")
-
         if args.force_recompute:
             cmd.append("--force_recompute")
-
+        if args.random_start:
+            cmd.append("--random_start")
         if args.skip_paper_compile:
             cmd.append("--skip_paper_compile")
 
@@ -142,73 +126,59 @@ def run_master_orchestrator(args: argparse.Namespace) -> None:
     t0 = time.time()
     res = subprocess.run(cmd, cwd=str(PAPER2_DIR))
     elapsed = time.time() - t0
-
     if res.returncode != 0:
         logger.error(f"Thực nghiệm dừng lại với mã lỗi: {res.returncode}")
         sys.exit(res.returncode)
+    logger.info(f"Toàn bộ chuỗi thực nghiệm hoàn tất thành công trong {elapsed / 60.0:.2f} phút.")
 
-    logger.info(f"Toàn bộ chuỗi thực nghiệm hoàn tất thành công trong {elapsed/60.0:.2f} phút.")
 
-
-def main():
+def main() -> None:
     parser = argparse.ArgumentParser(
-        description="Clean Re-benchmark Orchestrator for Paper 2 (Elsevier EAAI)",
+        description="Clean Re-benchmark Orchestrator for Paper 2 (v3.0)",
         formatter_class=argparse.ArgumentDefaultsHelpFormatter,
     )
     parser.add_argument("--folder_image", type=str, default="", help="Đường dẫn thư mục ảnh COCO (e.g. val2017)")
     parser.add_argument("--annotations", type=str, default=None, help="Đường dẫn annotations instances_val2017.json")
-    parser.add_argument("--num_images", type=int, default=300, help="Số ảnh giới hạn (0 = toàn bộ)")
-    parser.add_argument("--num_images_benchmark", type=int, default=300, help="Tương thích ngược: số ảnh cho Stage 1")
-    parser.add_argument("--num_images_ablation", type=int, default=300, help="Tương thích ngược: số ảnh cho Stage 2")
-    parser.add_argument("--seeds", type=str, default="42,123,456", help="Seeds thực nghiệm (mặc định 42,123,456)")
+    parser.add_argument("--model", type=str, default="r18", help="Kiến trúc RT-DETR ('r18', 'r50', 'r101', ...)")
+    parser.add_argument("--yolo_model", type=str, default="", help="Checkpoint YOLOv8 tùy chỉnh")
+    parser.add_argument("--yolo_nms_free_model", type=str, default="", help="Checkpoint YOLOv10 (NMS-free CNN) tùy chọn")
+    parser.add_argument("--num_images", type=int, default=300, help="Số ảnh đánh giá mỗi seed")
+    parser.add_argument("--max_samples", type=int, default=None, help="Alias cho --num_images")
+    parser.add_argument("--seeds", type=str, default="42,123,456", help="Danh sách seeds (mặc định 42,123,456)")
     parser.add_argument("--device", type=str, default="auto", help="Thiết bị: auto, cuda, cpu")
     parser.add_argument("--batch_size", type=int, default=0, help="Batch size (0 = tự động)")
-    parser.add_argument("--output_json", type=str, default=str(OUTPUTS_DIR / "paper2_complete_telemetry.json"), help="File lưu telemetry")
-    parser.add_argument("--stage", type=str, default="all", choices=["all", "benchmark", "ablations", "figures", "sync"], help="Giai đoạn thực thi")
-    parser.add_argument("--tasks", type=str, default="", help="Danh sách task ID cụ thể (ví dụ: '0,1,2,3,4,5,6')")
+    parser.add_argument("--stage", type=str, default="all", choices=["all", "benchmark", "ablations", "causal", "latency", "figures", "sync"], help="Giai đoạn thực thi")
+    parser.add_argument("--tasks", type=str, default="", help="Danh sách task ID cụ thể (0..9)")
     parser.add_argument("--cache_dir", type=str, default="", help="Thư mục adversarial cache")
-    parser.add_argument("--skip_cache_gen", action="store_true", default=False, help="Chỉ dùng cache đối kháng có sẵn")
-    parser.add_argument("--force_recompute", action="store_true", default=False, help="Tính toán lại toàn bộ, ghi đè cache")
-    parser.add_argument("--quick_test", action="store_true", default=False, help="Chạy kiểm tra nhanh 10 ảnh (smoke test)")
-    parser.add_argument("--sync_only", action="store_true", default=False, help="Chế độ hậu xử lý: Chỉ cập nhật đồ thị, báo cáo Markdown, đồng bộ TeX, build PDF 24 trang")
-    parser.add_argument("--skip_paper_compile", action="store_true", default=False, help="Bỏ qua bước pdflatex (ví dụ trên máy chủ cloud không có pdflatex)")
-
+    parser.add_argument("--skip_cache_gen", action="store_true", default=False, help="On-The-Fly VRAM streaming")
+    parser.add_argument("--force_recompute", action="store_true", default=False, help="Tính toán lại và ghi đè cache")
+    parser.add_argument("--random_start", action="store_true", default=False, help="Bật PGD random start")
+    parser.add_argument("--quick_test", action="store_true", default=False, help="Smoke test nhanh 10 ảnh x 2 seeds")
+    parser.add_argument("--sync_only", action="store_true", default=False, help="Chỉ chạy hậu xử lý (Tasks 7, 8, 9)")
+    parser.add_argument("--skip_paper_compile", action="store_true", default=False, help="Bỏ qua biên dịch pdflatex")
     args = parser.parse_args()
 
     check_environment()
+    if args.max_samples is not None and args.max_samples > 0:
+        args.num_images = int(args.max_samples)
 
-    # Xử lý tương thích ngược num_images
-    if args.num_images <= 0:
-        if args.num_images_benchmark > 0:
-            args.num_images = args.num_images_benchmark
-        elif args.num_images_ablation > 0:
-            args.num_images = args.num_images_ablation
-
-    telemetry_path = Path(args.output_json)
-
-    # Nếu chỉ chạy phase figures / sync, hoặc không truyền folder_image mà telemetry đã có sẵn:
+    telemetry_path = OUTPUTS_DIR / "paper2_complete_telemetry.json"
     if args.sync_only or args.stage in ("figures", "sync") or (not args.folder_image and telemetry_path.exists()):
         args.sync_only = True
-        logger.info(f"Phát hiện chế độ hậu xử lý (Sync Only) với file telemetry: {telemetry_path}")
         run_master_orchestrator(args)
-        logger.info("Hoàn tất quy trình hậu xử lý tự động.")
         return
 
     if not args.folder_image:
-        # Tự động dò tìm thư mục data/coco5k/val2017 mặc định
-        default_coco = PROJECT_ROOT / "data" / "coco5k" / "val2017"
-        if default_coco.exists():
-            args.folder_image = str(default_coco)
-            logger.info(f"Tự động chọn thư mục ảnh COCO mặc định: {default_coco}")
-        else:
-            logger.error("Vui lòng cung cấp --folder_image (hoặc sử dụng --sync_only nếu đã có kết quả telemetry JSON).")
+        for cand in (PROJECT_ROOT / "data" / "coco5k" / "val2017", PROJECT_ROOT / "coco5k" / "val2017"):
+            if cand.exists():
+                args.folder_image = str(cand)
+                break
+        if not args.folder_image:
+            logger.error("Vui lòng cung cấp --folder_image (hoặc dùng --sync_only nếu đã có telemetry JSON).")
             sys.exit(1)
 
     run_master_orchestrator(args)
-
-    logger.info("=" * 80)
-    logger.info(" HOÀN TẤT TOÀN DIỆN QUY TRÌNH RE-BENCHMARK CHO PAPER 2!")
-    logger.info("=" * 80)
+    logger.info("HOÀN TẤT TOÀN DIỆN QUY TRÌNH RE-BENCHMARK CHO PAPER 2!")
 
 
 if __name__ == "__main__":

@@ -1,132 +1,119 @@
 # -*- coding: utf-8 -*-
 """
-Module: edge_sec_pro.core.config
-Mục đích: Quản lý cấu hình tập trung, siêu tham số và đường dẫn thư mục chuẩn production
-cho toàn bộ hệ sinh thái nghiên cứu và thực thi bảo mật trên Real-Time DETR (RT-DETR).
-
-Tất cả các hằng số về kiến trúc mô hình, giao thức tấn công đối kháng 4 tiers,
-tham số hiệu chuẩn phân vị không rò rỉ dữ liệu (Zero Data Leakage), và ngưỡng
-giám sát suy luận thời gian thực trên phần cứng biên đều được định nghĩa tại đây.
+Module: paper_2_phantom_fabrication.core.config
+Mục đích: Shim tương thích ngược (Single Source of Truth) ủy quyền 100% các hằng số,
+đường dẫn động và cấu hình siêu tham số từ `paper_2_phantom_fabrication.experiments.config`.
+Đảm bảo không bao giờ xảy ra lệch cấu hình giữa tầng core và tầng experiments.
 """
 
-import os
-# Ngăn ngừa lỗi xung đột OpenMP giữa PyTorch và các thư viện C++ trên Windows
-os.environ.setdefault("KMP_DUPLICATE_LIB_OK", "TRUE")
-
-from pathlib import Path
-from typing import Dict, List, Optional, Union
-import torch
-
-# -----------------------------------------------------------------------------
-# 1. ĐƯỜNG DẪN HỆ THỐNG VÀ THƯ MỤC LÀM VIỆC
-# -----------------------------------------------------------------------------
-CORE_DIR: Path = Path(__file__).resolve().parent
-PACKAGE_DIR: Path = CORE_DIR.parent
-WORKSPACE_DIR: Path = PACKAGE_DIR.parent
-
-DATA_DIR: Path = PACKAGE_DIR / "data" if (PACKAGE_DIR / "data").exists() else (WORKSPACE_DIR / "edge_sec_pro" / "data")
-COCO_VAL_DIR: Path = DATA_DIR / "coco5k" / "val2017"
-COCO_ANN_FILE: Path = DATA_DIR / "coco5k" / "annotations" / "instances_val2017.json"
-SPLIT_FILE: Path = DATA_DIR / "split.json"
-
-RESULTS_DIR: Path = PACKAGE_DIR / "results"
-CHECKPOINTS_DIR: Path = RESULTS_DIR / "checkpoints"
-CHECKPOINTS_DIR.mkdir(parents=True, exist_ok=True)
-
-OUTPUTS_DIR: Path = PACKAGE_DIR / "outputs"
-OUTPUTS_DIR.mkdir(parents=True, exist_ok=True)
-FIG_DIR: Path = PACKAGE_DIR / "fig"
-FIG_DIR.mkdir(parents=True, exist_ok=True)
-
-ADV_CACHE_DIR: Path = Path(os.environ.get("EDGE_SEC_ADV_CACHE_DIR", str(PACKAGE_DIR / "cache" / "adv_cache_640")))
-ADV_CACHE_DIR.mkdir(parents=True, exist_ok=True)
-
-# -----------------------------------------------------------------------------
-# 2. CẤU HÌNH KIẾN TRÚC MÔ HÌNH RT-DETR (EDGE PROFILE)
-# -----------------------------------------------------------------------------
-MODEL_NAME: str = os.environ.get("EDGE_SEC_MODEL", "PekingU/rtdetr_r18vd")
-IMG_SIZE: int = int(os.environ.get("EDGE_SEC_IMG_SIZE", "640"))
-NUM_CANDIDATES: int = 8400   # 80x80 (S3) + 40x40 (S4) + 20x20 (S5)
-NUM_QUERIES: int = 300       # Số queries top-k được chọn đưa vào Deformable Decoder
-HIDDEN_DIM: int = 256        # Kích thước vector ẩn của Deformable Decoder
-PROJECTION_DIM: int = 64     # Chiều chiếu trực giao cho Layer Mahalanobis
-NUM_DECODER_LAYERS: int = 3  # Số tầng Deformable Cross-Attention của RT-DETR-R18
-
-# -----------------------------------------------------------------------------
-# 3. THAM SỐ GIAO THỨC TẤN CÔNG ĐỐI KHÁNG (THREAT TAXONOMY - 4 TIERS)
-# -----------------------------------------------------------------------------
-# Ngân sách nhiễu chuẩn L_inf cho tấn công số hóa
-EPSILON_L_INF: float = float(os.environ.get("EDGE_SEC_EPS", str(16.0 / 255.0)))
-PGD_STEP_SIZE: float = float(os.environ.get("EDGE_SEC_ALPHA", str(2.0 / 255.0)))
-PGD_NUM_STEPS: int = int(os.environ.get("EDGE_SEC_STEPS", "15"))
-
-# Kích thước Adversarial Patch cục bộ (Tier 0)
-PATCH_SIZE: int = int(os.environ.get("EDGE_SEC_PATCH_SIZE", "48"))
-
-# Tham số hàm mất mát phân hạng bù trừ AQSM (Tier 1) - đồng bộ worker_b1_aqsm
-AQSM_RANKING_MARGIN: float = 0.25
-AQSM_LAMBDA_RANK: float = 1.20
-AQSM_LAMBDA_SUPP: float = 0.50
-
-# Tham số tấn công thích ứng né tránh (Tier 3)
-ADAPTIVE_LAMBDA_1D: float = 0.50
-ADAPTIVE_LAMBDA_JOINT: float = 0.50
-ADAPTIVE_LAMBDA_ESM: float = 2.00
-ADAPTIVE_LAMBDA_ALL: float = 1.00
-
-# -----------------------------------------------------------------------------
-# 4. THAM SỐ GIÁM SÁT SUY LUẬN & HIỆU CHUẨN PHÂN VỊ (GUARDRAILS & CALIBRATION)
-# -----------------------------------------------------------------------------
-# Ngân sách False Positive Rate (FPR) danh định
-TARGET_FPR: float = 0.05
-
-# Kích thước tập hiệu chuẩn và kiểm thử độc lập (Zero Leakage)
-N_CALIBRATION_SAMPLES: int = 1200
-N_TEST_CLEAN_SAMPLES: int = 600
-
-# Tham số hàm kích hoạt mềm giải quyết Discrete Tie Artifact (Tier 2 ActiveQ)
-SOFT_ACTIVATION_TEMP: float = 20.0
-SOFT_ACTIVATION_TAU: float = 0.35
-
-# Tham số điều chuẩn co ngót ma trận hiệp phương sai Ledoit-Wolf (Tier 3 Mahalanobis)
-SHRINKAGE_BETA: float = 0.05
-
-# Ngưỡng phát hiện vật thể danh định
-DETECTION_CONF_THRESHOLD: float = 0.50
-
-# -----------------------------------------------------------------------------
-# 5. TIỆN ÍCH THIẾT BỊ VÀ ĐA LUỒNG
-# -----------------------------------------------------------------------------
-def get_device(preferred: Optional[str] = None) -> torch.device:
-    """
-    Xác định thiết bị tính toán tối ưu (CUDA GPU hoặc Edge CPU).
-    Mặc định ưu tiên CUDA nếu có sẵn, hoặc cho phép ép kiểu chạy CPU để đo latency chuẩn.
-    """
-    if preferred is not None:
-        return torch.device(preferred)
-    return torch.device("cuda" if torch.cuda.is_available() else "cpu")
-
-
-def configure_runtime_threads(num_threads: int = 4) -> None:
-    """
-    Cấu hình số luồng tính toán song song cho PyTorch trên CPU biên.
-    """
-    torch.set_num_threads(num_threads)
-    if hasattr(torch, "set_num_interop_threads"):
-        try:
-            torch.set_num_interop_threads(num_threads)
-        except RuntimeError:
-            pass
-
-
-def get_adv_cache_dir() -> Path:
-    """Truy xuất đường dẫn thư mục lưu cache đối kháng."""
-    return ADV_CACHE_DIR
-
-
-def set_adv_cache_dir(new_dir: Union[str, Path]) -> None:
-    """Cập nhật đường dẫn thư mục cache đối kháng."""
-    global ADV_CACHE_DIR
-    ADV_CACHE_DIR = Path(new_dir).resolve()
-    ADV_CACHE_DIR.mkdir(parents=True, exist_ok=True)
-
+from paper_2_phantom_fabrication.experiments.config import (  # noqa: F401
+    ADAPTIVE_DISPERSION_WEIGHT,
+    ADV_CACHE_DIR,
+    AUDIT_STREAMS_DIR,
+    BENCHMARK_SCORE_THRESHOLD,
+    BUDGET_SWEEP_EPSILONS,
+    CAUSAL_BOOTSTRAP_REPLICATES,
+    CAUSAL_BOOTSTRAP_SEED,
+    CAUSAL_CHECKPOINT_ID,
+    CAUSAL_DEFAULT_ALPHA,
+    CAUSAL_DEFAULT_COHORT_SEED,
+    CAUSAL_DEFAULT_COHORT_SIZE,
+    CAUSAL_DEFAULT_EPSILON,
+    CAUSAL_DEFAULT_IMAGE_SIZE,
+    CAUSAL_DEFAULT_PGD_STEPS,
+    CAUSAL_DEFAULT_TARGET_CLASS,
+    CAUSAL_DQF_FAKE_QUERIES,
+    CAUSAL_EQF_FAKE_QUERIES,
+    CAUSAL_FG_PRESERVATION_WEIGHT,
+    CAUSAL_IOU_MATCH_THRESHOLD,
+    CAUSAL_MAX_DETECTIONS,
+    CAUSAL_PHANTOM_IOU_MAX,
+    CAUSAL_SCORE_THRESHOLD,
+    CHECKPOINTS_DIR,
+    COCO_ANN_FILE,
+    COCO_VAL_DIR,
+    COHORT_SIZE,
+    CONTAINMENT_PARETO_THRESHOLDS,
+    CROSS_CLASS_TARGETS,
+    DATA_DIR,
+    DATASET_SEED,
+    DEFAULT_BOOTSTRAP_REPLICATES,
+    DEFAULT_CAUSAL_ATTACKS,
+    DEFAULT_CONTAINMENT_IOMIN_THRESH,
+    DEFAULT_MULTI_SEEDS,
+    DEFAULT_SQD_DIST_THRESH,
+    DEFAULT_TARGET_CLASS,
+    DETECTION_CONF_THRESHOLD,
+    DOSE_RESPONSE_K_BG,
+    DQF_FAKE_QUERIES,
+    EPSILON_L_INF,
+    EQF_FAKE_QUERIES,
+    EXPERIMENTS_DIR,
+    FG_PRESERVATION_WEIGHT,
+    FIG_DIR,
+    HIDDEN_DIM,
+    IMG_SIZE,
+    IOU_MATCH_THRESHOLD,
+    ITERATION_SWEEP_STEPS,
+    LOGS_DIR,
+    MAX_DETECTIONS,
+    MODEL_ALIAS_MAP,
+    MODEL_NAME,
+    N_CALIBRATION_SAMPLES,
+    N_TEST_CLEAN_SAMPLES,
+    NUM_CANDIDATES,
+    NUM_DECODER_LAYERS,
+    NUM_QUERIES,
+    OPERATIONAL_SCORE_THRESHOLD,
+    OUTPUTS_DIR,
+    PACKAGE_DIR,
+    PAPER2_DIR,
+    PGD_NUM_STEPS,
+    PGD_RANDOM_START,
+    PGD_RESTARTS,
+    PGD_STEP_SIZE,
+    PHANTOM_IOU_MAX,
+    RAW_CSV_DIR,
+    RESULTS_DIR,
+    SAMPLING_MODE,
+    SPLIT_FILE,
+    SQD_PARETO_RADII,
+    SUMMARY_JSON_DIR,
+    TABLES_DIR,
+    TARGET_FPR,
+    TELEMETRY_SCHEMA_VERSION,
+    WORKSPACE_DIR,
+    YOLO_LEGACY_LOCALIZED_ANCHORS,
+    YOLO_MATCHED_FAKE_ANCHORS,
+    configure_runtime_threads,
+    get_adv_cache_dir,
+    get_audit_streams_dir,
+    get_coco_ann_file,
+    get_coco_val_dir,
+    get_dataset_seed,
+    get_device,
+    get_epsilon_l_inf,
+    get_fig_dir,
+    get_img_size,
+    get_logs_dir,
+    get_model_name,
+    get_model_tag,
+    get_num_decoder_layers,
+    get_num_queries,
+    get_output_dir,
+    get_outputs_dir,
+    get_pgd_num_steps,
+    get_pgd_random_start,
+    get_pgd_restarts,
+    get_pgd_step_size,
+    get_raw_csv_dir,
+    get_sampling_mode,
+    get_summary_json_dir,
+    get_tables_dir,
+    infer_num_decoder_layers,
+    infer_num_queries,
+    resolve_model_name,
+    resolve_pgd_schedule,
+    set_adv_cache_dir,
+    update_experiment_paths,
+)
