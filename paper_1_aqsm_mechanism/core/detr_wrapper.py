@@ -34,6 +34,7 @@ CROSS_DETECTOR_SPECS: Dict[str, Dict[str, object]] = {
     "rtdetrv2_r18": {"hf_id": "PekingU/rtdetr_v2_r18vd", "family": "rtdetrv2", "is_sigmoid": True, "has_dynamic_selection": True, "imagenet_normalize": False},
     "rtdetrv2_r50": {"hf_id": "PekingU/rtdetr_v2_r50vd", "family": "rtdetrv2", "is_sigmoid": True, "has_dynamic_selection": True, "imagenet_normalize": False},
     "dfine_s": {"hf_id": "ustc-community/dfine-small-coco", "family": "dfine", "is_sigmoid": True, "has_dynamic_selection": True, "imagenet_normalize": False},
+    "dfine_m": {"hf_id": "ustc-community/dfine-medium-coco", "family": "dfine", "is_sigmoid": True, "has_dynamic_selection": True, "imagenet_normalize": False},
     "deim_s": {"hf_id": "harshaljanjani/DEIMv2_HGNetv2_N_COCO_Transformers", "family": "deim", "is_sigmoid": True, "has_dynamic_selection": True, "imagenet_normalize": False},
     "deformable_detr": {"hf_id": "SenseTime/deformable-detr", "family": "deformable_detr", "is_sigmoid": True, "has_dynamic_selection": False, "imagenet_normalize": True},
     "deformable_detr_twostage": {"hf_id": "SenseTime/deformable-detr-with-box-refine-two-stage", "family": "deformable_detr", "is_sigmoid": True, "has_dynamic_selection": True, "imagenet_normalize": True},

@@ -587,6 +587,10 @@ def _format_arch_display_name(tag: str) -> str:
         return "RT-DETRv2-R18VD"
     if "rtdetr_v2_r50" in t or "rtdetrv2_r50" in t:
         return "RT-DETRv2-R50VD"
+    if "dfine_medium" in t or "dfine-medium" in t or "dfine_m" in t:
+        return "D-FINE-M"
+    if "dfine_large" in t or "dfine-large" in t or "dfine_l" in t:
+        return "D-FINE-L"
     if "dfine" in t:
         return "D-FINE-S"
     if "deim" in t:
