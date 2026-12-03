@@ -93,6 +93,7 @@ def main() -> None:
     parser.add_argument("--yolo_model", type=str, default="yolov8s.pt", help="Baseline CNN+NMS")
     parser.add_argument("--yolo_nms_free", type=str, default="yolov10s.pt", help="Baseline CNN NMS-free")
     parser.add_argument("--skip_install", action="store_true", default=False)
+    parser.add_argument("--enable_cache_gen", action="store_true", default=False, help="Tắt --skip_cache_gen và chạy cả Task 0 sinh cache ảnh đối kháng")
     parser.add_argument("--force", action="store_true", default=False, help="Chạy lại cả các phase đã có kết quả")
     args = parser.parse_args()
 
@@ -148,27 +149,39 @@ def main() -> None:
         m_fig = out_root / f"fig_{model_alias}"
         m_out.mkdir(parents=True, exist_ok=True)
         m_fig.mkdir(parents=True, exist_ok=True)
+        cache_flag = "" if args.enable_cache_gen else "--skip_cache_gen "
 
-        # Task 1: Main 5-Seed Benchmark (sequential + random_start + On-The-Fly VRAM)
+        # Task 0 (tùy chọn): Sinh & lưu cache ảnh đối kháng ra ổ đĩa/Drive
+        if args.enable_cache_gen:
+            _run_logged(
+                f"{py} {orch} --model {model_alias} --folder_image \"{img_dir}\" --annotations \"{ann_file}\" "
+                f"--output_dir \"{m_out}\" --fig_dir \"{m_fig}\" --tasks 0 --max_samples {eff_main_samples} "
+                f"--dataset_seed 42 --pgd_steps {eff_pgd_steps} --random_start --batch_size {bs} "
+                f"--device cuda --skip_paper_compile",
+                env,
+                log_f,
+            )
+
+        # Task 1: Main Benchmark (sequential + random_start)
         t1_done = (m_out / "stage1_benchmark_telemetry.json").exists()
         if args.force or not t1_done:
             _run_logged(
                 f"{py} {orch} --model {model_alias} --folder_image \"{img_dir}\" --annotations \"{ann_file}\" "
                 f"--output_dir \"{m_out}\" --fig_dir \"{m_fig}\" --tasks 1 --max_samples {eff_main_samples} "
                 f"--seeds {args.seeds} --sampling_mode sequential --dataset_seed 42 --pgd_steps {eff_pgd_steps} "
-                f"--random_start --batch_size {bs} --device cuda --skip_cache_gen --skip_paper_compile "
+                f"--random_start --batch_size {bs} --device cuda {cache_flag}--skip_paper_compile "
                 f"--yolo_model {args.yolo_model} --yolo_nms_free_model {args.yolo_nms_free}",
                 env,
                 log_f,
             )
 
-        # Task 2 (Sensitivity & Dose-Response Sweeps) & Task 3 (Cross-Class, Geometry, Downstream) trên N=500
+        # Task 2 (Sensitivity & Dose-Response Sweeps) & Task 3 (Cross-Class, Geometry, Downstream)
         if run_sweeps and (args.force or not (m_out / "stage2_sensitivity_telemetry.json").exists()):
             _run_logged(
                 f"{py} {orch} --model {model_alias} --folder_image \"{img_dir}\" --annotations \"{ann_file}\" "
                 f"--output_dir \"{m_out}\" --fig_dir \"{m_fig}\" --tasks 2 --max_samples {args.ablation_samples} "
                 f"--dataset_seed 42 --pgd_steps {eff_pgd_steps} --random_start --batch_size {bs} "
-                f"--device cuda --skip_cache_gen --skip_paper_compile",
+                f"--device cuda {cache_flag}--skip_paper_compile",
                 env,
                 log_f,
             )
@@ -178,40 +191,40 @@ def main() -> None:
                 f"{py} {orch} --model {model_alias} --folder_image \"{img_dir}\" --annotations \"{ann_file}\" "
                 f"--output_dir \"{m_out}\" --fig_dir \"{m_fig}\" --tasks 3 --max_samples {args.ablation_samples} "
                 f"--dataset_seed 42 --pgd_steps {eff_pgd_steps} --random_start --batch_size {bs} "
-                f"--device cuda --skip_cache_gen --skip_paper_compile",
+                f"--device cuda {cache_flag}--skip_paper_compile",
                 env,
                 log_f,
             )
 
-        # Task 4 (Defense Suite + Pareto + 2x2 Adaptive + Input Pre-Proc) trên N=500 (seed rời 2024 tránh leakage)
+        # Task 4 (Defense Suite + Pareto + 2x2 Adaptive + Input Pre-Proc)
         if args.force or not (m_out / "stage1_defense_telemetry.json").exists():
             _run_logged(
                 f"{py} {orch} --model {model_alias} --folder_image \"{img_dir}\" --annotations \"{ann_file}\" "
                 f"--output_dir \"{m_out}\" --fig_dir \"{m_fig}\" --tasks 4 --max_samples {args.ablation_samples} "
                 f"--dataset_seed 2024 --pgd_steps {eff_pgd_steps} --random_start --batch_size {bs} "
-                f"--device cuda --skip_cache_gen --skip_paper_compile",
+                f"--device cuda {cache_flag}--skip_paper_compile",
                 env,
                 log_f,
             )
 
-        # Task 5 (2x2 Causal Surgery + RM-ANOVA) trên N=500
+        # Task 5 (2x2 Causal Surgery + RM-ANOVA)
         if args.force or not (m_out / "causal_mechanism_telemetry.json").exists():
             _run_logged(
                 f"{py} {orch} --model {model_alias} --folder_image \"{img_dir}\" --annotations \"{ann_file}\" "
                 f"--output_dir \"{m_out}\" --fig_dir \"{m_fig}\" --tasks 5 --max_samples {args.ablation_samples} "
                 f"--dataset_seed 42 --pgd_steps {eff_pgd_steps} --random_start --batch_size {min(bs, causal_bs)} "
-                f"--device cuda --skip_cache_gen --skip_paper_compile",
+                f"--device cuda {cache_flag}--skip_paper_compile",
                 env,
                 log_f,
             )
 
-        # Task 6 (Edge Latency Profiler + Paired TOST Invariance) trên N=100
+        # Task 6 (Edge Latency Profiler + Paired TOST Invariance)
         if args.force or not (m_out / "stage6_latency_telemetry.json").exists():
             _run_logged(
                 f"{py} {orch} --model {model_alias} --folder_image \"{img_dir}\" --annotations \"{ann_file}\" "
                 f"--output_dir \"{m_out}\" --fig_dir \"{m_fig}\" --tasks 6 --max_samples {args.latency_samples} "
                 f"--dataset_seed 42 --pgd_steps {eff_pgd_steps} --random_start --batch_size 1 "
-                f"--device cuda --skip_cache_gen --skip_paper_compile",
+                f"--device cuda {cache_flag}--skip_paper_compile",
                 env,
                 log_f,
             )
@@ -219,7 +232,7 @@ def main() -> None:
         # Tasks 7 & 8 (Figures + Publication Tables + Nonparametric Stats + SHA256 Manifest)
         _run_logged(
             f"{py} {orch} --model {model_alias} --folder_image \"{img_dir}\" --annotations \"{ann_file}\" "
-            f"--output_dir \"{m_out}\" --fig_dir \"{m_fig}\" --tasks 7,8 --skip_cache_gen --skip_paper_compile",
+            f"--output_dir \"{m_out}\" --fig_dir \"{m_fig}\" --tasks 7,8 {cache_flag}--skip_paper_compile",
             env,
             log_f,
         )
