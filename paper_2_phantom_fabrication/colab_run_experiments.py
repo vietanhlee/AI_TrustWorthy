@@ -119,14 +119,14 @@ def main() -> None:
     eff_main_samples = int(args.main_samples)
     eff_pgd_steps = int(args.pgd_steps)
     causal_bs = 8 if vram >= 20000 else 4
-    if 0 < vram < 20000 and eff_main_samples > 500:
+    if 0 < vram < 20000 and eff_main_samples > 1000:
         print(
             f"[T4 GUARD] Phát hiện T4 (VRAM={vram} MiB, ~12GB RAM) -> tự tối ưu "
-            f"main_samples={eff_main_samples}->500 (5 seeds = 2,500 lượt đo, PGD steps=10) "
-            "để hoàn tất trọn vẹn cả 5 Phase trong 1 phiên Colab không bị OOM/timeout!",
+            f"main_samples={eff_main_samples}->1000 (PGD steps=10) "
+            "để đảm bảo an toàn RAM/VRAM trên T4!",
             flush=True,
         )
-        eff_main_samples = 500
+        eff_main_samples = 1000
         eff_pgd_steps = min(eff_pgd_steps, 10)
     print(
         f"=== [STEP 3] GPU VRAM={vram} MiB -> bs_r18={bs18}, bs_r50={bs50}, bs_cross={bsx}, "
