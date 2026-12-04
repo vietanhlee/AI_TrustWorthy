@@ -625,15 +625,19 @@ def plot_defense_evaluation_figure(
                      xytext=(0, 3), textcoords="offset points", ha="center", va="bottom", fontsize=8.5, fontweight="bold")
 
     # =========================================================================
-    # Subplot (b): Line chart Adaptive Evasion
+    # Subplot (b): Line chart Adaptive Evasion (Detection TPR, Raw Bypass, Joint Evasion)
     # =========================================================================
     adapt = data.get("adaptive_evasion", {})
     if adapt:
         lambdas = []
         evade_tpr = []
-        evasion_success = []
-        for l_key, l_data in sorted(adapt.items()):
-            if isinstance(l_data, dict) and any(k in l_data for k in ["detected_tpr_pct", "evasion_success_pct", "conditioned_evasion_success_pct", "raw_monitor_bypass_pct"]):
+        raw_bypass = []
+        joint_evasion = []
+        for l_key, l_data in sorted(
+            adapt.items(),
+            key=lambda kv: float(kv[1].get("evasion_weight_lambda", 0.0)) if isinstance(kv[1], dict) else 0.0,
+        ):
+            if isinstance(l_data, dict) and "detected_tpr_pct" in l_data:
                 try:
                     l_val = float(l_data.get("evasion_weight_lambda", l_key.replace("lambda_", "")))
                 except ValueError:
@@ -641,24 +645,21 @@ def plot_defense_evaluation_figure(
                 lambdas.append(l_val)
                 tpr_val = float(l_data["detected_tpr_pct"])
                 evade_tpr.append(tpr_val)
-                ev_succ = l_data.get(
-                    "evasion_success_pct",
-                    l_data.get(
-                        "conditioned_evasion_success_pct",
-                        l_data.get("raw_monitor_bypass_pct", 100.0 - tpr_val),
-                    ),
-                )
-                evasion_success.append(float(ev_succ if ev_succ is not None else (100.0 - tpr_val)))
+                raw_bypass.append(float(l_data.get("raw_monitor_bypass_pct", 100.0 - tpr_val)))
+                if l_data.get("joint_evasion_success_pct") is not None:
+                    joint_evasion.append(float(l_data["joint_evasion_success_pct"]))
 
         if lambdas:
+            ax2.plot(lambdas, raw_bypass, "s--", color="#2ca02c", linewidth=2.0, label="Raw Bypass (%)")
+            if len(joint_evasion) == len(lambdas):
+                ax2.plot(lambdas, joint_evasion, "^-.", color="#1f77b4", linewidth=2.0, label="Joint Evasion (%)")
             ax2.plot(lambdas, evade_tpr, "o-", color="#d62728", linewidth=2.0, label="Detection TPR (%)")
-            ax2.plot(lambdas, evasion_success, "s--", color="#2ca02c", linewidth=2.0, label="Evasion Success (%)")
             ax2.set_xlabel("Adaptive Evasion Weight $\\lambda$", fontweight="bold")
             ax2.set_ylabel("Rate (%)", fontweight="bold")
             ax2.set_title("(b) White-Box Adaptive ESM Evasion", fontweight="bold", fontsize=10)
-            ax2.set_ylim(-5, 110)
+            ax2.set_ylim(-5, 112)
             ax2.grid(True, linestyle="--", alpha=0.5)
-            ax2.legend(loc="center right", frameon=True, fontsize=8.5)
+            ax2.legend(loc="center right", frameon=True, fontsize=8.0)
         else:
             ax2.axis("off")
     else:
@@ -672,7 +673,7 @@ def plot_defense_evaluation_figure(
         "Control 1\n(Dyn. 330)",
         "Control 2\n(Rand. 30)",
         "SQA Calib.\n(Grid-30)",
-        "Adaptive\n(Calib.+Noise)"
+        "Adaptive\n(White-Box)"
     ]
     sqa_map50 = None
     if hardening_json_path and Path(hardening_json_path).exists():
@@ -704,7 +705,7 @@ def plot_defense_evaluation_figure(
         sqa_colors = ["#d62728", "#64748b", "#f59e0b", "#10b981", "#8b5cf6"]
         bars_sqa = ax3.bar(x_sqa, sqa_map50, width=0.45, color=sqa_colors, edgecolor="black", alpha=0.88)
 
-        ax3.set_ylabel("Subset mAP@50 (%) under AQSM", fontweight="bold")
+        ax3.set_ylabel("mAP@50 (%) under AQSM", fontweight="bold")
         ax3.set_title("(c) Zero-Shot SQA Controls (AQSM)", fontweight="bold", fontsize=10)
         ax3.set_xticks(x_sqa)
         ax3.set_xticklabels(sqa_conditions, fontsize=8.0)
