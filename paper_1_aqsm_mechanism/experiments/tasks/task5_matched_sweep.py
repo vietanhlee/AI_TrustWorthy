@@ -141,12 +141,17 @@ def fit_ols_with_cv(
     cv_mode: str = "loo",
     n_folds: int = 5,
     seed: int = RANDOM_SEED,
+    groups: Optional[Sequence[int]] = None,
 ) -> Dict[str, Any]:
     """
     Ước lượng hồi quy tuyến tính bình phương tối thiểu (OLS + Ridge ổn định số 1e-6)
     kèm kiểm định chéo Leave-One-Out (`loo`) hoặc K-Fold (`kfold`) để so sánh công bằng
     khả năng dự báo sụt giảm độ chính xác giữa mô hình đơn tầng (Encoder hoặc Decoder)
     và mô hình chẩn đoán kết hợp hai tầng (`Encoder + Decoder`).
+
+    `groups` (tùy chọn): mã nhóm cho từng quan sát (ví dụ chỉ số ảnh). Khi được cung cấp,
+    K-Fold chia theo NHÓM (GroupKFold) để mọi cặp ảnh–attack của cùng một ảnh nằm trọn
+    trong một fold, tránh rò rỉ thông tin giữa train/test do cùng ảnh xuất hiện nhiều lần.
     """
     X = np.asarray(X_raw, dtype=np.float64)
     if X.ndim == 1:
@@ -154,6 +159,9 @@ def fit_ols_with_cv(
     y = np.asarray(y_raw, dtype=np.float64)
     valid = np.isfinite(y) & np.all(np.isfinite(X), axis=1)
     X, y = X[valid], y[valid]
+    grp: Optional[np.ndarray] = None
+    if groups is not None:
+        grp = np.asarray(groups)[valid]
     n_obs, p_dim = X.shape
     if n_obs < max(p_dim + 3, 5) or np.std(y) < 1e-9:
         return {
@@ -196,8 +204,15 @@ def fit_ols_with_cv(
     else:
         eff_folds = min(max(2, int(n_folds)), n_obs)
         rng = np.random.RandomState(int(seed))
-        perm = rng.permutation(n_obs)
-        folds = np.array_split(perm, eff_folds)
+        if grp is not None:
+            # GroupKFold: hoán vị các nhóm (ảnh) rồi chia nhóm vào fold
+            uniq = np.unique(grp)
+            eff_folds = min(eff_folds, len(uniq))
+            grp_folds = np.array_split(rng.permutation(uniq), eff_folds)
+            folds = [np.flatnonzero(np.isin(grp, gf)) for gf in grp_folds]
+        else:
+            perm = rng.permutation(n_obs)
+            folds = np.array_split(perm, eff_folds)
         for test_idx in folds:
             train_mask = np.ones(n_obs, dtype=bool)
             train_mask[test_idx] = False
@@ -214,7 +229,9 @@ def fit_ols_with_cv(
         "r2_in_sample": round(float(r2_in), 4),
         "adj_r2": round(float(adj_r2), 4),
         "r2_cv": round(float(r2_cv), 4),
-        "cv_mode": "loo" if (cv_mode == "loo" and n_obs <= 200) else f"{min(max(2, int(n_folds)), n_obs)}fold",
+        "cv_mode": "loo" if (cv_mode == "loo" and n_obs <= 200) else (
+            f"{eff_folds}fold_grouped_by_image" if grp is not None else f"{eff_folds}fold"
+        ),
         "aic": round(aic, 2),
         "spearman_cv_pred_vs_true": sp_cv["spearman_rho"],
         "standardized_betas": {
@@ -550,6 +567,10 @@ def run_matched_budget_sweep(
                 for idx_i in range(n_eval):
                     if np.isfinite(clean_ap50_per_img[idx_i]) and np.isfinite(ap50_per_img[idx_i]):
                         per_image_regression_records.append({
+                            # Khóa nhóm cho GroupKFold + truy vết nguồn gốc cặp ảnh–attack
+                            "image_index": int(idx_i),  # chỉ số ảnh toàn cohort (n_eval)
+                            "attack": str(atk),
+                            "eps_int": int(eps_int),
                             "ap50_drop": float(clean_ap50_per_img[idx_i] - ap50_per_img[idx_i]),
                             "unweighted_turnover": float(evicted_list[idx_i] * 100.0),
                             "dcg_turnover": float(dcg_turn_list[idx_i]),
@@ -746,6 +767,8 @@ def run_matched_budget_sweep(
     per_image_two_stage_models: Dict[str, Any] = {}
     if len(per_image_regression_records) >= 15:
         y_img = np.array([r["ap50_drop"] for r in per_image_regression_records], dtype=np.float64)
+        # Nhóm theo ảnh: mọi cặp ảnh–attack (nhiều attack x 2 mức eps) của cùng ảnh nằm chung 1 fold
+        img_groups = np.array([r["image_index"] for r in per_image_regression_records], dtype=np.int64)
         per_image_two_stage_models = {
             "n_image_attack_pairs": len(per_image_regression_records),
             "unweighted_turnover_only": fit_ols_with_cv(
@@ -753,24 +776,28 @@ def run_matched_budget_sweep(
                 y_img,
                 ["unweighted_turnover"],
                 cv_mode="kfold",
+                groups=img_groups,
             ),
             "dcg_weighted_turnover_only": fit_ols_with_cv(
                 np.array([[r["dcg_turnover"]] for r in per_image_regression_records]),
                 y_img,
                 ["dcg_turnover"],
                 cv_mode="kfold",
+                groups=img_groups,
             ),
             "encoder_memory_only": fit_ols_with_cv(
                 np.array([[r["enc_mem_drift"]] for r in per_image_regression_records]),
                 y_img,
                 ["enc_mem_drift"],
                 cv_mode="kfold",
+                groups=img_groups,
             ),
             "decoder_output_only": fit_ols_with_cv(
                 np.array([[r["dec_conf_drop"], r["dec_box_drift"]] for r in per_image_regression_records]),
                 y_img,
                 ["dec_conf_drop", "dec_box_drift"],
                 cv_mode="kfold",
+                groups=img_groups,
             ),
             "joint_two_stage_encoder_plus_decoder": fit_ols_with_cv(
                 np.array([
@@ -780,6 +807,7 @@ def run_matched_budget_sweep(
                 y_img,
                 ["enc_mem_drift", "dcg_turnover", "dec_conf_drop", "dec_box_drift"],
                 cv_mode="kfold",
+                groups=img_groups,
             ),
         }
 
