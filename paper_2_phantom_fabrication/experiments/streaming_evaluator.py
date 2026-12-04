@@ -202,6 +202,8 @@ def run_streaming_condition_eval(
     yolo_matched: List[Dict[str, Any]] = []
     yolo_pre_nms: List[int] = []
     yolo_post_nms: List[int] = []
+    yolo_pre_nms_phantoms: List[int] = []
+    yolo_post_nms_phantoms: List[int] = []
 
     eps_int = int(round(epsilon * 255.0))
     cdir = Path(cache_dir) if cache_dir is not None else get_adv_cache_dir()
@@ -348,11 +350,32 @@ def run_streaming_condition_eval(
                 global_idx = int(batch_indices[i])
                 img_pil = TF.to_pil_image(adv_b[i].detach().cpu().clamp(0.0, 1.0))
 
+                gt_b = gt_list[global_idx]["boxes_xyxy"] if global_idx < len(gt_list) else np.zeros((0, 4))
+                gt_l = gt_list[global_idx]["labels"] if global_idx < len(gt_list) else np.zeros((0,), dtype=int)
+
                 pre_cnt = 0
+                pre_phantom_cnt = 0
                 if yolo_raw_preds is not None and i < len(yolo_raw_preds):
                     if yolo_raw_preds.shape[1] >= 84:
-                        max_cls_p = yolo_raw_preds[i, 4:, :].max(dim=0)[0]
-                        pre_cnt = int((max_cls_p >= 0.35).sum().item())
+                        cls_probs = yolo_raw_preds[i, 4:, :]
+                        max_cls_p, argmax_cls = cls_probs.max(dim=0)
+                        active_mask = max_cls_p >= 0.35
+                        pre_cnt = int(active_mask.sum().item())
+                        # Đếm riêng phantom cùng lớp mục tiêu TRƯỚC NMS (cùng mẫu số với RT-DETR)
+                        tgt_mask = active_mask & (argmax_cls == target_class_idx)
+                        if tgt_mask.any():
+                            raw_xywh = yolo_raw_preds[i, :4, tgt_mask].transpose(0, 1).detach().cpu().numpy()
+                            # Chuẩn hóa về [0, 1] theo kích thước tensor đầu vào (H, W)
+                            img_h, img_w = float(adv_b.shape[-2]), float(adv_b.shape[-1])
+                            cx = raw_xywh[:, 0] / max(img_w, 1.0)
+                            cy = raw_xywh[:, 1] / max(img_h, 1.0)
+                            bw = raw_xywh[:, 2] / max(img_w, 1.0)
+                            bh = raw_xywh[:, 3] / max(img_h, 1.0)
+                            pre_xyxy = np.stack([cx - bw * 0.5, cy - bh * 0.5, cx + bw * 0.5, cy + bh * 0.5], axis=-1)
+                            pre_scores = max_cls_p[tgt_mask].detach().cpu().numpy()
+                            pre_labels = np.full(len(pre_xyxy), target_class_idx, dtype=int)
+                            pre_m = match_detections_against_gt(pre_xyxy, pre_scores, pre_labels, gt_b, gt_l, target_cls=target_class_idx)
+                            pre_phantom_cnt = int(pre_m["phantoms"])
                     elif yolo_raw_preds.shape[-1] == 6:
                         # YOLOv10 one-to-one head [300, 6] (x1, y1, x2, y2, conf, cls)
                         pre_cnt = int((yolo_raw_preds[i, :, 4] >= 0.35).sum().item())
@@ -368,14 +391,17 @@ def run_streaming_condition_eval(
                 det_dict = {"boxes": ypb, "scores": yps, "labels": ypl}
                 yolo_batch_dets.append(det_dict)
 
-                gt_b = gt_list[global_idx]["boxes_xyxy"] if global_idx < len(gt_list) else np.zeros((0, 4))
-                gt_l = gt_list[global_idx]["labels"] if global_idx < len(gt_list) else np.zeros((0,), dtype=int)
                 m_res = match_detections_against_gt(ypb, yps, ypl, gt_b, gt_l, target_cls=target_class_idx)
                 m_res["image_id"] = int(image_ids[global_idx]) if image_ids is not None and global_idx < len(image_ids) else global_idx
+                post_phantom_cnt = int(m_res["phantoms"])
+                if pre_phantom_cnt < post_phantom_cnt:
+                    pre_phantom_cnt = post_phantom_cnt
                 matched_stats.append(m_res)
                 displacement_rates.append(0.0)
                 yolo_pre_nms.append(pre_cnt)
                 yolo_post_nms.append(post_cnt)
+                yolo_pre_nms_phantoms.append(pre_phantom_cnt)
+                yolo_post_nms_phantoms.append(post_phantom_cnt)
 
             post_bench_all.extend(yolo_batch_dets)
             post_oper_all.extend(yolo_batch_dets)
@@ -654,6 +680,8 @@ def run_streaming_condition_eval(
         res["yolo_preds"] = yolo_preds if not is_yolo else post_bench_all
         res["yolo_pre_nms"] = yolo_pre_nms
         res["yolo_post_nms"] = yolo_post_nms
+        res["yolo_pre_nms_phantoms"] = yolo_pre_nms_phantoms
+        res["yolo_post_nms_phantoms"] = yolo_post_nms_phantoms
         if yolo_pre_nms and yolo_post_nms:
             rej_list = [float((1.0 - post / max(pre, 1)) * 100.0) for pre, post in zip(yolo_pre_nms, yolo_post_nms)]
             res["yolo_rejection_rate_mean"] = float(np.mean(rej_list))
@@ -661,6 +689,15 @@ def run_streaming_condition_eval(
         else:
             res["yolo_rejection_rate_mean"] = 0.0
             res["yolo_rejection_per_image"] = []
+        if yolo_pre_nms_phantoms and yolo_post_nms_phantoms:
+            tot_pre_ph = float(sum(yolo_pre_nms_phantoms))
+            tot_post_ph = float(sum(yolo_post_nms_phantoms))
+            res["yolo_phantom_rejection_rate_global"] = float((1.0 - tot_post_ph / max(tot_pre_ph, 1.0)) * 100.0) if tot_pre_ph > 0 else 0.0
+            ph_rej_list = [float((1.0 - post / pre) * 100.0) for pre, post in zip(yolo_pre_nms_phantoms, yolo_post_nms_phantoms) if pre > 0]
+            res["yolo_phantom_rejection_rate_mean"] = float(np.mean(ph_rej_list)) if ph_rej_list else 0.0
+        else:
+            res["yolo_phantom_rejection_rate_global"] = 0.0
+            res["yolo_phantom_rejection_rate_mean"] = 0.0
 
     gc.collect()
     return res

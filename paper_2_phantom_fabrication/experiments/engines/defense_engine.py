@@ -170,10 +170,14 @@ def run_comprehensive_defense_evaluation(
         target_cls=target_class_idx,
     )
 
-    # 4. Controlled 2x2 Adaptive Attack Ablation: tách bạch loss (DC vs Standard) khỏi budget (T=8 vs T_high)
-    logger.info(f"  [4/5] Đánh giá Controlled Adaptive Attack (T=8 vs T={adaptive_steps_high}, DC vs DQF)...")
+    # 4. Controlled 2x2 Adaptive Attack Ablation: tách bạch loss (DC vs Standard) khỏi budget (T=8 vs T_high) cho cả EQF và DQF
+    logger.info(f"  [4/5] Đánh giá Controlled Adaptive Attack (T=8 vs T={adaptive_steps_high}, DC vs EQF/DQF)...")
     adaptive_matrix: Dict[str, Any] = {}
     adaptive_configs = [
+        ("EQF_T8", "EQF", 8, 0.0),
+        ("DC_EQF_T8", "DC_EQF", 8, ADAPTIVE_DISPERSION_WEIGHT),
+        (f"EQF_T{adaptive_steps_high}", "EQF", int(adaptive_steps_high), 0.0),
+        (f"DC_EQF_T{adaptive_steps_high}", "DC_EQF", int(adaptive_steps_high), ADAPTIVE_DISPERSION_WEIGHT),
         ("DQF_T8", "DQF", 8, 0.0),
         ("DC_DQF_T8", "DC_DQF", 8, ADAPTIVE_DISPERSION_WEIGHT),
         (f"DQF_T{adaptive_steps_high}", "DQF", int(adaptive_steps_high), 0.0),

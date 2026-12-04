@@ -369,7 +369,7 @@ def _generate_figure2_displacement_tradeoff(data: Dict[str, Any], f_dir: Path) -
         ax2.set_ylim(0.0, 1.05)
         ax2.set_xlabel("Foreground Proposal Displacement Rate (%)")
         ax2.set_ylabel("Empirical Cumulative Probability")
-        ax2.set_title("(b) Displacement Severity Distribution (ECDF)", fontweight="bold")
+        ax2.set_title(f"(b) Displacement ECDF (N={len(untargeted_raw)}, Seed 42)", fontweight="bold")
         ax2.legend(loc="upper left", frameon=True, fontsize=8.5)
         ax2.grid(True, linestyle="--", alpha=0.5)
 
@@ -410,23 +410,27 @@ def _generate_figure3_downstream_cyberphysical_impact(data: Dict[str, Any], f_di
         colors = ["#2ca02c", "#d62728"]
 
         bars = ax1.bar(conditions, latencies, width=0.45, color=colors, edgecolor="black", alpha=0.85)
-        ax1.set_ylabel("Hungarian Association Latency (ms)")
+        ax1.set_ylabel("Median Hungarian Latency (ms)")
         ax1.set_title("(a) Multi-Object Tracking Latency & Cardinality", fontweight="bold")
         ax1.grid(axis="y", linestyle="--", alpha=0.5)
 
         c_dim_str = str(clean_dim).replace(" ", "")
         a_dim_str = str(adv_dim).replace(" ", "")
+        c_mean = bytetrack.get("clean_latency_mean_ms")
+        a_mean = bytetrack.get("adv_latency_mean_ms")
+        c_lbl = f"Med: {clean_lat:.4f} ms" + (f" (Mean: {c_mean:.4f})" if c_mean else "") + f"\n(Matrix: {c_dim_str})"
+        a_lbl = f"Med: {adv_lat:.4f} ms" + (f" (Mean: {a_mean:.4f})" if a_mean else "") + f"\n(Matrix: {a_dim_str})"
 
         ax1.annotate(
-            f"{clean_lat:.4f} ms\n(Matrix: {c_dim_str})",
+            c_lbl,
             xy=(bars[0].get_x() + bars[0].get_width() / 2, clean_lat),
-            xytext=(0, 4), textcoords="offset points", ha="center", va="bottom", fontsize=8.5,
+            xytext=(0, 4), textcoords="offset points", ha="center", va="bottom", fontsize=7.8,
         )
         ax1.annotate(
-            f"{adv_lat:.4f} ms\n(Matrix: {a_dim_str})",
+            a_lbl,
             xy=(bars[1].get_x() + bars[1].get_width() / 2, adv_lat),
             xytext=(0, 4), textcoords="offset points", ha="center", va="bottom",
-            fontsize=8.5, fontweight="bold", color="#d62728",
+            fontsize=7.8, fontweight="bold", color="#d62728",
         )
         ax1.set_ylim(0, max(max(latencies), 1e-4) * 1.45)
 
@@ -628,7 +632,7 @@ def _generate_figure5_pareto_frontier(data: Dict[str, Any], f_dir: Path) -> bool
 
         ax.set_xlabel("Clean Object Retention (%)", fontweight="bold")
         ax.set_ylabel("EQF Phantom Rejection Rate (%)", fontweight="bold")
-        ax.set_title("Defense Pareto Frontier: Clean Utility vs Phantom Rejection", fontweight="bold")
+        ax.set_title("Defense Pareto Frontier (Held-Out N=200, Seed 2024)", fontweight="bold")
         ax.grid(True, linestyle="--", alpha=0.5)
         ax.legend(loc="best", frameon=True)
         plt.tight_layout()

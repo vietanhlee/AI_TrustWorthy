@@ -67,6 +67,7 @@ def run_stage_2_downstream_eval(
     model_name: Optional[str] = None,
     seed: int = 42,
     random_start: bool = False,
+    pgd_steps: int = 8,
     output_dir: Optional[Union[str, Path]] = None,
 ) -> Dict[str, Any]:
     """Thực thi đánh giá chuyển giao liên lớp, hình học đồng tâm và proxy Downstream (Table 3)."""
@@ -117,13 +118,13 @@ def run_stage_2_downstream_eval(
         logger.info(f"  [1/4 Cross-Class] Chế tạo Phantom DQF cho lớp: {c_name} (ID={c_idx})...")
         if not skip_cache_gen:
             cf = find_cache_file(
-                attack="DQF", eps_num=16, steps=8, target_class_idx=c_idx,
+                attack="DQF", eps_num=16, steps=pgd_steps, target_class_idx=c_idx,
                 n_eval=n_eval, cache_dir=cdir, model_tag=m_tag, pgd_seed=seed if random_start else None,
             )
             if cf is None or force_recompute:
                 generate_single_attack_cache(
                     model=model, dataloader=dataloader, cohort=cohort, attack_name="DQF",
-                    eps_int=16, steps=8, target_class_idx=c_idx, cache_dir=cdir,
+                    eps_int=16, steps=pgd_steps, target_class_idx=c_idx, cache_dir=cdir,
                     device=device, force_recompute=force_recompute, model_tag=m_tag,
                     random_start=random_start, pgd_seed=seed if random_start else None,
                 )
@@ -131,7 +132,7 @@ def run_stage_2_downstream_eval(
         out_c = run_streaming_condition_eval(
             model=model, dataloader=dataloader, cohort=cohort, condition_type="DQF",
             target_class_idx=c_idx, attack_eps=16.0 / 255.0, attack_alpha=2.0 / 255.0,
-            attack_steps=8, cache_dir=cdir, device=device, detector_backend="rtdetr",
+            attack_steps=pgd_steps, cache_dir=cdir, device=device, detector_backend="rtdetr",
             skip_cache_gen=skip_cache_gen, force_recompute=force_recompute, model_tag=m_tag,
             random_start=random_start, pgd_seed=seed if random_start else None,
         )
@@ -173,14 +174,14 @@ def run_stage_2_downstream_eval(
     pgd_out = run_streaming_condition_eval(
         model=model, dataloader=dataloader, cohort=cohort, condition_type="Untargeted_PGD",
         target_class_idx=1, attack_eps=16.0 / 255.0, attack_alpha=2.0 / 255.0,
-        attack_steps=8, clean_topk_reference=clean_topk_ref, cache_dir=cdir, device=device,
+        attack_steps=pgd_steps, clean_topk_reference=clean_topk_ref, cache_dir=cdir, device=device,
         detector_backend="rtdetr", skip_cache_gen=skip_cache_gen, force_recompute=force_recompute,
         model_tag=m_tag, random_start=random_start, pgd_seed=seed if random_start else None,
     )
     eqf_out = run_streaming_condition_eval(
         model=model, dataloader=dataloader, cohort=cohort, condition_type="EQF",
         target_class_idx=1, attack_eps=16.0 / 255.0, attack_alpha=2.0 / 255.0,
-        attack_steps=8, clean_topk_reference=clean_topk_ref, cache_dir=cdir, device=device,
+        attack_steps=pgd_steps, clean_topk_reference=clean_topk_ref, cache_dir=cdir, device=device,
         detector_backend="rtdetr", skip_cache_gen=skip_cache_gen, force_recompute=force_recompute,
         model_tag=m_tag, random_start=random_start, pgd_seed=seed if random_start else None,
         compute_geometry=True,
@@ -188,7 +189,7 @@ def run_stage_2_downstream_eval(
     dqf_out = run_streaming_condition_eval(
         model=model, dataloader=dataloader, cohort=cohort, condition_type="DQF",
         target_class_idx=1, attack_eps=16.0 / 255.0, attack_alpha=2.0 / 255.0,
-        attack_steps=8, clean_topk_reference=clean_topk_ref, cache_dir=cdir, device=device,
+        attack_steps=pgd_steps, clean_topk_reference=clean_topk_ref, cache_dir=cdir, device=device,
         detector_backend="rtdetr", skip_cache_gen=skip_cache_gen, force_recompute=force_recompute,
         model_tag=m_tag, random_start=random_start, pgd_seed=seed if random_start else None,
         compute_geometry=True,
