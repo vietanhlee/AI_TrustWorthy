@@ -63,8 +63,12 @@ def find_cache_file(
     if target_tagged.exists():
         return target_tagged
 
-    # 2. Tìm kiếm các file tagged có n >= n_eval
-    tagged_candidates = sorted(list(cdir.glob(f"adv_cache_{mtag}_{attack}_{ep_str}*.npz")), key=lambda p: p.stat().st_size, reverse=True)
+    # 2. Tìm kiếm các file tagged có n >= n_eval (khớp chính xác biên eps{N}_ hoặc eps{N}.npz để eps1 không bao giờ khớp nhầm eps16)
+    exact_tagged_alias = cdir / f"adv_cache_{mtag}_{attack}_{ep_str}.npz"
+    tagged_candidates = list(cdir.glob(f"adv_cache_{mtag}_{attack}_{ep_str}_*.npz"))
+    if exact_tagged_alias.exists():
+        tagged_candidates.append(exact_tagged_alias)
+    tagged_candidates = sorted(tagged_candidates, key=lambda p: p.stat().st_size, reverse=True)
     for cand in tagged_candidates:
         try:
             with np.load(cand, mmap_mode="r") as data:
@@ -78,7 +82,11 @@ def find_cache_file(
     if target_legacy.exists():
         return target_legacy
 
-    legacy_candidates = sorted(list(cdir.glob(f"adv_cache_{attack}_{ep_str}*.npz")), key=lambda p: p.stat().st_size, reverse=True)
+    exact_legacy_alias = cdir / f"adv_cache_{attack}_{ep_str}.npz"
+    legacy_candidates = list(cdir.glob(f"adv_cache_{attack}_{ep_str}_*.npz"))
+    if exact_legacy_alias.exists():
+        legacy_candidates.append(exact_legacy_alias)
+    legacy_candidates = sorted(legacy_candidates, key=lambda p: p.stat().st_size, reverse=True)
     for cand in legacy_candidates:
         # Bỏ qua file thuộc model khác nếu có tag rõ ràng
         cand_name = cand.name

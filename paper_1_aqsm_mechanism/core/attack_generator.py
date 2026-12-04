@@ -1637,7 +1637,7 @@ class DETRAttackGenerator:
         top_k_queries: int = 20,
         lambda_conf_preserve: float = 0.5,
         restarts: int = 1,
-        random_start: bool = False,
+        random_start: bool = True,
         image_ids: Optional[Sequence[int]] = None,
     ) -> torch.Tensor:
         """
