@@ -1,23 +1,23 @@
 % --- TABLE1_ABLATION ---
 \begin{table}[!htbp]
 \centering
-\caption{Component-wise ablation of the Tripartite AQSM Objective on COCO val2017 ($N = 300$ images, $640 \times 640$). Evaluates mAP@50, Top-300 proposal overlap with clean baseline, and Ground-Truth foreground eviction rate.}
+\caption{Component-wise ablation of the Tripartite AQSM Objective on COCO val2017 ($N = 500$ images, $640 \times 640$). Evaluates mAP@50, Top-300 proposal overlap with clean baseline, and Ground-Truth clean-score proxy eviction rate.}
 \label{tab:tab1_ablation}
 \resizebox{\textwidth}{!}{%
 \begin{tabular}{lcccc}
 \toprule
-\textbf{AQSM Formulation / Loss Variant} & \textbf{mAP@50 [Rel. Drop]} & \textbf{Top-300 Overlap} & \textbf{Evicted Top-15 FG} & \textbf{Dominant Failure Mode} \\
+\textbf{AQSM Formulation / Loss Variant} & \textbf{mAP@50 [Rel. Drop]} & \textbf{Top-300 Overlap} & \textbf{Evicted Top-15 Clean Proxy} & \textbf{Dominant Failure Mode} \\
 \midrule
-Clean Baseline (No Attack) & 66.93\% [---] & 100.0\% & 0.0\% & Nominal inference \\
+Clean Baseline (No Attack) & 66.05\% [---] & 100.0\% & 0.0\% & Nominal inference \\
 \midrule
-Margin-Ranking Loss only ($\mathcal{L}_{\mathrm{rank}}$) & 7.03\% [$-$89.5\%] & 19.0\% & 96.7\% & Margin-ranking inversion only \\
-Foreground Suppression Loss only ($\mathcal{L}_{\mathrm{suppr}}$) & 3.71\% [$-$94.5\%] & 17.5\% & 97.9\% & Foreground confidence suppression only \\
-Distal Background Elevation only ($\mathcal{L}_{\mathrm{elev}}$) & 7.51\% [$-$88.8\%] & 18.0\% & 59.4\% & Distal background elevation only \\
-$\mathcal{L}_{\mathrm{suppr}} + \mathcal{L}_{\mathrm{rank}}$ & 5.54\% [$-$91.7\%] & 18.7\% & 96.4\% & Suppression + margin ranking \\
-$\mathcal{L}_{\mathrm{suppr}} + \mathcal{L}_{\mathrm{elev}}$ & 2.10\% [$-$96.9\%] & 12.9\% & 98.2\% & Suppression + distal elevation \\
-$\mathcal{L}_{\mathrm{rank}} + \mathcal{L}_{\mathrm{elev}}$ & 4.96\% [$-$92.6\%] & 17.2\% & 95.8\% & Dual-boundary ranking + elevation \\
+Margin-Ranking Loss only ($\mathcal{L}_{\mathrm{rank}}$) & 4.06\% [$-$93.6\%] & 18.6\% & 97.1\% & Margin-ranking inversion only \\
+Foreground Suppression Loss only ($\mathcal{L}_{\mathrm{suppr}}$) & 2.66\% [$-$95.8\%] & 17.4\% & 98.0\% & Foreground confidence suppression only \\
+Distal Background Elevation only ($\mathcal{L}_{\mathrm{elev}}$) & 5.00\% [$-$92.1\%] & 17.7\% & 59.0\% & Distal background elevation only \\
+$\mathcal{L}_{\mathrm{suppr}} + \mathcal{L}_{\mathrm{rank}}$ & 3.58\% [$-$94.3\%] & 18.8\% & 96.6\% & Suppression + margin ranking \\
+$\mathcal{L}_{\mathrm{suppr}} + \mathcal{L}_{\mathrm{elev}}$ & 2.06\% [$-$96.8\%] & 12.6\% & 98.4\% & Suppression + distal elevation \\
+$\mathcal{L}_{\mathrm{rank}} + \mathcal{L}_{\mathrm{elev}}$ & 3.04\% [$-$95.2\%] & 17.1\% & 96.3\% & Dual-boundary ranking + elevation \\
 \midrule
-\textbf{Full Tripartite AQSM} & \textbf{4.05\% [$-$94.0\%]} & \textbf{16.1\%} & \textbf{97.2\%} & \textbf{Compound Eviction \& Misrouting} \\
+\textbf{Full Tripartite AQSM} & \textbf{3.84\% [$-$94.2\%]} & \textbf{16.8\%} & \textbf{96.6\%} & \textbf{Compound Eviction \& Misrouting} \\
 \bottomrule
 \end{tabular}%
 }
@@ -27,18 +27,19 @@ $\mathcal{L}_{\mathrm{rank}} + \mathcal{L}_{\mathrm{elev}}$ & 4.96\% [$-$92.6\%]
 % --- TABLE2_MAIN_BENCHMARK ---
 \begin{table}[!htbp]
 \centering
-\caption{COCO val2017 object detection performance (mAP@50 and mAP@50:95, $N = 300$ images, 80 semantic categories) on \texttt{PekingU/rtdetr\_r18vd} at native $640 \times 640$ resolution across controls and adversarial threat tiers.}
+\caption{COCO val2017 object detection performance (mAP@50 and mAP@50:95, $N = 500$ images, 80 semantic categories) on \texttt{PekingU/rtdetr\_r18vd} at native $640 \times 640$ resolution across controls and adversarial threat tiers.}
 \label{tab:tab2_main_benchmark}
 \resizebox{\textwidth}{!}{%
 \begin{tabular}{lcccccc}
 \toprule
 \textbf{Threat Tier \& Condition} & \textbf{mAP@50 [Rel. Drop]} & \textbf{mAP@50:95 [Rel.]} & \textbf{Active Boxes} & \textbf{$\text{ASR}_{\text{obj}}$ [CI 95\%]} & \textbf{$\text{ASR}_{\text{silence}}$ [CI 95\%]} & \textbf{$\text{ASR}_{\text{starve}}$ [CI 95\%]} \\
 \midrule
-Nominal Clean Baseline & 66.93\% [Ref.] & 50.24\% [Ref.] & $8.54 \pm 9.06$ & 0.0\% [Reference] & 0.0\% [Reference] & --- \\
+Nominal Clean Baseline & 66.05\% [Ref.] & 49.50\% [Ref.] & $7.98 \pm 7.85$ & 0.0\% [Reference] & 0.0\% [Reference] & --- \\
+Gaussian Noise ($\sigma = 16/255$) & 62.30\% [$-$5.7\%] & 46.42\% [$-$6.2\%] & --- & --- & --- & --- \\
 \midrule
-Tier C: AQSM ($\epsilon = 16/255$) & \textbf{4.05\% [$-$94.0\%]} & \textbf{2.10\% [$-$95.8\%]} & $17.68 \pm 11.14$ & --- & --- & --- \\
-Tier B: Query Vanishing ($\epsilon = 16/255$) & 1.32\% [$-$98.0\%] & 0.65\% [$-$98.7\%] & $0.74 \pm 1.05$ & --- & --- & --- \\
-Tier B: Standard Task PGD ($\epsilon = 16/255$) & 0.35\% [$-$99.5\%] & 0.05\% [$-$99.9\%] & $46.43 \pm 19.91$ & --- & --- & --- \\
+Tier C: AQSM ($\epsilon = 16/255$) & \textbf{3.84\% [$-$94.2\%]} & \textbf{2.02\% [$-$95.9\%]} & $19.62 \pm 13.02$ & --- & --- & --- \\
+Tier B: Query Vanishing ($\epsilon = 16/255$) & 1.31\% [$-$98.0\%] & 0.62\% [$-$98.7\%] & $0.76 \pm 1.15$ & --- & --- & --- \\
+Tier B: Standard Task PGD ($\epsilon = 16/255$) & 0.32\% [$-$99.5\%] & 0.09\% [$-$99.8\%] & $46.08 \pm 19.86$ & --- & --- & --- \\
 \bottomrule
 \end{tabular}%
 }
@@ -48,7 +49,7 @@ Tier B: Standard Task PGD ($\epsilon = 16/255$) & 0.35\% [$-$99.5\%] & 0.05\% [$
 % --- TABLE3_CAUSAL_SURGERY ---
 \begin{table}[!htbp]
 \centering
-\caption{Factorial interventional failure decomposition on the COCO val2017 benchmark at native $640 \times 640$ resolution (evaluation cohort $N = 300$ images, valid intra-subject $N = 299$ with $\text{df} = [1, 298]$; verifiable via \texttt{outputs/data\_provenance\_manifest.json}). Reports COCO-style mAP@50 (\%), relative retention (\% of Arm A 66.93\%), and $\Delta$ vs.\ Arm A/B.}
+\caption{Factorial interventional failure decomposition on the COCO val2017 benchmark at native $640 \times 640$ resolution (evaluation cohort $N = 4,500$ images, valid intra-subject $N = 4,458$ with $\text{df} = [1, 4457]$; verifiable via \texttt{outputs/data\_provenance\_manifest.json}). Reports COCO-style mAP@50 (\%), relative retention (\% of Arm A 63.34\%), and $\Delta$ vs.\ Arm A/B.}
 \label{tab:tab3_causal_surgery}
 \resizebox{\textwidth}{!}{%
 \begin{tabular}{lccc}
@@ -56,20 +57,20 @@ Tier B: Standard Task PGD ($\epsilon = 16/255$) & 0.35\% [$-$99.5\%] & 0.05\% [$
 \textbf{Intervention Arm / Factor} & \textbf{AQSM} & \textbf{PGD Vanishing} & \textbf{Standard Task PGD} \\
 & mAP@50 (Rel.) / $\Delta$ [95\% CI] & mAP@50 (Rel.) / $\Delta$ [95\% CI] & mAP@50 (Rel.) / $\Delta$ [95\% CI] \\
 \midrule
-Arm A: Clean Baseline ($M_{\mathrm{clean}} + Q_{\mathrm{clean}}[\mathcal{I}_{\mathrm{clean}}]$) & 66.93\% (100.0\%) [Ref.] & 66.93\% (100.0\%) [Ref.] & 66.93\% (100.0\%) [Ref.] \\
-Arm B: Full Attack ($M_{\mathrm{adv}} + Q_{\mathrm{adv}}[\mathcal{I}_{\mathrm{adv}}]$) & 4.05\% (6.0\%) [$-$62.88 pp] & 1.32\% (2.0\%) [$-$65.61 pp] & 0.35\% (0.5\%) [$-$66.58 pp] \\
-Arm $\text{C}_{\text{full}}$: Adv Mem + Clean Prior ($M_{\mathrm{adv}} + Q_{\mathrm{clean}}$) & 9.31\% (13.9\%) [$-$57.62 pp] & 5.23\% (7.8\%) [$-$61.70 pp] & 2.16\% (3.2\%) [$-$64.77 pp] \\
-Arm $\text{C}_{\text{index}}$: Adv Mem + Adv Feat at Clean Idx ($M_{\mathrm{adv}} + Q_{\mathrm{adv}}[\mathcal{I}_{\mathrm{clean}}]$) & 4.86\% (7.3\%) [$-$62.07 pp] & 1.95\% (2.9\%) [$-$64.98 pp] & 1.08\% (1.6\%) [$-$65.84 pp] \\
-Arm $\text{D}_{\text{full}}$: Clean Mem + Adv Prior ($M_{\mathrm{clean}} + Q_{\mathrm{adv}}$) & 30.37\% (45.4\%) [$-$36.55 pp] & 42.92\% (64.1\%) [$-$24.00 pp] & 26.78\% (40.0\%) [$-$40.14 pp] \\
-Arm $\text{D}_{\text{index}}$: Clean Mem + Adv Idx ($M_{\mathrm{clean}} + Q_{\mathrm{clean}}[\mathcal{I}_{\mathrm{adv}}]$) & 39.11\% (58.4\%) [$-$27.82 pp] & 52.94\% (79.1\%) [$-$13.99 pp] & 42.52\% (63.5\%) [$-$24.41 pp] \\
+Arm A: Clean Baseline ($M_{\mathrm{clean}} + Q_{\mathrm{clean}}[\mathcal{I}_{\mathrm{clean}}]$) & 63.34\% (100.0\%) [Ref.] & 63.34\% (100.0\%) [Ref.] & 63.34\% (100.0\%) [Ref.] \\
+Arm B: Full Attack ($M_{\mathrm{adv}} + Q_{\mathrm{adv}}[\mathcal{I}_{\mathrm{adv}}]$) & 3.25\% (5.1\%) [$-$60.10 pp] & 0.75\% (1.2\%) [$-$62.60 pp] & 0.14\% (0.2\%) [$-$63.20 pp] \\
+Arm $\text{C}_{\text{full}}$: Adv Mem + Clean Prior ($M_{\mathrm{adv}} + Q_{\mathrm{clean}}$) & 7.84\% (12.4\%) [$-$55.50 pp] & 3.04\% (4.8\%) [$-$60.31 pp] & 0.75\% (1.2\%) [$-$62.60 pp] \\
+Arm $\text{C}_{\text{index}}$: Adv Mem + Adv Feat at Clean Idx ($M_{\mathrm{adv}} + Q_{\mathrm{adv}}[\mathcal{I}_{\mathrm{clean}}]$) & 4.13\% (6.5\%) [$-$59.22 pp] & 1.10\% (1.7\%) [$-$62.25 pp] & 0.21\% (0.3\%) [$-$63.13 pp] \\
+Arm $\text{D}_{\text{full}}$: Clean Mem + Adv Prior ($M_{\mathrm{clean}} + Q_{\mathrm{adv}}$) & 26.94\% (42.5\%) [$-$36.40 pp] & 38.07\% (60.1\%) [$-$25.27 pp] & 25.44\% (40.2\%) [$-$37.90 pp] \\
+Arm $\text{D}_{\text{index}}$: Clean Mem + Adv Idx ($M_{\mathrm{clean}} + Q_{\mathrm{clean}}[\mathcal{I}_{\mathrm{adv}}]$) & 34.52\% (54.5\%) [$-$28.83 pp] & 48.90\% (77.2\%) [$-$14.44 pp] & 41.11\% (64.9\%) [$-$22.24 pp] \\
 \midrule
 \textbf{Repeated-Measures ANOVA} & & & \\
-Main Effect Memory ($\text{ME}_M$) & $-42.95$ pp [$-45.49, -40.37$] & $-54.60$ pp [$-57.55, -51.84$] & $-60.72$ pp [$-63.37, -58.05$] \\
-$\eta_p^2$ (F-statistic, $p$-value) & $\eta_p^2 = 0.784$ ($F=1084.1, N/A$) & $\eta_p^2 = 0.830$ ($F=1452.8, N/A$) & $\eta_p^2 = 0.877$ ($F=2131.2, N/A$) \\
-Main Effect Query ($\text{ME}_Q$) & $-27.94$ pp [$-29.88, -25.99$] & $-19.19$ pp [$-20.85, -17.52$] & $-19.90$ pp [$-21.42, -18.43$] \\
-$\eta_p^2$ (F-statistic, $p$-value) & $\eta_p^2 = 0.709$ ($F=725.2, N/A$) & $\eta_p^2 = 0.622$ ($F=490.1, N/A$) & $\eta_p^2 = 0.692$ ($F=668.7, N/A$) \\
-Interaction ($M \times Q$) & $+10.06$ pp [$+7.77, +12.27$] & $+2.82$ pp [$+0.81, +4.74$] & $+13.61$ pp [$+12.03, +15.27$] \\
-$\eta_p^2$ (F-statistic, $p$-value) & $\eta_p^2 = 0.203$ ($F=75.9, N/A$) & $\eta_p^2 = 0.025$ ($F=7.6, N/A$) & $\eta_p^2 = 0.478$ ($F=272.6, N/A$) \\
+Main Effect Memory ($\text{ME}_M$) & $-42.77$ pp [$-43.40, -42.13$] & $-52.82$ pp [$-53.55, -52.13$] & $-61.25$ pp [$-61.94, -60.60$] \\
+$\eta_p^2$ (F-statistic, $p$-value) & $\eta_p^2 = 0.786$ ($F=16365.1, N/A$) & $\eta_p^2 = 0.828$ ($F=21494.8, N/A$) & $\eta_p^2 = 0.879$ ($F=32234.7, N/A$) \\
+Main Effect Query ($\text{ME}_Q$) & $-26.42$ pp [$-26.95, -25.89$] & $-19.42$ pp [$-19.87, -18.99$] & $-19.10$ pp [$-19.50, -18.71$] \\
+$\eta_p^2$ (F-statistic, $p$-value) & $\eta_p^2 = 0.690$ ($F=9904.1, N/A$) & $\eta_p^2 = 0.615$ ($F=7129.4, N/A$) & $\eta_p^2 = 0.674$ ($F=9214.2, N/A$) \\
+Interaction ($M \times Q$) & $+9.98$ pp [$+9.44, +10.54$] & $+1.02$ pp [$+0.49, +1.53$] & $+12.47$ pp [$+12.02, +12.91$] \\
+$\eta_p^2$ (F-statistic, $p$-value) & $\eta_p^2 = 0.200$ ($F=1115.2, N/A$) & $\eta_p^2 = 0.003$ ($F=15.3, N/A$) & $\eta_p^2 = 0.414$ ($F=3143.8, N/A$) \\
 \bottomrule
 \end{tabular}%
 }
@@ -79,24 +80,24 @@ $\eta_p^2$ (F-statistic, $p$-value) & $\eta_p^2 = 0.203$ ($F=75.9, N/A$) & $\eta
 % --- TABLE4_ANOVA_DECOMP ---
 \begin{table}[!htbp]
 \centering
-\caption{ANOVA Factorial Decomposition and Interventional-Protocol Attribution across Attack Formulations on COCO val2017 ($640 \times 640$; evaluation cohort $N = 300$ images, valid intra-subject $N = 299$, $\text{df}_1 = 1, \text{df}_2 = 298$). Highlights that query prior displacement represents an essential secondary protocol attribution under AQSM ($\eta_p^2 = 0.709$), in contrast to Query Vanishing where degradation concentrates in memory ($\eta_p^2 = 0.830$).}
+\caption{ANOVA Factorial Decomposition and Interventional-Protocol Attribution across Attack Formulations on COCO val2017 ($640 \times 640$; evaluation cohort $N = 4,500$ images, valid intra-subject $N = 4,458$, $\text{df}_1 = 1, \text{df}_2 = 4457$). Highlights that query prior displacement represents an essential secondary protocol attribution under AQSM ($\eta_p^2 = 0.690$), in contrast to Query Vanishing where degradation concentrates in memory ($\eta_p^2 = 0.828$).}
 \label{tab:tab4_anova_decomp}
 \resizebox{\textwidth}{!}{%
 \begin{tabular}{lcccccc}
 \toprule
 \textbf{Attack Formulation} & \textbf{Factor} & \textbf{Sum of Squares} & \textbf{df} & \textbf{Mean Square} & \textbf{$F$-Statistic} & \textbf{Partial $\eta_p^2$} \\
 \midrule
-\multirow{3}{*}{AQSM (Probe)} & Memory ($M$) & 551657.9 & 1 & 551657.9 & 1084.1 & 0.784 ($N/A$) \\
-& Query Prior ($Q$) & 233340.7 & 1 & 233340.7 & 725.2 & 0.709 ($N/A$) \\
-& Interaction ($M \times Q$) & 30251.9 & 1 & 30251.9 & 75.9 & 0.203 ($N/A$) \\
+\multirow{3}{*}{AQSM (Probe)} & Memory ($M$) & 8154812.5 & 1 & 8154812.5 & 16365.1 & 0.786 ($N/A$) \\
+& Query Prior ($Q$) & 3112415.5 & 1 & 3112415.5 & 9904.1 & 0.690 ($N/A$) \\
+& Interaction ($M \times Q$) & 444375.8 & 1 & 444375.8 & 1115.2 & 0.200 ($N/A$) \\
 \midrule
-\multirow{3}{*}{PGD Vanishing} & Memory ($M$) & 891463.7 & 1 & 891463.7 & 1452.8 & 0.830 ($N/A$) \\
-& Query Prior ($Q$) & 110114.1 & 1 & 110114.1 & 490.1 & 0.622 ($N/A$) \\
-& Interaction ($M \times Q$) & 2373.3 & 1 & 2373.3 & 7.6 & 0.025 ($N/A$) \\
+\multirow{3}{*}{PGD Vanishing} & Memory ($M$) & 12438405.7 & 1 & 12438405.7 & 21494.8 & 0.828 ($N/A$) \\
+& Query Prior ($Q$) & 1681636.5 & 1 & 1681636.5 & 7129.4 & 0.615 ($N/A$) \\
+& Interaction ($M \times Q$) & 4606.5 & 1 & 4606.5 & 15.3 & 0.003 ($N/A$) \\
 \midrule
-\multirow{3}{*}{Standard Task PGD} & Memory ($M$) & 1102402.9 & 1 & 1102402.9 & 2131.2 & 0.877 ($N/A$) \\
-& Query Prior ($Q$) & 118415.8 & 1 & 118415.8 & 668.7 & 0.692 ($N/A$) \\
-& Interaction ($M \times Q$) & 55357.7 & 1 & 55357.7 & 272.6 & 0.478 ($N/A$) \\
+\multirow{3}{*}{Standard Task PGD} & Memory ($M$) & 16723355.6 & 1 & 16723355.6 & 32234.7 & 0.879 ($N/A$) \\
+& Query Prior ($Q$) & 1627091.9 & 1 & 1627091.9 & 9214.2 & 0.674 ($N/A$) \\
+& Interaction ($M \times Q$) & 692929.2 & 1 & 692929.2 & 3143.8 & 0.414 ($N/A$) \\
 \bottomrule
 \end{tabular}%
 }
@@ -106,16 +107,16 @@ $\eta_p^2$ (F-statistic, $p$-value) & $\eta_p^2 = 0.203$ ($F=75.9, N/A$) & $\eta
 % --- TABLE5_MEMORY_SCALES ---
 \begin{table}[!htbp]
 \centering
-\caption{Encoder memory feature perturbation on COCO val2017 at native $640 \times 640$ resolution across feature scales ($S_3, S_4, S_5$) and semantic regions (GT Foreground tokens vs.\ Background tokens). Evaluated on $N = 300$ cohort.}
+\caption{Encoder memory feature perturbation on COCO val2017 at native $640 \times 640$ resolution across feature scales ($S_3, S_4, S_5$) and semantic regions (GT Foreground tokens vs.\ Background tokens). Evaluated on $N = 4,500$ cohort.}
 \label{tab:tab5_memory_scales}
 \resizebox{\textwidth}{!}{%
 \begin{tabular}{lcccccc}
 \toprule
 \textbf{Condition} & \textbf{Overall Cosine} & \textbf{Per-Scale Cosine ($S_3/S_4/S_5$)} & \textbf{FG Rel. $\ell_2$} & \textbf{BG Rel. $\ell_2$} & \textbf{FG/BG Ratio} & \textbf{Cosine Gap ($S_5 - S_4$)} \\
 \midrule
-PGD Vanishing ($T = 15$) & 0.6888 & 0.704 / 0.639 / 0.646 & 0.7732 & 0.7955 & 0.9720 & +0.008 \\
-AQSM Probe ($T = 15$) & \textbf{0.6140} & \textbf{0.630 / 0.551 / 0.612} & \textbf{0.8358} & \textbf{0.9084} & \textbf{0.9201} & \textbf{+0.061} \\
-Standard Task PGD ($T = 15$) & 0.6031 & 0.628 / 0.512 / 0.562 & 0.8996 & 0.9739 & 0.9237 & +0.049 \\
+PGD Vanishing ($T = 15$) & 0.6872 & 0.702 / 0.639 / 0.648 & 0.7745 & 0.7999 & 0.9682 & +0.010 \\
+AQSM Probe ($T = 15$) & \textbf{0.6107} & \textbf{0.627 / 0.547 / 0.611} & \textbf{0.8450} & \textbf{0.9174} & \textbf{0.9211} & \textbf{+0.064} \\
+Standard Task PGD ($T = 15$) & 0.6000 & 0.625 / 0.512 / 0.561 & 0.9086 & 0.9704 & 0.9363 & +0.050 \\
 \bottomrule
 \end{tabular}%
 }
@@ -125,17 +126,17 @@ Standard Task PGD ($T = 15$) & 0.6031 & 0.628 / 0.512 / 0.562 & 0.8996 & 0.9739 
 % --- TABLE6_QUERY_DYNAMICS ---
 \begin{table}[!htbp]
 \centering
-\caption{Query selection overlap, global rank correlation, foreground eviction, and Ground-Truth object coverage inside selected proposals on COCO val2017 ($640 \times 640$, $N = 300$ images). GT Coverage denotes the percentage of target objects covered by at least one selected query anchor, while anchor foreground hit rate drops to $47.43\%$ under AQSM.}
+\caption{Query selection overlap, global rank correlation, clean-score proxy eviction, and Ground-Truth object coverage inside selected proposals on COCO val2017 ($640 \times 640$, $N = 4,500$ images). GT Coverage denotes the percentage of target objects covered by at least one selected query anchor, while anchor foreground hit rate drops to $45.66\%$ under AQSM.}
 \label{tab:tab6_query_dynamics}
 \resizebox{\textwidth}{!}{%
 \begin{tabular}{lcccccc}
 \toprule
-\textbf{Condition} & \textbf{Top-300 Overlap} & \textbf{Spearman $\rho$} & \textbf{Kendall $\tau$} & \textbf{Evicted Top-15 FG} & \textbf{GT Coverage (Center)} & \textbf{GT Coverage ($\text{IoU} \ge 0.30$)} \\
+\textbf{Condition} & \textbf{Top-300 Overlap} & \textbf{Spearman $\rho$} & \textbf{Kendall $\tau$} & \textbf{Evicted Top-15 Clean Proxy} & \textbf{GT Coverage (Center)} & \textbf{GT Coverage ($\text{IoU} \ge 0.30$)} \\
 \midrule
-Clean Baseline & 100.0\% [Ref.] & 1.000 & 1.000 & 0.0\% & 99.05\% & 98.64\% \\
-PGD Vanishing ($T = 15$) & 31.11\% & 0.426 & 0.297 & 50.53\% & 89.61\% & 77.26\% \\
-AQSM Probe ($T = 15$) & \textbf{16.11\%} & \textbf{0.266} & \textbf{0.185} & \textbf{97.22\%} & \textbf{78.25\%} & \textbf{60.29\%} \\
-Standard Task PGD ($T = 15$) & 23.62\% & 0.373 & 0.259 & 60.58\% & 87.14\% & 61.82\% \\
+Clean Baseline & 100.0\% [Ref.] & 1.000 & 1.000 & 0.0\% & 98.91\% & 98.38\% \\
+PGD Vanishing ($T = 15$) & 30.33\% & 0.427 & 0.297 & 50.59\% & 89.90\% & 78.36\% \\
+AQSM Probe ($T = 15$) & \textbf{16.79\%} & \textbf{0.315} & \textbf{0.218} & \textbf{96.61\%} & \textbf{78.58\%} & \textbf{59.48\%} \\
+Standard Task PGD ($T = 15$) & 23.27\% & 0.370 & 0.256 & 60.95\% & 87.23\% & 60.15\% \\
 \bottomrule
 \end{tabular}%
 }
@@ -145,17 +146,17 @@ Standard Task PGD ($T = 15$) & 23.62\% & 0.373 & 0.259 & 60.58\% & 87.14\% & 61.
 % --- TABLE7_ATTENTION_TELEMETRY ---
 \begin{table}[!htbp]
 \centering
-\caption{Deformable decoder cross-attention telemetry on COCO val2017 ($640 \times 640$, averaged across decoder layers, 8 heads, multi-scale tokens). Normalized attention entropy exhibits negligible practical change under AQSM ($\Delta = -0.0087$, from $0.8032 \to 0.7945$; Layer 1: $0.8287 \to 0.8190$), showing that attention weights remain localized rather than dispersing, while Spatial Target Misrouting reduces foreground sampling hit rate from $63.53\%$ to $45.44\%$. Reference Drift ($\Delta_{\mathrm{slot}}$) denotes rank-paired slot coordinate displacement (corresponding permutation-invariant Hungarian set distance is $\Delta_{\mathrm{Hungarian}} = 0.2411$).}
+\caption{Deformable decoder cross-attention telemetry on COCO val2017 ($640 \times 640$, averaged across decoder layers, 8 heads, multi-scale tokens). Normalized attention entropy exhibits negligible practical change under AQSM ($\Delta = -0.0040$, from $0.7994 \to 0.7954$; Layer 1: $0.8248 \to 0.8204$), showing that attention weights remain localized rather than dispersing, while Spatial Target Misrouting reduces foreground sampling hit rate from $62.99\%$ to $43.80\%$. Reference Drift ($\Delta_{\mathrm{slot}}$) denotes rank-paired slot coordinate displacement (corresponding permutation-invariant Hungarian set distance is $\Delta_{\mathrm{Hungarian}} = 0.2304$).}
 \label{tab:tab7_attention_telemetry}
 \resizebox{\textwidth}{!}{%
 \begin{tabular}{lccccc}
 \toprule
 \textbf{Condition} & \textbf{Norm. Attention Entropy} & \textbf{Spatial Sampling Hit Rate (FG)} & \textbf{Reference Drift ($\Delta p$)} & \textbf{Dropoff Ratio} & \textbf{Score Margin} \\
 \midrule
-Clean Baseline & 0.8032 $\pm$ 0.0461 & 63.53\% & 0.0000 & 34.73 $\pm$ 22.80 & 0.7923 $\pm$ 0.1337 \\
-PGD Vanishing ($T = 15$) & \textbf{0.8340 $\pm$ 0.0284} & 51.43\% & 0.4264 $\pm$ 0.0525 & 17.67 $\pm$ 12.35 & 0.3254 $\pm$ 0.1687 \\
-AQSM Probe ($T = 15$) & \textbf{0.7945 $\pm$ 0.0316} & \textbf{45.44\%} & \textbf{0.4672 $\pm$ 0.0689} & \textbf{11.21 $\pm$ 7.98} & \textbf{0.6749 $\pm$ 0.1224} \\
-Standard Task PGD ($T = 15$) & 0.7853 $\pm$ 0.0351 & 47.42\% & 0.4534 $\pm$ 0.0537 & 14.43 $\pm$ 8.41 & 0.8526 $\pm$ 0.0381 \\
+Clean Baseline & 0.7994 $\pm$ 0.0458 & 62.99\% & 0.0000 & 36.95 $\pm$ 24.93 & 0.8003 $\pm$ 0.1268 \\
+PGD Vanishing ($T = 15$) & \textbf{0.8329 $\pm$ 0.0286} & 48.17\% & 0.4313 $\pm$ 0.0530 & 17.88 $\pm$ 11.52 & 0.3325 $\pm$ 0.1704 \\
+AQSM Probe ($T = 15$) & \textbf{0.7954 $\pm$ 0.0321} & \textbf{43.80\%} & \textbf{0.4636 $\pm$ 0.0608} & \textbf{10.59 $\pm$ 7.50} & \textbf{0.6803 $\pm$ 0.1117} \\
+Standard Task PGD ($T = 15$) & 0.7821 $\pm$ 0.0336 & 46.03\% & 0.4535 $\pm$ 0.0547 & 14.48 $\pm$ 8.22 & 0.8531 $\pm$ 0.0429 \\
 \bottomrule
 \end{tabular}%
 }
@@ -165,32 +166,32 @@ Standard Task PGD ($T = 15$) & 0.7853 $\pm$ 0.0351 & 47.42\% & 0.4534 $\pm$ 0.05
 % --- TABLE8_CONTROLLED_MISROUTING ---
 \begin{table}[!htbp]
 \centering
-\caption{Controlled spatial misrouting and query perturbation on COCO val2017 ($640 \times 640$). Evaluates decoder sensitivity to reference coordinates versus query assignment under pristine clean memory $M_{\mathrm{clean}}$ and content embeddings $H_{\mathrm{cand}}^{\mathrm{clean}}$. Distinguishes rank-paired slot displacement ($\text{Slot Disp.}$, $L_2 = 0.5529$ under pure slot permutation) from permutation-invariant Hungarian matching distance ($\text{Hungarian Dist.}$, $0.0000$ for Random Reassignment). Evaluates empirical Ground-Truth Object Coverage ($\text{GT Obj. Cov.}$, $\text{Cov}_{\text{center}}$) alongside Anchor Foreground Hit rate ($\text{Ref FG Hit}$).}
+\caption{Controlled spatial misrouting and query perturbation on COCO val2017 ($640 \times 640$). Evaluates decoder sensitivity to reference coordinates versus query assignment under pristine clean memory $M_{\mathrm{clean}}$ and content embeddings $H_{\mathrm{cand}}^{\mathrm{clean}}$. Distinguishes rank-paired slot displacement ($\text{Slot Disp.}$, $L_2 = 0.5507$ under pure slot permutation) from permutation-invariant Hungarian matching distance ($\text{Hungarian Dist.}$, $0.0000$ for Random Reassignment). Evaluates empirical Ground-Truth Object Coverage ($\text{GT Obj. Cov.}$, $\text{Cov}_{\text{center}}$) alongside Anchor Foreground Hit rate ($\text{Ref FG Hit}$).}
 \label{tab:tab8_controlled_misrouting}
 \resizebox{\textwidth}{!}{%
 \begin{tabular}{lcccccccc}
 \toprule
 \textbf{Condition / Strategy} & \textbf{Seed} & \textbf{mAP@50 (Rel.)} & \textbf{mAP@50:95} & \textbf{Recall} & \textbf{Slot Disp. ($L_2$)} & \textbf{Hungarian Dist.} & \textbf{Ref FG Hit} & \textbf{GT Obj. Cov.} \\
 \midrule
-Clean Reference Baseline & --- & 66.93\% (100.0\%) & 50.24\% & 79.52\% & 0.0000 & 0.0000 & 68.95\% & 99.31\% \\
+Clean Reference Baseline & --- & 63.34\% (100.0\%) & 46.27\% & 78.15\% & 0.0000 & 0.0000 & 68.24\% & 99.13\% \\
 \midrule
-Random Reassignment (Mean $\pm$ Std) & 5 seeds & 63.20 $\pm$ 0.45\% (94.4\%) & 47.81 $\pm$ 0.39\% & 75.70 $\pm$ 0.26\% & 0.5529 & 0.0000 & 68.95\% & 99.31\% \\
-Random Reassignment (Seed 42) & 42 & 62.53\% (93.4\%) & 47.32\% & 75.79\% & 0.5544 & 0.0000 & 68.95\% & 99.31\% \\
-Random Reassignment (Seed 100) & 100 & 63.12\% (94.3\%) & 47.79\% & 75.68\% & 0.5516 & 0.0000 & 68.95\% & 99.31\% \\
-Random Reassignment (Seed 777) & 777 & 63.21\% (94.4\%) & 47.69\% & 75.29\% & 0.5509 & 0.0000 & 68.95\% & 99.31\% \\
-Random Reassignment (Seed 2024) & 2024 & 63.77\% (95.3\%) & 48.40\% & 76.00\% & 0.5549 & 0.0000 & 68.95\% & 99.31\% \\
-Random Reassignment (Seed 9999) & 9999 & 63.40\% (94.7\%) & 47.86\% & 75.73\% & 0.5526 & 0.0000 & 68.95\% & 99.31\% \\
+Random Reassignment (Mean $\pm$ Std) & 5 seeds & 58.27 $\pm$ 0.10\% (92.0\%) & 42.57 $\pm$ 0.08\% & 74.53 $\pm$ 0.10\% & 0.5507 & 0.0000 & 68.24\% & 99.13\% \\
+Random Reassignment (Seed 42) & 42 & 58.19\% (91.9\%) & 42.44\% & 74.57\% & 0.5516 & 0.0000 & 68.24\% & 99.13\% \\
+Random Reassignment (Seed 100) & 100 & 58.43\% (92.2\%) & 42.62\% & 74.46\% & 0.5485 & 0.0000 & 68.24\% & 99.13\% \\
+Random Reassignment (Seed 777) & 777 & 58.24\% (92.0\%) & 42.59\% & 74.61\% & 0.5505 & 0.0000 & 68.24\% & 99.13\% \\
+Random Reassignment (Seed 2024) & 2024 & 58.32\% (92.1\%) & 42.64\% & 74.62\% & 0.5529 & 0.0000 & 68.24\% & 99.13\% \\
+Random Reassignment (Seed 9999) & 9999 & 58.19\% (91.9\%) & 42.55\% & 74.39\% & 0.5498 & 0.0000 & 68.24\% & 99.13\% \\
 \midrule
-Random Shift (Matched $L_2$, Mean $\pm$ Std) & 5 seeds & 33.92 $\pm$ 1.38\% (50.7\%) & 22.72 $\pm$ 0.83\% & 38.33 $\pm$ 0.63\% & 0.6360 $\pm$ 0.0000 & 0.1948 & 46.86\% & 85.62\% \\
-Random Shift (Seed 42) & 42 & 36.10\% (53.9\%) & 24.16\% & 39.06\% & 0.6360 & 0.1948 & 46.95\% & 85.62\% \\
-Random Shift (Seed 100) & 100 & 34.08\% (50.9\%) & 22.10\% & 37.94\% & 0.6360 & 0.1948 & 46.86\% & 85.62\% \\
-Random Shift (Seed 777) & 777 & 33.02\% (49.3\%) & 22.36\% & 38.20\% & 0.6360 & 0.1948 & 46.97\% & 85.62\% \\
-Random Shift (Seed 2024) & 2024 & 33.91\% (50.7\%) & 22.66\% & 37.57\% & 0.6360 & 0.1948 & 46.97\% & 85.62\% \\
-Random Shift (Seed 9999) & 9999 & 32.50\% (48.6\%) & 22.31\% & 38.88\% & 0.6360 & 0.1948 & 46.55\% & 85.62\% \\
+Random Shift (Matched $L_2$, Mean $\pm$ Std) & 5 seeds & 29.67 $\pm$ 0.29\% (46.8\%) & 19.38 $\pm$ 0.17\% & 38.58 $\pm$ 0.23\% & 0.6282 $\pm$ 0.0000 & 0.1912 & 44.94\% & 86.17\% \\
+Random Shift (Seed 42) & 42 & 29.75\% (47.0\%) & 19.39\% & 38.34\% & 0.6282 & 0.1912 & 44.99\% & 86.17\% \\
+Random Shift (Seed 100) & 100 & 29.74\% (47.0\%) & 19.30\% & 38.80\% & 0.6282 & 0.1912 & 44.95\% & 86.17\% \\
+Random Shift (Seed 777) & 777 & 29.96\% (47.3\%) & 19.63\% & 38.85\% & 0.6282 & 0.1912 & 44.87\% & 86.17\% \\
+Random Shift (Seed 2024) & 2024 & 29.19\% (46.1\%) & 19.17\% & 38.43\% & 0.6282 & 0.1912 & 44.96\% & 86.17\% \\
+Random Shift (Seed 9999) & 9999 & 29.70\% (46.9\%) & 19.41\% & 38.49\% & 0.6282 & 0.1912 & 44.90\% & 86.17\% \\
 \midrule
-\textit{Decoupled Random Shift (Shift + Perm)} & 5 seeds & 33.48 $\pm$ 0.76\% (50.0\%) & 22.74 $\pm$ 0.79\% & 37.98\% & 0.6620 & 0.1948 & 46.86\% & 85.62\% \\
+\textit{Decoupled Random Shift (Shift + Perm)} & 5 seeds & 29.20 $\pm$ 0.10\% (46.1\%) & 19.35 $\pm$ 0.12\% & 38.73\% & 0.6570 & 0.1912 & 44.94\% & 86.17\% \\
 \midrule
-\textbf{AQSM Spatial Misrouting} & --- & \textbf{30.24\% (45.2\%)} & \textbf{21.43\%} & \textbf{34.84\%} & \textbf{0.6360} & \textbf{0.2411} & \textbf{47.43\%} & \textbf{77.21\%} \\
+\textbf{AQSM Spatial Misrouting} & --- & \textbf{25.64\% (40.5\%)} & \textbf{17.64\%} & \textbf{34.73\%} & \textbf{0.6282} & \textbf{0.2304} & \textbf{45.66\%} & \textbf{78.51\%} \\
 \bottomrule
 \end{tabular}%
 }
@@ -200,21 +201,30 @@ Random Shift (Seed 9999) & 9999 & 32.50\% (48.6\%) & 22.31\% & 38.88\% & 0.6360 
 % --- TABLE9_MATCHED_BUDGET ---
 \begin{table}[!htbp]
 \centering
-\caption{Matched-budget mechanistic comparison on COCO val2017 at native $640 \times 640$ resolution across $\epsilon \in \{4/255, 8/255, 16/255\}$ on $N = 300$ images. Demonstrates that Standard Task PGD degrades detection metrics across budgets, while AQSM accentuates encoder query eviction and spatial misrouting as an essential secondary transmission channel alongside encoder memory corruption.}
+\caption{Matched-budget mechanistic comparison on COCO val2017 at native $640 \times 640$ resolution across $\epsilon \in \{0.5/255, 1/255, 2/255, 4/255, 8/255, 16/255\}$ on $N = 500$ images. Demonstrates that Standard Task PGD degrades detection metrics across budgets, while AQSM accentuates encoder query eviction and spatial misrouting as an essential secondary transmission channel alongside encoder memory corruption.}
 \label{tab:tab9_matched_budget}
 \resizebox{\textwidth}{!}{%
 \begin{tabular}{llccc}
 \toprule
 \textbf{Perturb. Budget ($\epsilon$)} & \textbf{Metric / Telemetry Indicator} & \textbf{Standard Task PGD} & \textbf{AQSM (Encoder Ranking)} & \textbf{PGD Vanishing} \\
 \midrule
-\multirow{2}{*}{$4/255$ ($0.0157$)} & COCO mAP@50 (mAP@50:95) & 2.71\% (1.12\%) & 10.80\% (6.22\%) & 6.46\% (3.98\%) \\
-& Relative Drop / Retention & $-$95.94\% (4.1\% Ret.) & $-$83.86\% (16.1\% Ret.) & $-$90.35\% (9.7\% Ret.) \\
+\multirow{2}{*}{$0.5/255$ ($0.0020$)} & COCO mAP@50 (mAP@50:95) & 13.46\% (6.55\%) & 35.89\% (25.13\%) & 26.89\% (18.62\%) \\
+& Relative Drop / Retention & $-$79.62\% (20.4\% Ret.) & $-$45.65\% (54.4\% Ret.) & $-$59.29\% (40.7\% Ret.) \\
 \midrule
-\multirow{2}{*}{$8/255$ ($0.0314$)} & COCO mAP@50 (mAP@50:95) & 1.18\% (0.38\%) & 8.93\% (4.91\%) & 2.37\% (1.38\%) \\
-& Relative Drop / Retention & $-$98.24\% (1.8\% Ret.) & $-$86.66\% (13.3\% Ret.) & $-$96.45\% (3.5\% Ret.) \\
+\multirow{2}{*}{$1/255$ ($0.0039$)} & COCO mAP@50 (mAP@50:95) & 6.67\% (2.48\%) & 20.60\% (13.57\%) & 12.31\% (7.92\%) \\
+& Relative Drop / Retention & $-$89.89\% (10.1\% Ret.) & $-$68.81\% (31.2\% Ret.) & $-$81.37\% (18.6\% Ret.) \\
 \midrule
-\multirow{2}{*}{$16/255$ ($0.0627$)} & COCO mAP@50 (mAP@50:95) & 0.35\% (0.05\%) & \textbf{4.05\% (2.10\%)} & 1.32\% (0.65\%) \\
-& Relative Drop / Retention & $-$99.48\% (0.5\% Ret.) & \textbf{$-$93.96\% (6.0\% Ret.)} & $-$98.03\% (2.0\% Ret.) \\
+\multirow{2}{*}{$2/255$ ($0.0078$)} & COCO mAP@50 (mAP@50:95) & 2.46\% (0.93\%) & 12.78\% (7.75\%) & 5.12\% (3.40\%) \\
+& Relative Drop / Retention & $-$96.27\% (3.7\% Ret.) & $-$80.66\% (19.3\% Ret.) & $-$92.24\% (7.8\% Ret.) \\
+\midrule
+\multirow{2}{*}{$4/255$ ($0.0157$)} & COCO mAP@50 (mAP@50:95) & 1.00\% (0.29\%) & 8.23\% (4.69\%) & 4.02\% (2.44\%) \\
+& Relative Drop / Retention & $-$98.49\% (1.5\% Ret.) & $-$87.54\% (12.5\% Ret.) & $-$93.92\% (6.1\% Ret.) \\
+\midrule
+\multirow{2}{*}{$8/255$ ($0.0314$)} & COCO mAP@50 (mAP@50:95) & 0.44\% (0.09\%) & 3.97\% (2.23\%) & 2.40\% (1.57\%) \\
+& Relative Drop / Retention & $-$99.33\% (0.7\% Ret.) & $-$93.99\% (6.0\% Ret.) & $-$96.37\% (3.6\% Ret.) \\
+\midrule
+\multirow{2}{*}{$16/255$ ($0.0627$)} & COCO mAP@50 (mAP@50:95) & 0.32\% (0.09\%) & \textbf{3.84\% (2.02\%)} & 1.31\% (0.62\%) \\
+& Relative Drop / Retention & $-$99.52\% (0.5\% Ret.) & \textbf{$-$94.19\% (5.8\% Ret.)} & $-$98.02\% (2.0\% Ret.) \\
 \bottomrule
 \end{tabular}%
 }
@@ -224,23 +234,23 @@ Random Shift (Seed 9999) & 9999 & 32.50\% (48.6\%) & 22.31\% & 38.88\% & 0.6360 
 % --- TABLE10_LATENCY_SPONGE ---
 \begin{table}[!htbp]
 \centering
-\caption{Hardware execution latency stage breakdown and proposal-flooding stability on \texttt{rtdetr\_r18vd} (Device: \texttt{Tesla T4}, $N_{\mathrm{runs}} = 300$, $640 \times 640$). Reports measured inference latency across pipeline stages and adversarial attack conditions.}
+\caption{Hardware execution latency stage breakdown and proposal-flooding stability on \texttt{rtdetr\_r18vd} (Device: \texttt{NVIDIA GeForce RTX 4090}, $N_{\mathrm{runs}} = 4500$, $640 \times 640$). Reports measured inference latency across pipeline stages and adversarial attack conditions.}
 \label{tab:tab10_latency_sponge}
 \resizebox{\textwidth}{!}{%
 \begin{tabular}{lccccc}
 \toprule
 \textbf{Stage / Operational Condition} & \textbf{Mean $\pm$ Std (ms)} & \textbf{P95 (ms)} & \textbf{Throughput (FPS)} & \textbf{Active Boxes ($\tau \ge 0.35$)} & \textbf{Share / Latency Delta} \\
 \midrule
-Stage 1: Backbone & $18.943 \pm 0.425$ & 19.715 & --- & --- & 51.2\% of E2E \\
-Stage 2: Hybrid Encoder & $9.979 \pm 0.349$ & 10.528 & --- & --- & 27.0\% of E2E \\
-Stage 3: Query Selection & $1.611 \pm 0.071$ & 1.684 & --- & --- & 4.4\% of E2E \\
-Stage 4: Deformable Decoder & $6.163 \pm 0.595$ & 7.030 & --- & --- & 16.7\% of E2E \\
-End-to-End Clean Stage Sum & $36.987 \pm 0.992$ & 38.427 & 27.04 & --- & 100.0\% Reference \\
+Stage 1: Backbone & $4.751 \pm 0.382$ & 5.220 & --- & --- & 26.8\% of E2E \\
+Stage 2: Hybrid Encoder & $6.516 \pm 0.446$ & 7.213 & --- & --- & 36.8\% of E2E \\
+Stage 3: Query Selection & $0.605 \pm 0.074$ & 0.734 & --- & --- & 3.4\% of E2E \\
+Stage 4: Deformable Decoder & $5.587 \pm 0.312$ & 5.960 & --- & --- & 31.6\% of E2E \\
+End-to-End Clean Stage Sum & $17.700 \pm 1.102$ & 19.332 & 56.50 & --- & 100.0\% Reference \\
 \midrule
-Condition: Clean Baseline & $36.598 \pm 0.952$ & 37.996 & 27.32 & 7.95 & Baseline \\
-Condition: AQSM Attack (eps=16/255) & $36.465 \pm 0.689$ & 37.573 & 27.42 & 19.90 & $\Delta t = -0.133$ ms (-0.36\%) \\
-Condition: Standard Task PGD (eps=16/255) & $36.469 \pm 0.762$ & 37.573 & 27.42 & 44.80 & $\Delta t = -0.129$ ms (-0.35\%) \\
-Condition: Proposal-Flooding Sponge & $36.366 \pm 0.957$ & 37.485 & 27.50 & 154.20 & $\Delta t = -0.232$ ms (-0.63\%) \\
+Condition: Clean Baseline & $17.926 \pm 0.619$ & 18.903 & 55.78 & 8.40 & Baseline \\
+Condition: AQSM Attack (eps=16/255) & $17.908 \pm 0.665$ & 19.135 & 55.84 & 19.85 & $\Delta t = -0.018$ ms (-0.10\%) \\
+Condition: Standard Task PGD (eps=16/255) & $17.904 \pm 0.668$ & 19.135 & 55.85 & 44.05 & $\Delta t = -0.022$ ms (-0.12\%) \\
+Condition: Proposal-Flooding Sponge & $17.884 \pm 0.660$ & 19.155 & 55.92 & 164.78 & $\Delta t = -0.042$ ms (-0.23\%) \\
 \bottomrule
 \end{tabular}%
 }
@@ -250,25 +260,25 @@ Condition: Proposal-Flooding Sponge & $36.366 \pm 0.957$ & 37.485 & 27.50 & 154.
 % --- TABLE11_DEFENSE_RESULTS ---
 \begin{table}[!htbp]
 \centering
-\caption{Empirical detection performance of the Encoder Selection Monitor (ESM) on independent COCO val2017 test images ($N_{\text{test}} = 210$) and white-box Carlini-Tram\`er adaptive evasion boundary at native $640 \times 640$ resolution. Demonstrates that while ESM flags stationary AQSM ($\text{TPR} = 46.67\%, \text{AUROC} = 0.7743$), a white-box adaptive adversary ($\lambda_{\mathrm{evade}} \ge 0.2$) successfully evades runtime detection ($\text{TPR} \le 4.76\%$, bypass rate $\ge 95.24\%$) while sustaining $\text{mAP@50} \le 12.45\%$ vs.\ $66.93\%$ clean.}
+\caption{Empirical detection performance of the Encoder Selection Monitor (ESM) on independent COCO val2017 test images ($N_{\text{test}} = 4,500$) and white-box Carlini-Tram\`er adaptive evasion boundary at native $640 \times 640$ resolution. Demonstrates that while ESM flags stationary AQSM ($\text{TPR} = 45.89\%, \text{AUROC} = 0.8039$), a white-box adaptive adversary ($\lambda_{\mathrm{evade}} \ge 0.2$) successfully evades runtime detection ($\text{TPR} \le 0.80\%$, bypass rate $\ge 99.20\%$) while sustaining $\text{mAP@50} \le 11.10\%$ vs.\ $66.05\%$ clean.}
 \label{tab:tab11_defense_results}
 \resizebox{\textwidth}{!}{%
 \begin{tabular}{lccccc}
 \toprule
 \textbf{Evaluated Condition} & \textbf{Detection TPR (\%)} & \textbf{Empirical FPR (\%)} & \textbf{AUROC} & \textbf{Mean Anomaly Score} & \textbf{Post-Attack mAP@50 (\%)\textsuperscript{\textdagger}} \\
 \midrule
-Clean Test Baseline & --- & 10.00\% [Union Bound 22.4\%] & --- & 0.6813 & 66.93\% \\
-Stationary AQSM ($\epsilon = 16/255$) & \textbf{46.67\%} & 10.00\% & \textbf{0.7743} & 0.8818 & 4.05\% \\
-Stationary Standard Task PGD ($\epsilon = 16/255$) & 12.86\% & 10.00\% & 0.6505 & 0.8021 & 0.35\% \\
-Stationary Query Vanishing ($\epsilon = 16/255$) & 15.71\% & 10.00\% & 0.6098 & 0.7722 & 1.32\% \\
+Clean Test Baseline & --- & 5.13\% [Union Bound 21.7\%] & --- & 0.5697 & 66.05\% \\
+Stationary AQSM ($\epsilon = 16/255$) & \textbf{45.89\%} & 5.13\% & \textbf{0.8039} & 0.8381 & 3.84\% \\
+Stationary Standard Task PGD ($\epsilon = 16/255$) & 65.00\% & 5.13\% & 0.8985 & 0.9198 & 0.32\% \\
+Stationary Query Vanishing ($\epsilon = 16/255$) & 15.51\% & 5.13\% & 0.7073 & 0.7604 & 1.31\% \\
 \midrule
-\textbf{Adaptive Evasion ($\lambda_{\mathrm{evade}} = 0.2$)} & 4.76\% & --- & Degenerate\textsuperscript{*} & Bypass: 95.24\% & 9.77\% \\
-\textbf{Adaptive Evasion ($\lambda_{\mathrm{evade}} = 0.5$)} & \textbf{2.38\%} & --- & Degenerate\textsuperscript{*} & \textbf{Bypass: 97.62\%} & \textbf{10.97\%} \\
-\textbf{Adaptive Evasion ($\lambda_{\mathrm{evade}} = 1.0$)} & 2.86\% & --- & Degenerate\textsuperscript{*} & Bypass: 97.14\% & 12.45\% \\
-\textbf{Adaptive Evasion ($\lambda_{\mathrm{evade}} = 2.0$)} & 2.38\% & --- & Degenerate\textsuperscript{*} & Bypass: 97.62\% & 12.08\% \\
+\textbf{Adaptive Evasion ($\lambda_{\mathrm{evade}} = 0.2$)} & 0.60\% & --- & Degenerate\textsuperscript{*} & Bypass: 99.40\% & 11.10\% \\
+\textbf{Adaptive Evasion ($\lambda_{\mathrm{evade}} = 0.5$)} & \textbf{0.00\%} & --- & Degenerate\textsuperscript{*} & \textbf{Bypass: 100.00\%} & \textbf{8.00\%} \\
+\textbf{Adaptive Evasion ($\lambda_{\mathrm{evade}} = 1.0$)} & 0.80\% & --- & Degenerate\textsuperscript{*} & Bypass: 99.20\% & 10.97\% \\
+\textbf{Adaptive Evasion ($\lambda_{\mathrm{evade}} = 2.0$)} & 0.00\% & --- & Degenerate\textsuperscript{*} & Bypass: 100.00\% & 10.46\% \\
 \bottomrule
-\multicolumn{6}{l}{\footnotesize{\textdagger Stationary baseline mAP values reference the evaluation cohort ($N = 300$); adaptive evasion evaluated on the independent test split ($N_{\text{test}} = 210$).}} \\
-\multicolumn{6}{l}{\footnotesize{*At the fixed deployment threshold $\tau_{\mathrm{fused}}$, adaptive evasion suppresses detection TPR below clean FPR ($10.00\%$), achieving a bypass rate $\ge 95.24\%$ without establishing a valid monotonic ROC curve.}} \\
+\multicolumn{6}{l}{\footnotesize{\textdagger Stationary baseline mAP values reference the evaluation cohort ($N = 500$); adaptive evasion evaluated on the independent test split ($N_{\text{test}} = 4,500$).}} \\
+\multicolumn{6}{l}{\footnotesize{*At the fixed deployment threshold $\tau_{\mathrm{fused}}$, adaptive evasion suppresses detection TPR below clean FPR ($5.13\%$), achieving a bypass rate $\ge 99.20\%$ without establishing a valid monotonic ROC curve.}} \\
 \end{tabular}%
 }
 \end{table}
@@ -277,7 +287,7 @@ Stationary Query Vanishing ($\epsilon = 16/255$) & 15.71\% & 10.00\% & 0.6098 & 
 % --- TABLE12_HARDENING_VALIDATION ---
 \begin{table}[!htbp]
 \centering
-\caption{Empirical evaluation of Architectural Hardening via Static Query Augmentation ($N_{\mathrm{static}} = 30$), controls, and adaptive evasion boundary on COCO val2017 ($640 \times 640$, model rtdetr\_r18vd). Demonstrates partial recovery under stationary AQSM ($-0.07$ pp, $4.01\%$) via canvas spatial dispersion, while exposing vulnerability under white-box adaptive evasion ($1.79\%$).}
+\caption{Empirical evaluation of Architectural Hardening via Static Query Augmentation ($N_{\mathrm{static}} = 30$), controls, and adaptive evasion boundary on COCO val2017 ($640 \times 640$, model rtdetr\_r18vd). Demonstrates partial recovery under stationary AQSM ($+0.02$ pp, $3.27\%$) via canvas spatial dispersion, while exposing vulnerability under white-box adaptive evasion ($7.09\%$).}
 \label{tab:tab12_hardening_validation}
 \resizebox{\textwidth}{!}{%
 \begin{tabular}{lcccc}
@@ -285,19 +295,19 @@ Stationary Query Vanishing ($\epsilon = 16/255$) & 15.71\% & 10.00\% & 0.6098 & 
 \textbf{Model Architecture / Evaluated Condition} & \textbf{COCO mAP@50} & \textbf{COCO mAP@50:95} & \textbf{Detection Recall} & \textbf{Measured Latency / Note} \\
 \midrule
 \textbf{Clean Baseline Inference:} & & & & \\
-\quad Standard rtdetr\_r18vd ($300$ dynamic) & 66.93\% & 50.24\% & 86.48\% & 34.23 ms (Ref.) \\
-\quad Hardened SQA Prototype ($300$ dyn. $+ 30$ static) & 66.83\% (-0.10 pp) & 50.27\% & 86.53\% & 34.61 ms (+1.08\%) \\
+\quad Standard rtdetr\_r18vd ($300$ dynamic) & 63.34\% & 46.27\% & 85.98\% & 3.00 ms (Ref.) \\
+\quad Hardened SQA Prototype ($300$ dyn. $+ 30$ static) & 63.36\% (+0.02 pp) & 46.28\% & 86.00\% & 3.08 ms (+2.67\%) \\
 \midrule
 \textbf{Stationary AQSM Attack ($\epsilon = 16/255$):} & & & & \\
-\quad Standard rtdetr\_r18vd ($300$ dynamic) & 4.08\% (6.1\% Ret.) & 2.15\% & 18.09\% & 34.23 ms \\
-\quad Control 1: Dynamic Top-330 ($+30$ dynamic ranking) & 4.05\% (-0.03 pp) & 2.12\% & 18.14\% & Eviction unmitigated \\
-\quad Control 2: Random-30 Static Anchors & 4.01\% (-0.07 pp) & 2.18\% & 18.18\% & Partial spatial retention \\
-\quad \textbf{Proposed SQA: Uniform Grid-30 Prototype} & \textbf{4.01\% (-0.07 pp)} & \textbf{2.16\%} & \textbf{18.14\%} & \textbf{34.61 ms (Dispersion)} \\
-\quad \textbf{Adaptive Evasion on SQA (White-Box Joint)} & \textbf{1.79\% (-2.22 pp)} & \textbf{0.77\%} & \textbf{11.39\%} & \textbf{Bypass: 97.3\%} \\
+\quad Standard rtdetr\_r18vd ($300$ dynamic) & 3.25\% (5.1\% Ret.) & 1.66\% & 17.17\% & 3.00 ms \\
+\quad Control 1: Dynamic Top-330 ($+30$ dynamic ranking) & 3.24\% (-0.01 pp) & 1.66\% & 17.21\% & Eviction unmitigated \\
+\quad Control 2: Random-30 Static Anchors & 3.27\% (+0.02 pp) & 1.68\% & 17.15\% & Partial spatial retention \\
+\quad \textbf{Proposed SQA: Uniform Grid-30 Prototype} & \textbf{3.27\% (+0.02 pp)} & \textbf{1.69\%} & \textbf{17.15\%} & \textbf{3.08 ms (Dispersion)} \\
+\quad \textbf{Adaptive Evasion on SQA (White-Box Joint)} & \textbf{7.09\% (+3.82 pp)} & \textbf{5.29\%} & \textbf{16.02\%} & \textbf{Bypass: 88.8\%} \\
 \midrule
 \textbf{Standard Task PGD Baseline ($\epsilon = 16/255$):} & & & & \\
-\quad Standard rtdetr\_r18vd ($300$ dynamic) & 0.35\% (0.5\% Ret.) & 0.09\% & 5.36\% & 34.23 ms \\
-\quad Hardened SQA Prototype ($300$ dyn. $+ 30$ static) & 0.36\% (+0.01 pp) & 0.09\% & 5.36\% & 34.61 ms (+1.08\%) \\
+\quad Standard rtdetr\_r18vd ($300$ dynamic) & 0.14\% (0.2\% Ret.) & 0.03\% & 4.77\% & 3.00 ms \\
+\quad Hardened SQA Prototype ($300$ dyn. $+ 30$ static) & 0.14\% (+0.00 pp) & 0.03\% & 4.76\% & 3.08 ms (+2.67\%) \\
 \bottomrule
 \end{tabular}%
 }
@@ -314,7 +324,7 @@ Stationary Query Vanishing ($\epsilon = 16/255$) & 15.71\% & 10.00\% & 0.6098 & 
 \toprule
 \textbf{Model Architecture} & \textbf{Backbone / Params} & \textbf{Evaluation Seed / Protocol} & \textbf{Clean mAP@50} & \textbf{AQSM mAP@50 [Rel. Drop]} & \textbf{$\Delta_{\mathrm{Hungarian}}$ Set Drift} & \textbf{Anchor FG Hit} \\
 \midrule
-RT-DETR-R18VD (Multi-Seed) & ResNet-18 (3 dec.) & 5 seeds ($\mu \pm \sigma$) & 66.93\% & 4.00 $\pm$ 0.74\% [$-$94.02\%] & 0.2345 $\pm$ 0.0037 & 47.12 $\pm$ 0.48\% \\
+RT-DETR-R18VD (Multi-Seed) & ResNet-18 (3 dec.) & 5 seeds ($\mu \pm \sigma$) & 63.34\% & 2.98 $\pm$ 0.19\% [$-$95.30\%] & 0.2312 $\pm$ 0.0013 & 45.63 $\pm$ 0.13\% \\
 \bottomrule
 \end{tabular}%
 }

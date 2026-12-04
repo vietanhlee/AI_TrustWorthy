@@ -1,0 +1,32 @@
+\begin{table}[!htbp]
+\centering
+\caption{Controlled spatial misrouting and query perturbation on COCO val2017 ($640 \times 640$). Evaluates decoder sensitivity to reference coordinates versus query assignment under pristine clean memory $M_{\mathrm{clean}}$ and content embeddings $H_{\mathrm{cand}}^{\mathrm{clean}}$. Distinguishes rank-paired slot displacement ($\text{Slot Disp.}$, $L_2 = 0.5461$ under pure slot permutation) from permutation-invariant Hungarian matching distance ($\text{Hungarian Dist.}$, $0.0000$ for Random Reassignment). Evaluates empirical Ground-Truth Object Coverage ($\text{GT Obj. Cov.}$, $\text{Cov}_{\text{center}}$) alongside Anchor Foreground Hit rate ($\text{Ref FG Hit}$).}
+\label{tab:tab8_controlled_misrouting}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lcccccccc}
+\toprule
+\textbf{Condition / Strategy} & \textbf{Seed} & \textbf{mAP@50 (Rel.)} & \textbf{mAP@50:95} & \textbf{Recall} & \textbf{Slot Disp. ($L_2$)} & \textbf{Hungarian Dist.} & \textbf{Ref FG Hit} & \textbf{GT Obj. Cov.} \\
+\midrule
+Clean Reference Baseline & --- & 70.80\% (100.0\%) & 52.89\% & 82.70\% & 0.0000 & 0.0000 & 69.44\% & 99.37\% \\
+\midrule
+Random Reassignment (Mean $\pm$ Std) & 5 seeds & 69.89 $\pm$ 0.02\% (98.7\%) & 52.25 $\pm$ 0.03\% & 82.00 $\pm$ 0.07\% & 0.5461 & 0.0000 & 69.44\% & 99.37\% \\
+Random Reassignment (Seed 42) & 42 & 69.87\% (98.7\%) & 52.22\% & 82.03\% & 0.5469 & 0.0000 & 69.44\% & 99.37\% \\
+Random Reassignment (Seed 100) & 100 & 69.88\% (98.7\%) & 52.25\% & 81.88\% & 0.5441 & 0.0000 & 69.44\% & 99.37\% \\
+Random Reassignment (Seed 777) & 777 & 69.91\% (98.7\%) & 52.24\% & 82.04\% & 0.5461 & 0.0000 & 69.44\% & 99.37\% \\
+Random Reassignment (Seed 2024) & 2024 & 69.90\% (98.7\%) & 52.29\% & 82.01\% & 0.5485 & 0.0000 & 69.44\% & 99.37\% \\
+Random Reassignment (Seed 9999) & 9999 & 69.89\% (98.7\%) & 52.27\% & 82.06\% & 0.5450 & 0.0000 & 69.44\% & 99.37\% \\
+\midrule
+Random Shift (Matched $L_2$, Mean $\pm$ Std) & 5 seeds & 43.50 $\pm$ 0.21\% (61.4\%) & 30.90 $\pm$ 0.18\% & 53.30 $\pm$ 0.17\% & 0.6250 $\pm$ 0.0000 & 0.1893 & 45.93\% & 86.71\% \\
+Random Shift (Seed 42) & 42 & 43.58\% (61.6\%) & 31.05\% & 53.24\% & 0.6250 & 0.1893 & 45.96\% & 86.71\% \\
+Random Shift (Seed 100) & 100 & 43.61\% (61.6\%) & 31.04\% & 53.12\% & 0.6250 & 0.1893 & 45.90\% & 86.71\% \\
+Random Shift (Seed 777) & 777 & 43.18\% (61.0\%) & 30.61\% & 53.23\% & 0.6250 & 0.1893 & 45.91\% & 86.71\% \\
+Random Shift (Seed 2024) & 2024 & 43.72\% (61.7\%) & 30.84\% & 53.39\% & 0.6250 & 0.1893 & 45.94\% & 86.71\% \\
+Random Shift (Seed 9999) & 9999 & 43.42\% (61.3\%) & 30.94\% & 53.55\% & 0.6250 & 0.1893 & 45.93\% & 86.71\% \\
+\midrule
+\textit{Decoupled Random Shift (Shift + Perm)} & 5 seeds & 43.89 $\pm$ 0.20\% (62.0\%) & 31.25 $\pm$ 0.20\% & 53.53\% & 0.6581 & 0.1893 & 45.93\% & 86.71\% \\
+\midrule
+\textbf{AQSM Spatial Misrouting} & --- & \textbf{38.39\% (54.2\%)} & \textbf{28.11\%} & \textbf{49.88\%} & \textbf{0.6250} & \textbf{0.2276} & \textbf{48.36\%} & \textbf{79.93\%} \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}

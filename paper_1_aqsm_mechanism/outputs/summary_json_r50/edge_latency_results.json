@@ -1,119 +1,154 @@
 {
   "experiment": "Table 10: Hardware Execution Latency Breakdown & Profiling",
   "model": "PekingU/rtdetr_r50vd",
-  "n_runs": 200,
+  "n_runs": 4500,
   "device_type": "cuda",
   "timing_backend": "cuda_events_pytorch_fp32",
   "hardware_metadata": {
-    "peak_vram_allocated_mb": 2824.89,
-    "vram_reserved_mb": 1891.63,
-    "gpu_name": "Tesla T4",
-    "cuda_capability": "7.5"
+    "peak_vram_allocated_mb": 4727.81,
+    "vram_reserved_mb": 3567.26,
+    "gpu_name": "NVIDIA GeForce RTX 4090",
+    "cuda_capability": "8.9"
   },
-  "throughput_fps": 13.28,
+  "throughput_fps": 35.95,
   "stages": {
     "Backbone": {
-      "mean_ms": 38.576,
-      "std_ms": 0.609,
-      "median_ms": 38.66,
-      "p95_ms": 39.358,
-      "p99_ms": 39.664,
-      "min_ms": 35.797,
-      "max_ms": 40.337
+      "mean_ms": 10.111,
+      "std_ms": 0.484,
+      "median_ms": 9.99,
+      "p95_ms": 10.745,
+      "p99_ms": 11.917,
+      "min_ms": 9.588,
+      "max_ms": 16.49
     },
     "Hybrid_Encoder": {
-      "mean_ms": 22.124,
-      "std_ms": 0.474,
-      "median_ms": 22.167,
-      "p95_ms": 22.756,
-      "p99_ms": 23.456,
-      "min_ms": 21.012,
-      "max_ms": 24.189
+      "mean_ms": 6.124,
+      "std_ms": 0.575,
+      "median_ms": 6.024,
+      "p95_ms": 6.625,
+      "p99_ms": 7.609,
+      "min_ms": 5.758,
+      "max_ms": 34.47
     },
     "Query_Selection": {
-      "mean_ms": 1.763,
-      "std_ms": 0.084,
-      "median_ms": 1.755,
-      "p95_ms": 1.835,
-      "p99_ms": 1.925,
-      "min_ms": 1.643,
-      "max_ms": 2.761
+      "mean_ms": 0.574,
+      "std_ms": 0.054,
+      "median_ms": 0.562,
+      "p95_ms": 0.646,
+      "p99_ms": 0.747,
+      "min_ms": 0.521,
+      "max_ms": 1.446
     },
     "Deformable_Decoder": {
-      "mean_ms": 12.471,
-      "std_ms": 0.925,
-      "median_ms": 12.295,
-      "p95_ms": 13.563,
-      "p99_ms": 16.286,
-      "min_ms": 11.246,
-      "max_ms": 20.888
+      "mean_ms": 10.77,
+      "std_ms": 0.406,
+      "median_ms": 10.683,
+      "p95_ms": 11.114,
+      "p99_ms": 12.644,
+      "min_ms": 10.448,
+      "max_ms": 17.035
     },
     "End_to_End_Total": {
-      "mean_ms": 75.313,
-      "std_ms": 1.421,
-      "median_ms": 75.268,
-      "p95_ms": 77.151,
-      "p99_ms": 79.754,
-      "min_ms": 72.107,
-      "max_ms": 83.437
+      "mean_ms": 27.816,
+      "std_ms": 1.305,
+      "median_ms": 27.505,
+      "p95_ms": 29.368,
+      "p99_ms": 31.522,
+      "min_ms": 26.648,
+      "max_ms": 56.826
     }
   },
   "adversarial_latency_comparison": {
     "Clean_Baseline": {
-      "mean_ms": 74.475,
-      "std_ms": 0.928,
-      "median_ms": 74.492,
-      "p95_ms": 76.124,
-      "p99_ms": 76.847,
-      "min_ms": 72.224,
-      "max_ms": 77.379,
-      "throughput_fps": 13.43,
-      "active_boxes_tau35": 7.6,
+      "mean_ms": 25.86,
+      "std_ms": 0.073,
+      "median_ms": 25.85,
+      "p95_ms": 25.995,
+      "p99_ms": 26.051,
+      "min_ms": 25.647,
+      "max_ms": 26.128,
+      "throughput_fps": 38.67,
+      "active_boxes_tau35": 8.34,
       "n_runs": 100,
-      "n_distinct_images": 20,
+      "n_distinct_images": 100,
       "interleaved": true
     },
     "AQSM_Attack": {
-      "mean_ms": 74.722,
-      "std_ms": 1.186,
-      "median_ms": 74.49,
-      "p95_ms": 76.414,
-      "p99_ms": 78.496,
-      "min_ms": 73.129,
-      "max_ms": 82.143,
-      "throughput_fps": 13.38,
-      "active_boxes_tau35": 15.75,
+      "mean_ms": 25.855,
+      "std_ms": 0.065,
+      "median_ms": 25.839,
+      "p95_ms": 25.974,
+      "p99_ms": 26.005,
+      "min_ms": 25.689,
+      "max_ms": 26.027,
+      "throughput_fps": 38.68,
+      "active_boxes_tau35": 14.09,
       "n_runs": 100,
-      "n_distinct_images": 20,
+      "n_distinct_images": 100,
       "interleaved": true
     },
     "Task_PGD": {
-      "mean_ms": 74.722,
-      "std_ms": 1.439,
-      "median_ms": 74.59,
-      "p95_ms": 76.189,
-      "p99_ms": 80.151,
-      "min_ms": 72.702,
-      "max_ms": 85.438,
-      "throughput_fps": 13.38,
-      "active_boxes_tau35": 35.25,
+      "mean_ms": 25.846,
+      "std_ms": 0.073,
+      "median_ms": 25.833,
+      "p95_ms": 25.961,
+      "p99_ms": 25.994,
+      "min_ms": 25.616,
+      "max_ms": 26.155,
+      "throughput_fps": 38.69,
+      "active_boxes_tau35": 36.92,
       "n_runs": 100,
-      "n_distinct_images": 20,
+      "n_distinct_images": 100,
       "interleaved": true
     },
     "RT_DETR_Flooding_Sponge": {
-      "mean_ms": 74.632,
-      "std_ms": 1.008,
-      "median_ms": 74.609,
-      "p95_ms": 76.17,
-      "p99_ms": 77.516,
-      "min_ms": 72.363,
-      "max_ms": 78.023,
-      "throughput_fps": 13.4,
-      "active_boxes_tau35": 116.0,
+      "mean_ms": 25.855,
+      "std_ms": 0.058,
+      "median_ms": 25.848,
+      "p95_ms": 25.966,
+      "p99_ms": 26.012,
+      "min_ms": 25.737,
+      "max_ms": 26.027,
+      "throughput_fps": 38.68,
+      "active_boxes_tau35": 124.74,
       "n_runs": 100,
-      "n_distinct_images": 20,
+      "n_distinct_images": 100,
       "interleaved": true
+    }
+  },
+  "paired_latency_comparisons": {
+    "AQSM_Attack_vs_Clean": {
+      "n_paired_runs": 100,
+      "delta_mean_ms": -0.005,
+      "delta_std_ms": 0.0881,
+      "paired_bootstrap_ci95_ms": [
+        -0.0229,
+        0.0124
+      ],
+      "wilcoxon_w": 2397.5,
+      "wilcoxon_p": 0.6611057212129496
+    },
+    "Task_PGD_vs_Clean": {
+      "n_paired_runs": 100,
+      "delta_mean_ms": -0.014,
+      "delta_std_ms": 0.0795,
+      "paired_bootstrap_ci95_ms": [
+        -0.0298,
+        0.0019
+      ],
+      "wilcoxon_w": 2021.0,
+      "wilcoxon_p": 0.08311019434123751
+    },
+    "RT_DETR_Flooding_Sponge_vs_Clean": {
+      "n_paired_runs": 100,
+      "delta_mean_ms": -0.0045,
+      "delta_std_ms": 0.0715,
+      "paired_bootstrap_ci95_ms": [
+        -0.0185,
+        0.0097
+      ],
+      "wilcoxon_w": 2347.0,
+      "wilcoxon_p": 0.5405233196725827
     }
   },
   "cnn_nms_sponge_baseline": {
@@ -121,36 +156,36 @@
     "model": "RetinaNet-R50-FPN-v2 (NMS)",
     "pretrained_weights": true,
     "interleaved": true,
-    "n_distinct_images": 20,
+    "n_distinct_images": 100,
     "clean": {
-      "mean_ms": 141.776,
-      "std_ms": 1.276,
-      "median_ms": 141.708,
-      "p95_ms": 144.165,
-      "throughput_fps": 7.05,
-      "mean_post_nms_boxes_05": 101.3,
+      "mean_ms": 18.734,
+      "std_ms": 0.379,
+      "median_ms": 18.793,
+      "p95_ms": 19.209,
+      "throughput_fps": 53.38,
+      "mean_post_nms_boxes_05": 124.21,
       "n_runs": 100
     },
     "sponge": {
-      "mean_ms": 142.178,
-      "std_ms": 1.319,
-      "median_ms": 141.86,
-      "p95_ms": 144.444,
-      "throughput_fps": 7.03,
-      "mean_post_nms_boxes_05": 182.3,
+      "mean_ms": 19.117,
+      "std_ms": 0.185,
+      "median_ms": 19.093,
+      "p95_ms": 19.43,
+      "throughput_fps": 52.31,
+      "mean_post_nms_boxes_05": 186.39,
       "n_runs": 100
     },
-    "delta_ms": 0.402,
-    "delta_pct": 0.28
+    "delta_ms": 0.383,
+    "delta_pct": 2.04
   },
-  "n_distinct_images_profiled": 20,
+  "n_distinct_images_profiled": 100,
   "interleaved_protocol": true,
   "percentage_breakdown": {
-    "Backbone_pct": 51.22,
-    "Hybrid_Encoder_pct": 29.38,
-    "Query_Selection_pct": 2.34,
-    "Deformable_Decoder_pct": 16.56
+    "Backbone_pct": 36.35,
+    "Hybrid_Encoder_pct": 22.02,
+    "Query_Selection_pct": 2.06,
+    "Deformable_Decoder_pct": 38.72
   },
   "timing_invariance_note": "RT-DETR exhibits stable measured inference latency under the evaluated proposal-flooding conditions, consistent with its fixed-query, NMS-free inference architecture (without ruling out hardware or system-level runtime variability).",
-  "timestamp": "2026-11-27 14:32:43"
+  "timestamp": "2026-12-03 20:42:57"
 }

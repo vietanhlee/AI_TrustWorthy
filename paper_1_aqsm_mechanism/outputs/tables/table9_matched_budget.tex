@@ -1,20 +1,29 @@
 \begin{table}[!htbp]
 \centering
-\caption{Matched-budget mechanistic comparison on COCO val2017 at native $640 \times 640$ resolution across $\epsilon \in \{4/255, 8/255, 16/255\}$ on $N = 300$ images. Demonstrates that Standard Task PGD degrades detection metrics across budgets, while AQSM accentuates encoder query eviction and spatial misrouting as an essential secondary transmission channel alongside encoder memory corruption.}
+\caption{Matched-budget mechanistic comparison on COCO val2017 at native $640 \times 640$ resolution across $\epsilon \in \{0.5/255, 1/255, 2/255, 4/255, 8/255, 16/255\}$ on $N = 500$ images. Demonstrates that Standard Task PGD degrades detection metrics across budgets, while AQSM accentuates encoder query eviction and spatial misrouting as an essential secondary transmission channel alongside encoder memory corruption.}
 \label{tab:tab9_matched_budget}
 \resizebox{\textwidth}{!}{%
 \begin{tabular}{llccc}
 \toprule
 \textbf{Perturb. Budget ($\epsilon$)} & \textbf{Metric / Telemetry Indicator} & \textbf{Standard Task PGD} & \textbf{AQSM (Encoder Ranking)} & \textbf{PGD Vanishing} \\
 \midrule
-\multirow{2}{*}{$4/255$ ($0.0157$)} & COCO mAP@50 (mAP@50:95) & 2.71\% (1.12\%) & 10.80\% (6.22\%) & 6.46\% (3.98\%) \\
-& Relative Drop / Retention & $-$95.94\% (4.1\% Ret.) & $-$83.86\% (16.1\% Ret.) & $-$90.35\% (9.7\% Ret.) \\
+\multirow{2}{*}{$0.5/255$ ($0.0020$)} & COCO mAP@50 (mAP@50:95) & 13.46\% (6.55\%) & 35.89\% (25.13\%) & 26.89\% (18.62\%) \\
+& Relative Drop / Retention & $-$79.62\% (20.4\% Ret.) & $-$45.65\% (54.4\% Ret.) & $-$59.29\% (40.7\% Ret.) \\
 \midrule
-\multirow{2}{*}{$8/255$ ($0.0314$)} & COCO mAP@50 (mAP@50:95) & 1.18\% (0.38\%) & 8.93\% (4.91\%) & 2.37\% (1.38\%) \\
-& Relative Drop / Retention & $-$98.24\% (1.8\% Ret.) & $-$86.66\% (13.3\% Ret.) & $-$96.45\% (3.5\% Ret.) \\
+\multirow{2}{*}{$1/255$ ($0.0039$)} & COCO mAP@50 (mAP@50:95) & 6.67\% (2.48\%) & 20.60\% (13.57\%) & 12.31\% (7.92\%) \\
+& Relative Drop / Retention & $-$89.89\% (10.1\% Ret.) & $-$68.81\% (31.2\% Ret.) & $-$81.37\% (18.6\% Ret.) \\
 \midrule
-\multirow{2}{*}{$16/255$ ($0.0627$)} & COCO mAP@50 (mAP@50:95) & 0.35\% (0.05\%) & \textbf{4.05\% (2.10\%)} & 1.32\% (0.65\%) \\
-& Relative Drop / Retention & $-$99.48\% (0.5\% Ret.) & \textbf{$-$93.96\% (6.0\% Ret.)} & $-$98.03\% (2.0\% Ret.) \\
+\multirow{2}{*}{$2/255$ ($0.0078$)} & COCO mAP@50 (mAP@50:95) & 2.46\% (0.93\%) & 12.78\% (7.75\%) & 5.12\% (3.40\%) \\
+& Relative Drop / Retention & $-$96.27\% (3.7\% Ret.) & $-$80.66\% (19.3\% Ret.) & $-$92.24\% (7.8\% Ret.) \\
+\midrule
+\multirow{2}{*}{$4/255$ ($0.0157$)} & COCO mAP@50 (mAP@50:95) & 1.00\% (0.29\%) & 8.23\% (4.69\%) & 4.02\% (2.44\%) \\
+& Relative Drop / Retention & $-$98.49\% (1.5\% Ret.) & $-$87.54\% (12.5\% Ret.) & $-$93.92\% (6.1\% Ret.) \\
+\midrule
+\multirow{2}{*}{$8/255$ ($0.0314$)} & COCO mAP@50 (mAP@50:95) & 0.44\% (0.09\%) & 3.97\% (2.23\%) & 2.40\% (1.57\%) \\
+& Relative Drop / Retention & $-$99.33\% (0.7\% Ret.) & $-$93.99\% (6.0\% Ret.) & $-$96.37\% (3.6\% Ret.) \\
+\midrule
+\multirow{2}{*}{$16/255$ ($0.0627$)} & COCO mAP@50 (mAP@50:95) & 0.32\% (0.09\%) & \textbf{3.84\% (2.02\%)} & 1.31\% (0.62\%) \\
+& Relative Drop / Retention & $-$99.52\% (0.5\% Ret.) & \textbf{$-$94.19\% (5.8\% Ret.)} & $-$98.02\% (2.0\% Ret.) \\
 \bottomrule
 \end{tabular}%
 }

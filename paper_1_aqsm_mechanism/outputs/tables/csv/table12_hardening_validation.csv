@@ -1,10 +1,10 @@
 Model Architecture / Evaluated Condition,COCO mAP@50,COCO mAP@50:95,Detection Recall,Measured Latency / Note
-Clean: Standard rtdetr_r18vd (300 dynamic),66.93%,50.24%,86.48%,34.23 ms (Ref.)
-Clean: Hardened SQA Prototype (300 dyn. + 30 static),66.83% (-0.10 pp),50.27%,86.53%,34.61 ms (+1.08%)
-AQSM: Standard rtdetr_r18vd (300 dynamic),4.08% (6.1% Ret.),2.15%,18.09%,34.23 ms
-AQSM Control 1: Dynamic Top-330 (+30 dynamic queries),4.05% (-0.03 pp),2.12%,18.14%,Eviction unmitigated
-AQSM Control 2: Random-30 Static Queries,4.01% (-0.07 pp),2.18%,18.18%,Partial spatial retention
-AQSM Proposed: Uniform Grid-30 SQA Prototype,4.01% (-0.07 pp),2.16%,18.14%,34.61 ms (Canvas dispersion)
-AQSM Adaptive Evasion: White-box Joint Hungarian on SQA,1.79% (-2.22 pp),0.77%,11.39%,Evasion bypass 97.3%
-Task PGD: Standard rtdetr_r18vd (300 dynamic),0.35% (0.5% Ret.),0.09%,5.36%,34.23 ms
-Task PGD: Hardened SQA Prototype (300 dyn. + 30 static),0.36% (+0.01 pp),0.09%,5.36%,34.61 ms (+1.08%)
+Clean: Standard rtdetr_r18vd (300 dynamic),63.34%,46.27%,85.98%,3.00 ms (Ref.)
+Clean: Hardened SQA Prototype (300 dyn. + 30 static),63.36% (+0.02 pp),46.28%,86.00%,3.08 ms (+2.67%)
+AQSM: Standard rtdetr_r18vd (300 dynamic),3.25% (5.1% Ret.),1.66%,17.17%,3.00 ms
+AQSM Control 1: Dynamic Top-330 (+30 dynamic queries),3.24% (-0.01 pp),1.66%,17.21%,Eviction unmitigated
+AQSM Control 2: Random-30 Static Queries,3.27% (+0.02 pp),1.68%,17.15%,Partial spatial retention
+AQSM Proposed: Uniform Grid-30 SQA Prototype,3.27% (+0.02 pp),1.69%,17.15%,3.08 ms (Canvas dispersion)
+AQSM Adaptive Evasion: White-box Joint Hungarian on SQA,7.09% (+3.82 pp),5.29%,16.02%,Evasion bypass 88.8%
+Task PGD: Standard rtdetr_r18vd (300 dynamic),0.14% (0.2% Ret.),0.03%,4.77%,3.00 ms
+Task PGD: Hardened SQA Prototype (300 dyn. + 30 static),0.14% (+0.00 pp),0.03%,4.76%,3.08 ms (+2.67%)

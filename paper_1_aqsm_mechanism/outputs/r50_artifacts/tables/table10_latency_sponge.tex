@@ -1,0 +1,23 @@
+\begin{table}[!htbp]
+\centering
+\caption{Hardware execution latency stage breakdown and proposal-flooding stability on \texttt{rtdetr\_r50vd} (Device: \texttt{NVIDIA GeForce RTX 4090}, $N_{\mathrm{runs}} = 4500$, $640 \times 640$). Reports measured inference latency across pipeline stages and adversarial attack conditions.}
+\label{tab:tab10_latency_sponge}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lccccc}
+\toprule
+\textbf{Stage / Operational Condition} & \textbf{Mean $\pm$ Std (ms)} & \textbf{P95 (ms)} & \textbf{Throughput (FPS)} & \textbf{Active Boxes ($\tau \ge 0.35$)} & \textbf{Share / Latency Delta} \\
+\midrule
+Stage 1: Backbone & $10.111 \pm 0.484$ & 10.745 & --- & --- & 36.4\% of E2E \\
+Stage 2: Hybrid Encoder & $6.124 \pm 0.575$ & 6.625 & --- & --- & 22.0\% of E2E \\
+Stage 3: Query Selection & $0.574 \pm 0.054$ & 0.646 & --- & --- & 2.1\% of E2E \\
+Stage 4: Deformable Decoder & $10.770 \pm 0.406$ & 11.114 & --- & --- & 38.7\% of E2E \\
+End-to-End Clean Stage Sum & $27.816 \pm 1.305$ & 29.368 & 35.95 & --- & 100.0\% Reference \\
+\midrule
+Condition: Clean Baseline & $25.860 \pm 0.073$ & 25.995 & 38.67 & 8.34 & Baseline \\
+Condition: AQSM Attack (eps=16/255) & $25.855 \pm 0.065$ & 25.974 & 38.68 & 14.09 & $\Delta t = -0.005$ ms (-0.02\%) \\
+Condition: Standard Task PGD (eps=16/255) & $25.846 \pm 0.073$ & 25.961 & 38.69 & 36.92 & $\Delta t = -0.014$ ms (-0.05\%) \\
+Condition: Proposal-Flooding Sponge & $25.855 \pm 0.058$ & 25.966 & 38.68 & 124.74 & $\Delta t = -0.005$ ms (-0.02\%) \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}

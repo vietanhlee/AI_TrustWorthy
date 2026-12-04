@@ -1,0 +1,4 @@
+Condition,Overall Cosine,Per-Scale Cosine (S3/S4/S5),FG Rel. L2,BG Rel. L2,FG/BG Ratio,Cosine Gap (S5 - S4)
+PGD Vanishing (T = 15),0.7124,0.714 / 0.720 / 0.651,0.7460,0.7468,0.9989,-0.069
+AQSM Probe (T = 15),0.6702,0.674 / 0.664 / 0.627,0.7751,0.8227,0.9421,-0.038
+Standard Task PGD (T = 15),0.6538,0.666 / 0.623 / 0.582,0.8335,0.8667,0.9617,-0.041

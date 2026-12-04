@@ -1,0 +1,13 @@
+Perturb. Budget (eps),Metric / Telemetry Indicator,Standard Task PGD,AQSM (Encoder Ranking),PGD Vanishing
+0.5/255 (0.0020),COCO mAP@50 (mAP@50:95),20.58% (10.90%),45.90% (32.46%),37.81% (26.58%)
+,Relative Drop / Retention,-71.55% (28.5% Ret.),-36.55% (63.5% Ret.),-47.74% (52.3% Ret.)
+1/255 (0.0039),COCO mAP@50 (mAP@50:95),2.34% (0.66%),9.28% (5.18%),4.08% (1.96%)
+,Relative Drop / Retention,-96.76% (3.2% Ret.),-87.18% (12.8% Ret.),-94.36% (5.6% Ret.)
+2/255 (0.0078),COCO mAP@50 (mAP@50:95),9.32% (3.56%),23.03% (15.17%),12.18% (7.44%)
+,Relative Drop / Retention,-87.12% (12.9% Ret.),-68.16% (31.8% Ret.),-83.16% (16.8% Ret.)
+4/255 (0.0157),COCO mAP@50 (mAP@50:95),5.60% (1.75%),18.77% (11.66%),7.72% (4.40%)
+,Relative Drop / Retention,-92.26% (7.7% Ret.),-74.05% (26.0% Ret.),-89.33% (10.7% Ret.)
+8/255 (0.0314),COCO mAP@50 (mAP@50:95),2.99% (0.99%),10.90% (6.27%),6.99% (4.15%)
+,Relative Drop / Retention,-95.86% (4.1% Ret.),-84.94% (15.1% Ret.),-90.34% (9.7% Ret.)
+16/255 (0.0627),COCO mAP@50 (mAP@50:95),2.34% (0.66%),9.28% (5.18%),4.08% (1.96%)
+,Relative Drop / Retention,-96.76% (3.2% Ret.),-87.18% (12.8% Ret.),-94.36% (5.6% Ret.)

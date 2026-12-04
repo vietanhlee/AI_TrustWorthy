@@ -1,0 +1,2 @@
+Model Architecture,Backbone / Params,Evaluation Seed / Protocol,Clean mAP@50,AQSM mAP@50 [Rel. Drop],Delta_Hungarian Set Drift,Anchor FG Hit
+RT-DETR-R50VD (Deep) (Multi-Seed),ResNet-50 (6 dec.),5 seeds ($\mu \pm \sigma$),70.80%,6.65 ± 0.11% [-90.61%],0.2280 ± 0.0006,48.46 ± 0.28%

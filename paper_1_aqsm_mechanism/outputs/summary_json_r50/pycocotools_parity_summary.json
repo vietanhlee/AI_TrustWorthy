@@ -1,0 +1,52 @@
+{
+  "experiment": "Official pycocotools COCOeval Parity Verification",
+  "model": "PekingU/rtdetr_r50vd",
+  "n_images": 500,
+  "comparisons": {
+    "clean": {
+      "available": true,
+      "n_images": 500,
+      "custom_mAP@50": 72.3443,
+      "pycocotools_mAP@50": 72.6278,
+      "abs_diff_mAP@50": 0.2835,
+      "custom_mAP@50:95": 55.476,
+      "pycocotools_mAP@50:95": 55.6598,
+      "abs_diff_mAP@50:95": 0.1838,
+      "pycocotools_mAP@75": 61.9219
+    },
+    "aqsm_eps16": {
+      "available": true,
+      "n_images": 500,
+      "custom_mAP@50": 9.277,
+      "pycocotools_mAP@50": 9.3,
+      "abs_diff_mAP@50": 0.023,
+      "custom_mAP@50:95": 5.1766,
+      "pycocotools_mAP@50:95": 5.1911,
+      "abs_diff_mAP@50:95": 0.0145,
+      "pycocotools_mAP@75": 4.9229
+    },
+    "vanishing_eps16": {
+      "available": true,
+      "n_images": 500,
+      "custom_mAP@50": 4.079,
+      "pycocotools_mAP@50": 4.0974,
+      "abs_diff_mAP@50": 0.0184,
+      "custom_mAP@50:95": 1.9585,
+      "pycocotools_mAP@50:95": 1.9665,
+      "abs_diff_mAP@50:95": 0.008,
+      "pycocotools_mAP@75": 1.6268
+    },
+    "taskpgd_eps16": {
+      "available": true,
+      "n_images": 500,
+      "custom_mAP@50": 2.345,
+      "pycocotools_mAP@50": 2.3467,
+      "abs_diff_mAP@50": 0.0017,
+      "custom_mAP@50:95": 0.6593,
+      "pycocotools_mAP@50:95": 0.66,
+      "abs_diff_mAP@50:95": 0.0007,
+      "pycocotools_mAP@75": 0.216
+    }
+  },
+  "timestamp": "2026-12-03 20:31:57"
+}

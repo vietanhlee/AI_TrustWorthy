@@ -1,0 +1,23 @@
+\begin{table}[!htbp]
+\centering
+\caption{Component-wise ablation of the Tripartite AQSM Objective on COCO val2017 ($N = 500$ images, $640 \times 640$). Evaluates mAP@50, Top-300 proposal overlap with clean baseline, and Ground-Truth clean-score proxy eviction rate.}
+\label{tab:tab1_ablation}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lcccc}
+\toprule
+\textbf{AQSM Formulation / Loss Variant} & \textbf{mAP@50 [Rel. Drop]} & \textbf{Top-300 Overlap} & \textbf{Evicted Top-15 Clean Proxy} & \textbf{Dominant Failure Mode} \\
+\midrule
+Clean Baseline (No Attack) & 72.34\% [---] & 100.0\% & 0.0\% & Nominal inference \\
+\midrule
+Margin-Ranking Loss only ($\mathcal{L}_{\mathrm{rank}}$) & 7.75\% [$-$89.0\%] & 22.1\% & 92.2\% & Margin-ranking inversion only \\
+Foreground Suppression Loss only ($\mathcal{L}_{\mathrm{suppr}}$) & 4.88\% [$-$93.1\%] & 20.5\% & 93.4\% & Foreground confidence suppression only \\
+Distal Background Elevation only ($\mathcal{L}_{\mathrm{elev}}$) & 16.64\% [$-$76.5\%] & 23.9\% & 45.7\% & Distal background elevation only \\
+$\mathcal{L}_{\mathrm{suppr}} + \mathcal{L}_{\mathrm{rank}}$ & 7.38\% [$-$89.6\%] & 22.2\% & 92.0\% & Suppression + margin ranking \\
+$\mathcal{L}_{\mathrm{suppr}} + \mathcal{L}_{\mathrm{elev}}$ & 5.51\% [$-$92.2\%] & 17.5\% & 92.8\% & Suppression + distal elevation \\
+$\mathcal{L}_{\mathrm{rank}} + \mathcal{L}_{\mathrm{elev}}$ & 6.95\% [$-$90.2\%] & 21.7\% & 91.5\% & Dual-boundary ranking + elevation \\
+\midrule
+\textbf{Full Tripartite AQSM} & \textbf{9.28\% [$-$87.2\%]} & \textbf{21.5\%} & \textbf{91.6\%} & \textbf{Compound Eviction \& Misrouting} \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}

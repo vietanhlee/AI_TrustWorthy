@@ -1,0 +1,10 @@
+Attack Formulation,Factor,Sum of Squares,df,Mean Square,F-Statistic,Partial eta_p^2
+AQSM (Probe),Memory (M),8615608.7,1,8615608.7,14513.4,0.765 (N/A)
+AQSM (Probe),Query Prior (Q),1784687.0,1,1784687.0,7254.1,0.619 (N/A)
+AQSM (Probe),Interaction (M x Q),436240.4,1,436240.4,1488.9,0.250 (N/A)
+PGD Vanishing,Memory (M),13637155.0,1,13637155.0,19920.9,0.817 (N/A)
+PGD Vanishing,Query Prior (Q),623638.6,1,623638.6,3982.2,0.472 (N/A)
+PGD Vanishing,Interaction (M x Q),37060.6,1,37060.6,213.0,0.046 (N/A)
+Standard Task PGD,Memory (M),18053439.2,1,18053439.2,30248.3,0.872 (N/A)
+Standard Task PGD,Query Prior (Q),732110.1,1,732110.1,5421.3,0.549 (N/A)
+Standard Task PGD,Interaction (M x Q),232250.0,1,232250.0,1334.6,0.230 (N/A)

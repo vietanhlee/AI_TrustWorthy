@@ -1,0 +1,609 @@
+{
+  "metadata": {
+    "title": "Refined Non-Parametric Statistics, TOST Equivalence, Holm-Bonferroni & Attribution Bootstrap CIs",
+    "model": "RT-DETR",
+    "resolution": "640x640",
+    "dataset": "COCO val2017 (N=4458 valid pairs)",
+    "multiple_testing_correction": "Holm-Bonferroni step-down per hypothesis family"
+  },
+  "causal_decomposition": {
+    "n_valid_images": 4458,
+    "comparisons": {
+      "Arm_D_full_vs_Arm_B": {
+        "name": "Arm_D_full vs Arm_B (Causal Recovery of Clean Memory)",
+        "mean_diff_pp": 32.78576085890534,
+        "median_diff_pp": 26.5187015,
+        "std_diff": 29.865012809338367,
+        "bootstrap_ci_95": [
+          31.918185665225437,
+          33.6632953669022
+        ],
+        "wilcoxon_w": 5290.5,
+        "wilcoxon_p": 0.0,
+        "cohens_dz": 1.0977983189966587,
+        "cohens_d": 1.0977983189966587,
+        "rank_biserial_r": 0.99837571353242,
+        "wilcoxon_p_holm": 0.0
+      },
+      "Arm_D_index_vs_Arm_A": {
+        "name": "Arm_D_index vs Arm_A (Eviction Penalty under Clean Memory)",
+        "mean_diff_pp": -26.19738832929565,
+        "median_diff_pp": -24.125341999999996,
+        "std_diff": 26.185380560878134,
+        "bootstrap_ci_95": [
+          -26.996627431241585,
+          -25.43736762189323
+        ],
+        "wilcoxon_w": 124609.0,
+        "wilcoxon_p": 0.0,
+        "cohens_dz": -1.0004585676495936,
+        "cohens_d": -1.0004585676495936,
+        "rank_biserial_r": -0.9581112777910842,
+        "wilcoxon_p_holm": 0.0
+      },
+      "Arm_C_full_vs_Arm_A": {
+        "name": "Arm_C_full vs Arm_A (Memory Damage under Clean Queries)",
+        "mean_diff_pp": -52.75378760228803,
+        "median_diff_pp": -50.0,
+        "std_diff": 30.0267392276446,
+        "bootstrap_ci_95": [
+          -53.61436874740916,
+          -51.88733592966017
+        ],
+        "wilcoxon_w": 14221.5,
+        "wilcoxon_p": 0.0,
+        "cohens_dz": -1.7568936540974587,
+        "cohens_d": -1.7568936540974587,
+        "rank_biserial_r": -0.996601867628748,
+        "wilcoxon_p_holm": 0.0
+      },
+      "Arm_B_vs_Arm_A": {
+        "name": "Arm_B vs Arm_A (Total Joint Attack Damage)",
+        "mean_diff_pp": -69.19256908681022,
+        "median_diff_pp": -72.06801050000001,
+        "std_diff": 27.57427302034175,
+        "bootstrap_ci_95": [
+          -69.98854135603969,
+          -68.36937730093652
+        ],
+        "wilcoxon_w": 2196.5,
+        "wilcoxon_p": 0.0,
+        "cohens_dz": -2.509316167130366,
+        "cohens_d": -2.509316167130366,
+        "rank_biserial_r": -0.9995269168992327,
+        "wilcoxon_p_holm": 0.0
+      },
+      "Arm_D_index_vs_Arm_D_full": {
+        "name": "Arm_D_index vs Arm_D_full (Index vs Full Query Prior)",
+        "mean_diff_pp": 10.20941989860924,
+        "median_diff_pp": 0.2674444999999963,
+        "std_diff": 23.1107016107197,
+        "bootstrap_ci_95": [
+          9.554262542558321,
+          10.899240186961643
+        ],
+        "wilcoxon_w": 863430.5,
+        "wilcoxon_p": 2.1144865784705753e-196,
+        "cohens_dz": 0.4417615730832546,
+        "cohens_d": 0.4417615730832546,
+        "rank_biserial_r": 0.6261623023501498,
+        "wilcoxon_p_holm": 2.1144865784705753e-196
+      }
+    },
+    "attribution_shares": {
+      "macro_memory_share_pct": 61.81266976362297,
+      "macro_memory_share_95ci": [
+        61.19777804010585,
+        62.43828812384524
+      ],
+      "macro_query_share_pct": 38.18733023637703,
+      "macro_query_share_95ci": [
+        37.56171187615477,
+        38.80222195989415
+      ],
+      "order_dependent_paths": {
+        "path1_memory_first": {
+          "memory_share_pct": 76.24198421668977,
+          "memory_drop_pp": 52.75378760228803,
+          "query_share_pct": 23.758015783310228,
+          "query_drop_pp": 16.43878148452221
+        },
+        "path2_query_first": {
+          "memory_share_pct": 47.383355310556176,
+          "memory_drop_pp": 32.78576085890535,
+          "query_share_pct": 52.616644689443824,
+          "query_drop_pp": 36.40680822790489
+        }
+      },
+      "global_memory_share_pct": 65.89,
+      "global_query_share_pct": 34.11,
+      "aggregation_sensitivity_gap_pp": 4.08,
+      "log_scale_multiplicative_decomposition": {
+        "retention_b": 0.051237637309343054,
+        "retention_m": 0.12379756157923022,
+        "retention_q": 0.42531076411880747,
+        "multiplicative_product_ret_m_x_ret_q": 0.05265243551130753,
+        "multiplicative_product_error": 0.0014147982019644748,
+        "ln_ret_b": -2.9712809132949536,
+        "ln_ret_m": -2.0891076153777175,
+        "ln_ret_q": -0.8549351675699682,
+        "log_scale_interaction": -0.02723813034726774,
+        "log_memory_share_pct": 70.96050463254562,
+        "log_query_share_pct": 29.039495367454382,
+        "taskpgd_log_memory_share_pct": 82.95,
+        "taskpgd_log_query_share_pct": 17.05,
+        "taskpgd_linear_memory_share_pct": 69.53,
+        "taskpgd_linear_query_share_pct": 30.47
+      }
+    },
+    "power_analysis": {
+      "n_valid": 4458,
+      "alpha": 0.01,
+      "power_d020": 1.0,
+      "power_d050": 1.0
+    }
+  },
+  "attention_telemetry": {
+    "n_valid_images": 4458,
+    "spatial_sampling_hit": {
+      "clean_mean": 63.5784064602961,
+      "aqsm_mean": 44.21690264692687,
+      "mean_diff_pp": -19.361503813369225,
+      "ci_95": [
+        -20.015280815388067,
+        -18.698628841408706
+      ],
+      "wilcoxon_w": 1086336.5,
+      "wilcoxon_p": 0.0,
+      "cohens_d": -0.8579168554319615,
+      "rank_biserial_r": -0.7814016766690703,
+      "wilcoxon_p_holm": 0.0
+    },
+    "attention_entropy_exported_l1_l3": {
+      "estimand": "per-image mean of exported decoder entropy fields L1-L3; not all-layer H_all for six-layer R50",
+      "clean_mean": 0.7994358142664872,
+      "aqsm_mean": 0.7955513615971288,
+      "mean_diff": -0.0038844526693584567,
+      "ci_95": [
+        -0.005385620999700914,
+        -0.0024362765253476896
+      ],
+      "wilcoxon_w": 4405641.5,
+      "wilcoxon_p": 5.3176329803046615e-11,
+      "cohens_d": -0.07569301031494213,
+      "rank_biserial_r": -0.11347373019578914
+    },
+    "attention_entropy_all_layers": {
+      "estimand": "per-image mean normalized Shannon entropy across ALL decoder layers (L1..L_max)",
+      "clean_mean": 0.7994357985643786,
+      "aqsm_mean": 0.7955513728129205,
+      "mean_diff": -0.0038844257514580524,
+      "ci_95": [
+        -0.005385614569313593,
+        -0.0024361202332884705
+      ],
+      "wilcoxon_w": 4403647.5,
+      "wilcoxon_p": 5.3364682229014483e-11,
+      "cohens_d": -0.07569237199998233,
+      "rank_biserial_r": -0.11347734037615606,
+      "wilcoxon_p_holm": 1.0672936445802897e-10
+    },
+    "top1_attention_weight_concentration": {
+      "clean_mean": 0.2800176671152983,
+      "aqsm_mean": 0.2810274540152535,
+      "mean_diff": 0.0010097868999551373,
+      "ci_95": [
+        7.094885598924028e-06,
+        0.002045776581426649
+      ],
+      "wilcoxon_w": 4619608.5,
+      "wilcoxon_p": 5.7496360344865634e-05,
+      "cohens_d": 0.028582306738922657,
+      "rank_biserial_r": 0.06958362151159957,
+      "wilcoxon_p_holm": 5.7496360344865634e-05
+    }
+  },
+  "null_controls_and_tost": {
+    "status": "computed_paired_from_raw_csv",
+    "design": "paired_per_image",
+    "clean_hit_table8_pct": 68.24,
+    "aqsm_hit_table8_pct": 45.66,
+    "aqsm_hit_task2_top300_pct": 45.0611,
+    "aqsm_hit_task2_top300_sd_pct": 33.7737,
+    "gt_union_null_baseline": {
+      "mean_pct": 42.86,
+      "sd_pct": 29.45,
+      "n_images": 4500
+    },
+    "paired_tost_table8": {
+      "bound_pp": 2.0,
+      "t1": 17.312438567056898,
+      "p1": 0.0,
+      "t2": 1.7203338271375979,
+      "p2": 0.9572797288670654,
+      "p_tost": 0.9572797288670654,
+      "is_equivalent": false,
+      "alpha": 0.05,
+      "design": "paired_per_image",
+      "n_paired": 4500,
+      "df": 4499,
+      "paired_mean_diff_pp": 2.4413346000000002,
+      "paired_sd_diff_pp": 17.209232606871492,
+      "paired_se_pp": 0.25654009299713715,
+      "ci_paired_1_minus_2alpha": [
+        2.019276791846473,
+        2.8633924081535276
+      ],
+      "ci_paired_95": [
+        1.9383899506985658,
+        2.9442792493014345
+      ],
+      "two_sided_paired_t": 9.516386197097248,
+      "two_sided_paired_p": 0.0,
+      "bound_justification": "Biên tương đương +/-2.0 pp tương ứng +/-6 anchors trên tổng N_q=300 đề xuất, nhỏ hơn 15% độ lệch chuẩn phân bố vùng vật thể GT trên tập COCO.",
+      "multi_margin_tost": {
+        "margin_1.0pp": {
+          "bound_pp": 1.0,
+          "t1": 13.414412382077073,
+          "p1": 0.0,
+          "t2": 5.618360012117423,
+          "p2": 0.9999999897797404,
+          "p_tost": 0.9999999897797404,
+          "is_equivalent": false,
+          "alpha": 0.05,
+          "design": "paired_per_image",
+          "n_paired": 4500,
+          "df": 4499,
+          "paired_mean_diff_pp": 2.4413346000000002,
+          "paired_sd_diff_pp": 17.209232606871492,
+          "paired_se_pp": 0.25654009299713715,
+          "ci_paired_1_minus_2alpha": [
+            2.019276791846473,
+            2.8633924081535276
+          ],
+          "ci_paired_95": [
+            1.9383899506985658,
+            2.9442792493014345
+          ],
+          "two_sided_paired_t": 9.516386197097248,
+          "two_sided_paired_p": 0.0,
+          "bound_justification": "Biên tương đương +/-1.00 pp tương ứng +/-3 anchors trên ngân sách N_q=300 (< 15% độ lệch chuẩn tự nhiên giữa các ảnh COCO)."
+        },
+        "margin_2.0pp": {
+          "bound_pp": 2.0,
+          "t1": 17.312438567056898,
+          "p1": 0.0,
+          "t2": 1.7203338271375979,
+          "p2": 0.9572797288670654,
+          "p_tost": 0.9572797288670654,
+          "is_equivalent": false,
+          "alpha": 0.05,
+          "design": "paired_per_image",
+          "n_paired": 4500,
+          "df": 4499,
+          "paired_mean_diff_pp": 2.4413346000000002,
+          "paired_sd_diff_pp": 17.209232606871492,
+          "paired_se_pp": 0.25654009299713715,
+          "ci_paired_1_minus_2alpha": [
+            2.019276791846473,
+            2.8633924081535276
+          ],
+          "ci_paired_95": [
+            1.9383899506985658,
+            2.9442792493014345
+          ],
+          "two_sided_paired_t": 9.516386197097248,
+          "two_sided_paired_p": 0.0,
+          "bound_justification": "Biên tương đương +/-2.00 pp tương ứng +/-6 anchors trên ngân sách N_q=300 (< 15% độ lệch chuẩn tự nhiên giữa các ảnh COCO)."
+        },
+        "margin_2.5pp": {
+          "bound_pp": 2.5,
+          "t1": 19.26145165954681,
+          "p1": 0.0,
+          "t2": -0.22867926535231448,
+          "p2": 0.4095643025471473,
+          "p_tost": 0.4095643025471473,
+          "is_equivalent": false,
+          "alpha": 0.05,
+          "design": "paired_per_image",
+          "n_paired": 4500,
+          "df": 4499,
+          "paired_mean_diff_pp": 2.4413346000000002,
+          "paired_sd_diff_pp": 17.209232606871492,
+          "paired_se_pp": 0.25654009299713715,
+          "ci_paired_1_minus_2alpha": [
+            2.019276791846473,
+            2.8633924081535276
+          ],
+          "ci_paired_95": [
+            1.9383899506985658,
+            2.9442792493014345
+          ],
+          "two_sided_paired_t": 9.516386197097248,
+          "two_sided_paired_p": 0.0,
+          "bound_justification": "Biên tương đương +/-2.50 pp tương ứng +/-8 anchors trên ngân sách N_q=300 (< 15% độ lệch chuẩn tự nhiên giữa các ảnh COCO)."
+        },
+        "margin_3.0pp": {
+          "bound_pp": 3.0,
+          "t1": 21.21046475203672,
+          "p1": 0.0,
+          "t2": -2.177692357842227,
+          "p2": 0.014740363882419375,
+          "p_tost": 0.014740363882419375,
+          "is_equivalent": true,
+          "alpha": 0.05,
+          "design": "paired_per_image",
+          "n_paired": 4500,
+          "df": 4499,
+          "paired_mean_diff_pp": 2.4413346000000002,
+          "paired_sd_diff_pp": 17.209232606871492,
+          "paired_se_pp": 0.25654009299713715,
+          "ci_paired_1_minus_2alpha": [
+            2.019276791846473,
+            2.8633924081535276
+          ],
+          "ci_paired_95": [
+            1.9383899506985658,
+            2.9442792493014345
+          ],
+          "two_sided_paired_t": 9.516386197097248,
+          "two_sided_paired_p": 0.0,
+          "bound_justification": "Biên tương đương +/-3.00 pp tương ứng +/-9 anchors trên ngân sách N_q=300 (< 15% độ lệch chuẩn tự nhiên giữa các ảnh COCO)."
+        },
+        "margin_5.0pp": {
+          "bound_pp": 5.0,
+          "t1": 29.00651712199637,
+          "p1": 0.0,
+          "t2": -9.973744727801877,
+          "p2": 1.7258767776852077e-23,
+          "p_tost": 1.7258767776852077e-23,
+          "is_equivalent": true,
+          "alpha": 0.05,
+          "design": "paired_per_image",
+          "n_paired": 4500,
+          "df": 4499,
+          "paired_mean_diff_pp": 2.4413346000000002,
+          "paired_sd_diff_pp": 17.209232606871492,
+          "paired_se_pp": 0.25654009299713715,
+          "ci_paired_1_minus_2alpha": [
+            2.019276791846473,
+            2.8633924081535276
+          ],
+          "ci_paired_95": [
+            1.9383899506985658,
+            2.9442792493014345
+          ],
+          "two_sided_paired_t": 9.516386197097248,
+          "two_sided_paired_p": 0.0,
+          "bound_justification": "Biên tương đương +/-5.00 pp tương ứng +/-15 anchors trên ngân sách N_q=300 (< 15% độ lệch chuẩn tự nhiên giữa các ảnh COCO)."
+        }
+      },
+      "vs_gt_union_area": {
+        "bound_pp": 2.0,
+        "t1": 18.83007109887081,
+        "p1": 0.0,
+        "t2": 3.141040863604033,
+        "p2": 0.9991527962884901,
+        "p_tost": 0.9991527962884901,
+        "is_equivalent": false,
+        "alpha": 0.05,
+        "design": "paired_per_image",
+        "n_paired": 4500,
+        "df": 4499,
+        "paired_mean_diff_pp": 2.800824733333334,
+        "paired_sd_diff_pp": 17.102915430477662,
+        "paired_se_pp": 0.2549552101065209,
+        "ci_paired_1_minus_2alpha": [
+          2.3813743624469357,
+          3.2202751042197324
+        ],
+        "ci_paired_95": [
+          2.3009872333288857,
+          3.3006622333377824
+        ],
+        "two_sided_paired_t": 10.985555981237422,
+        "two_sided_paired_p": 0.0,
+        "bound_justification": "Biên tương đương +/-2.00 pp tương ứng +/-6 anchors trên ngân sách N_q=300 (< 15% độ lệch chuẩn tự nhiên giữa các ảnh COCO)."
+      }
+    },
+    "paired_tost_task2": {
+      "bound_pp": 2.0,
+      "t1": 13.569954507875314,
+      "p1": 0.0,
+      "t2": -2.218174794196679,
+      "p2": 0.013296567203528727,
+      "p_tost": 0.013296567203528727,
+      "is_equivalent": true,
+      "alpha": 0.05,
+      "design": "paired_per_image",
+      "n_paired": 4458,
+      "df": 4457,
+      "paired_mean_diff_pp": 1.4380145356662182,
+      "paired_sd_diff_pp": 16.916065140594434,
+      "paired_se_pp": 0.2533549050345724,
+      "ci_paired_1_minus_2alpha": [
+        1.0211961655555029,
+        1.8548329057769335
+      ],
+      "ci_paired_95": [
+        0.9413131604636791,
+        1.9347159108687573
+      ],
+      "two_sided_paired_t": 5.6758898568393175,
+      "two_sided_paired_p": 1.4671983628034013e-08,
+      "bound_justification": "Biên tương đương +/-2.00 pp tương ứng +/-6 anchors trên ngân sách N_q=300 (< 15% độ lệch chuẩn tự nhiên giữa các ảnh COCO).",
+      "multi_margin_tost": {
+        "margin_1.0pp": {
+          "bound_pp": 1.0,
+          "t1": 9.622922182357316,
+          "p1": 0.0,
+          "t2": 1.7288575313213193,
+          "p2": 0.9580480773172877,
+          "p_tost": 0.9580480773172877,
+          "is_equivalent": false,
+          "alpha": 0.05,
+          "design": "paired_per_image",
+          "n_paired": 4458,
+          "df": 4457,
+          "paired_mean_diff_pp": 1.4380145356662182,
+          "paired_sd_diff_pp": 16.916065140594434,
+          "paired_se_pp": 0.2533549050345724,
+          "ci_paired_1_minus_2alpha": [
+            1.0211961655555029,
+            1.8548329057769335
+          ],
+          "ci_paired_95": [
+            0.9413131604636791,
+            1.9347159108687573
+          ],
+          "two_sided_paired_t": 5.6758898568393175,
+          "two_sided_paired_p": 1.4671983628034013e-08,
+          "bound_justification": "Biên tương đương +/-1.00 pp tương ứng +/-3 anchors trên ngân sách N_q=300 (< 15% độ lệch chuẩn tự nhiên giữa các ảnh COCO)."
+        },
+        "margin_2.0pp": {
+          "bound_pp": 2.0,
+          "t1": 13.569954507875314,
+          "p1": 0.0,
+          "t2": -2.218174794196679,
+          "p2": 0.013296567203528727,
+          "p_tost": 0.013296567203528727,
+          "is_equivalent": true,
+          "alpha": 0.05,
+          "design": "paired_per_image",
+          "n_paired": 4458,
+          "df": 4457,
+          "paired_mean_diff_pp": 1.4380145356662182,
+          "paired_sd_diff_pp": 16.916065140594434,
+          "paired_se_pp": 0.2533549050345724,
+          "ci_paired_1_minus_2alpha": [
+            1.0211961655555029,
+            1.8548329057769335
+          ],
+          "ci_paired_95": [
+            0.9413131604636791,
+            1.9347159108687573
+          ],
+          "two_sided_paired_t": 5.6758898568393175,
+          "two_sided_paired_p": 1.4671983628034013e-08,
+          "bound_justification": "Biên tương đương +/-2.00 pp tương ứng +/-6 anchors trên ngân sách N_q=300 (< 15% độ lệch chuẩn tự nhiên giữa các ảnh COCO)."
+        },
+        "margin_2.5pp": {
+          "bound_pp": 2.5,
+          "t1": 15.543470670634312,
+          "p1": 0.0,
+          "t2": -4.191690956955678,
+          "p2": 1.4112524695483677e-05,
+          "p_tost": 1.4112524695483677e-05,
+          "is_equivalent": true,
+          "alpha": 0.05,
+          "design": "paired_per_image",
+          "n_paired": 4458,
+          "df": 4457,
+          "paired_mean_diff_pp": 1.4380145356662182,
+          "paired_sd_diff_pp": 16.916065140594434,
+          "paired_se_pp": 0.2533549050345724,
+          "ci_paired_1_minus_2alpha": [
+            1.0211961655555029,
+            1.8548329057769335
+          ],
+          "ci_paired_95": [
+            0.9413131604636791,
+            1.9347159108687573
+          ],
+          "two_sided_paired_t": 5.6758898568393175,
+          "two_sided_paired_p": 1.4671983628034013e-08,
+          "bound_justification": "Biên tương đương +/-2.50 pp tương ứng +/-8 anchors trên ngân sách N_q=300 (< 15% độ lệch chuẩn tự nhiên giữa các ảnh COCO)."
+        },
+        "margin_3.0pp": {
+          "bound_pp": 3.0,
+          "t1": 17.51698683339331,
+          "p1": 0.0,
+          "t2": -6.165207119714677,
+          "p2": 3.8309472440277635e-10,
+          "p_tost": 3.8309472440277635e-10,
+          "is_equivalent": true,
+          "alpha": 0.05,
+          "design": "paired_per_image",
+          "n_paired": 4458,
+          "df": 4457,
+          "paired_mean_diff_pp": 1.4380145356662182,
+          "paired_sd_diff_pp": 16.916065140594434,
+          "paired_se_pp": 0.2533549050345724,
+          "ci_paired_1_minus_2alpha": [
+            1.0211961655555029,
+            1.8548329057769335
+          ],
+          "ci_paired_95": [
+            0.9413131604636791,
+            1.9347159108687573
+          ],
+          "two_sided_paired_t": 5.6758898568393175,
+          "two_sided_paired_p": 1.4671983628034013e-08,
+          "bound_justification": "Biên tương đương +/-3.00 pp tương ứng +/-9 anchors trên ngân sách N_q=300 (< 15% độ lệch chuẩn tự nhiên giữa các ảnh COCO)."
+        },
+        "margin_5.0pp": {
+          "bound_pp": 5.0,
+          "t1": 25.411051484429308,
+          "p1": 0.0,
+          "t2": -14.059271770750675,
+          "p2": 2.902090399740042e-44,
+          "p_tost": 2.902090399740042e-44,
+          "is_equivalent": true,
+          "alpha": 0.05,
+          "design": "paired_per_image",
+          "n_paired": 4458,
+          "df": 4457,
+          "paired_mean_diff_pp": 1.4380145356662182,
+          "paired_sd_diff_pp": 16.916065140594434,
+          "paired_se_pp": 0.2533549050345724,
+          "ci_paired_1_minus_2alpha": [
+            1.0211961655555029,
+            1.8548329057769335
+          ],
+          "ci_paired_95": [
+            0.9413131604636791,
+            1.9347159108687573
+          ],
+          "two_sided_paired_t": 5.6758898568393175,
+          "two_sided_paired_p": 1.4671983628034013e-08,
+          "bound_justification": "Biên tương đương +/-5.00 pp tương ứng +/-15 anchors trên ngân sách N_q=300 (< 15% độ lệch chuẩn tự nhiên giữa các ảnh COCO)."
+        }
+      }
+    }
+  },
+  "latency_paired_statistics": {
+    "AQSM_Attack_vs_Clean": {
+      "n_paired_runs": 100,
+      "delta_mean_ms": -0.0185,
+      "delta_std_ms": 0.5895,
+      "paired_bootstrap_ci95_ms": [
+        -0.1379,
+        0.0905
+      ],
+      "wilcoxon_w": 2352.0,
+      "wilcoxon_p": 0.5519569797477354
+    },
+    "Task_PGD_vs_Clean": {
+      "n_paired_runs": 100,
+      "delta_mean_ms": -0.022,
+      "delta_std_ms": 0.5421,
+      "paired_bootstrap_ci95_ms": [
+        -0.1258,
+        0.0864
+      ],
+      "wilcoxon_w": 2363.0,
+      "wilcoxon_p": 0.5775215365287132
+    },
+    "RT_DETR_Flooding_Sponge_vs_Clean": {
+      "n_paired_runs": 100,
+      "delta_mean_ms": -0.0419,
+      "delta_std_ms": 0.5476,
+      "paired_bootstrap_ci95_ms": [
+        -0.1482,
+        0.066
+      ],
+      "wilcoxon_w": 2240.0,
+      "wilcoxon_p": 0.3271243358754563
+    }
+  }
+}

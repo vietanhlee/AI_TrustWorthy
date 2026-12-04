@@ -1,0 +1,17 @@
+\begin{table}[!htbp]
+\centering
+\caption{Deformable decoder cross-attention telemetry on COCO val2017 ($640 \times 640$, averaged across decoder layers, 8 heads, multi-scale tokens). Normalized attention entropy exhibits negligible practical change under AQSM ($\Delta = -0.0039$, from $0.8132 \to 0.8092$; Layer 1: $0.8411 \to 0.8384$), showing that attention weights remain localized rather than dispersing, while Spatial Target Misrouting reduces foreground sampling hit rate from $62.13\%$ to $45.56\%$. Reference Drift ($\Delta_{\mathrm{slot}}$) denotes rank-paired slot coordinate displacement (corresponding permutation-invariant Hungarian set distance is $\Delta_{\mathrm{Hungarian}} = 0.2276$).}
+\label{tab:tab7_attention_telemetry}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lccccc}
+\toprule
+\textbf{Condition} & \textbf{Norm. Attention Entropy} & \textbf{Spatial Sampling Hit Rate (FG)} & \textbf{Reference Drift ($\Delta p$)} & \textbf{Dropoff Ratio} & \textbf{Score Margin} \\
+\midrule
+Clean Baseline & 0.8132 $\pm$ 0.0398 & 62.13\% & 0.0000 & 49.39 $\pm$ 31.42 & 0.8465 $\pm$ 0.1046 \\
+PGD Vanishing ($T = 15$) & \textbf{0.8310 $\pm$ 0.0286} & 51.56\% & 0.4181 $\pm$ 0.0518 & 26.84 $\pm$ 18.03 & 0.4141 $\pm$ 0.2125 \\
+AQSM Probe ($T = 15$) & \textbf{0.8092 $\pm$ 0.0285} & \textbf{45.56\%} & \textbf{0.4512 $\pm$ 0.0675} & \textbf{17.83 $\pm$ 11.51} & \textbf{0.7267 $\pm$ 0.1262} \\
+Standard Task PGD ($T = 15$) & 0.8037 $\pm$ 0.0279 & 48.48\% & 0.4385 $\pm$ 0.0560 & 20.05 $\pm$ 10.10 & 0.8844 $\pm$ 0.0345 \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}

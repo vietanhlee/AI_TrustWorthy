@@ -1,0 +1,16 @@
+\begin{table}[!htbp]
+\centering
+\caption{Encoder memory feature perturbation on COCO val2017 at native $640 \times 640$ resolution across feature scales ($S_3, S_4, S_5$) and semantic regions (GT Foreground tokens vs.\ Background tokens). Evaluated on $N = 4,500$ cohort.}
+\label{tab:tab5_memory_scales}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lcccccc}
+\toprule
+\textbf{Condition} & \textbf{Overall Cosine} & \textbf{Per-Scale Cosine ($S_3/S_4/S_5$)} & \textbf{FG Rel. $\ell_2$} & \textbf{BG Rel. $\ell_2$} & \textbf{FG/BG Ratio} & \textbf{Cosine Gap ($S_5 - S_4$)} \\
+\midrule
+PGD Vanishing ($T = 15$) & 0.7124 & 0.714 / 0.720 / 0.651 & 0.7460 & 0.7468 & 0.9989 & -0.069 \\
+AQSM Probe ($T = 15$) & \textbf{0.6702} & \textbf{0.674 / 0.664 / 0.627} & \textbf{0.7751} & \textbf{0.8227} & \textbf{0.9421} & \textbf{-0.038} \\
+Standard Task PGD ($T = 15$) & 0.6538 & 0.666 / 0.623 / 0.582 & 0.8335 & 0.8667 & 0.9617 & -0.041 \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}

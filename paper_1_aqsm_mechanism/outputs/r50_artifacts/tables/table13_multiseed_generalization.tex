@@ -1,0 +1,14 @@
+\begin{table}[!htbp]
+\centering
+\caption{Multi-seed optimization stability ($K=5$ seeds) and cross-variant generalization on COCO val2017 ($640 \times 640$, eps=16/255, T=15, alpha=2/255).}
+\label{tab:tab13_multiseed_generalization}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lcccccc}
+\toprule
+\textbf{Model Architecture} & \textbf{Backbone / Params} & \textbf{Evaluation Seed / Protocol} & \textbf{Clean mAP@50} & \textbf{AQSM mAP@50 [Rel. Drop]} & \textbf{$\Delta_{\mathrm{Hungarian}}$ Set Drift} & \textbf{Anchor FG Hit} \\
+\midrule
+RT-DETR-R50VD (Deep) (Multi-Seed) & ResNet-50 (6 dec.) & 5 seeds ($\mu \pm \sigma$) & 70.80\% & 6.65 $\pm$ 0.11\% [$-$90.61\%] & 0.2280 $\pm$ 0.0006 & 48.46 $\pm$ 0.28\% \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}

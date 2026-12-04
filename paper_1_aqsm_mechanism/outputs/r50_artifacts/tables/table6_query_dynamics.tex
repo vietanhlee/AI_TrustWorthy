@@ -1,0 +1,17 @@
+\begin{table}[!htbp]
+\centering
+\caption{Query selection overlap, global rank correlation, clean-score proxy eviction, and Ground-Truth object coverage inside selected proposals on COCO val2017 ($640 \times 640$, $N = 4,500$ images). GT Coverage denotes the percentage of target objects covered by at least one selected query anchor, while anchor foreground hit rate drops to $48.36\%$ under AQSM.}
+\label{tab:tab6_query_dynamics}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lcccccc}
+\toprule
+\textbf{Condition} & \textbf{Top-300 Overlap} & \textbf{Spearman $\rho$} & \textbf{Kendall $\tau$} & \textbf{Evicted Top-15 Clean Proxy} & \textbf{GT Coverage (Center)} & \textbf{GT Coverage ($\text{IoU} \ge 0.30$)} \\
+\midrule
+Clean Baseline & 100.0\% [Ref.] & 1.000 & 1.000 & 0.0\% & 98.83\% & 98.81\% \\
+PGD Vanishing ($T = 15$) & 32.37\% & 0.583 & 0.416 & 43.53\% & 92.15\% & 81.78\% \\
+AQSM Probe ($T = 15$) & \textbf{21.47\%} & \textbf{0.573} & \textbf{0.408} & \textbf{91.63\%} & \textbf{79.55\%} & \textbf{64.33\%} \\
+Standard Task PGD ($T = 15$) & 29.59\% & 0.615 & 0.444 & 48.64\% & 90.01\% & 74.14\% \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}

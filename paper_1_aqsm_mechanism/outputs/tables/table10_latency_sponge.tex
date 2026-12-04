@@ -1,22 +1,22 @@
 \begin{table}[!htbp]
 \centering
-\caption{Hardware execution latency stage breakdown and proposal-flooding stability on \texttt{rtdetr\_r18vd} (Device: \texttt{Tesla T4}, $N_{\mathrm{runs}} = 300$, $640 \times 640$). Reports measured inference latency across pipeline stages and adversarial attack conditions.}
+\caption{Hardware execution latency stage breakdown and proposal-flooding stability on \texttt{rtdetr\_r18vd} (Device: \texttt{NVIDIA GeForce RTX 4090}, $N_{\mathrm{runs}} = 4500$, $640 \times 640$). Reports measured inference latency across pipeline stages and adversarial attack conditions.}
 \label{tab:tab10_latency_sponge}
 \resizebox{\textwidth}{!}{%
 \begin{tabular}{lccccc}
 \toprule
 \textbf{Stage / Operational Condition} & \textbf{Mean $\pm$ Std (ms)} & \textbf{P95 (ms)} & \textbf{Throughput (FPS)} & \textbf{Active Boxes ($\tau \ge 0.35$)} & \textbf{Share / Latency Delta} \\
 \midrule
-Stage 1: Backbone & $18.943 \pm 0.425$ & 19.715 & --- & --- & 51.2\% of E2E \\
-Stage 2: Hybrid Encoder & $9.979 \pm 0.349$ & 10.528 & --- & --- & 27.0\% of E2E \\
-Stage 3: Query Selection & $1.611 \pm 0.071$ & 1.684 & --- & --- & 4.4\% of E2E \\
-Stage 4: Deformable Decoder & $6.163 \pm 0.595$ & 7.030 & --- & --- & 16.7\% of E2E \\
-End-to-End Clean Stage Sum & $36.987 \pm 0.992$ & 38.427 & 27.04 & --- & 100.0\% Reference \\
+Stage 1: Backbone & $4.751 \pm 0.382$ & 5.220 & --- & --- & 26.8\% of E2E \\
+Stage 2: Hybrid Encoder & $6.516 \pm 0.446$ & 7.213 & --- & --- & 36.8\% of E2E \\
+Stage 3: Query Selection & $0.605 \pm 0.074$ & 0.734 & --- & --- & 3.4\% of E2E \\
+Stage 4: Deformable Decoder & $5.587 \pm 0.312$ & 5.960 & --- & --- & 31.6\% of E2E \\
+End-to-End Clean Stage Sum & $17.700 \pm 1.102$ & 19.332 & 56.50 & --- & 100.0\% Reference \\
 \midrule
-Condition: Clean Baseline & $36.598 \pm 0.952$ & 37.996 & 27.32 & 7.95 & Baseline \\
-Condition: AQSM Attack (eps=16/255) & $36.465 \pm 0.689$ & 37.573 & 27.42 & 19.90 & $\Delta t = -0.133$ ms (-0.36\%) \\
-Condition: Standard Task PGD (eps=16/255) & $36.469 \pm 0.762$ & 37.573 & 27.42 & 44.80 & $\Delta t = -0.129$ ms (-0.35\%) \\
-Condition: Proposal-Flooding Sponge & $36.366 \pm 0.957$ & 37.485 & 27.50 & 154.20 & $\Delta t = -0.232$ ms (-0.63\%) \\
+Condition: Clean Baseline & $17.926 \pm 0.619$ & 18.903 & 55.78 & 8.40 & Baseline \\
+Condition: AQSM Attack (eps=16/255) & $17.908 \pm 0.665$ & 19.135 & 55.84 & 19.85 & $\Delta t = -0.018$ ms (-0.10\%) \\
+Condition: Standard Task PGD (eps=16/255) & $17.904 \pm 0.668$ & 19.135 & 55.85 & 44.05 & $\Delta t = -0.022$ ms (-0.12\%) \\
+Condition: Proposal-Flooding Sponge & $17.884 \pm 0.660$ & 19.155 & 55.92 & 164.78 & $\Delta t = -0.042$ ms (-0.23\%) \\
 \bottomrule
 \end{tabular}%
 }

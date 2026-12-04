@@ -1,0 +1,9 @@
+AQSM Formulation / Loss Variant,mAP@50 [Rel. Drop],Top-300 Overlap,Evicted Top-15 Clean Proxy,Dominant Failure Mode
+Clean Baseline (No Attack),72.34% [---],100.0%,0.0%,Nominal inference
+Margin-Ranking Loss only (L_rank),7.75% [-89.0%],22.1%,92.2%,Margin-ranking inversion only
+Foreground Suppression Loss only (L_suppr),4.88% [-93.1%],20.5%,93.4%,Foreground confidence suppression only
+Distal Background Elevation only (L_elev),16.64% [-76.5%],23.9%,45.7%,Distal background elevation only
+L_suppr + L_rank,7.38% [-89.6%],22.2%,92.0%,Suppression + margin ranking
+L_suppr + L_elev,5.51% [-92.2%],17.5%,92.8%,Suppression + distal elevation
+L_rank + L_elev,6.95% [-90.2%],21.7%,91.5%,Dual-boundary ranking + elevation
+Full Tripartite AQSM,9.28% [-87.2%],21.5%,91.6%,Compound Eviction & Misrouting

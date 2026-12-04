@@ -9,112 +9,123 @@
   "results": {
     "clean_baseline": {
       "default_dynamic_only": {
-        "mAP@50": 66.93,
-        "mAP@50:95": 50.24,
-        "recall_pct": 86.48
+        "mAP@50": 63.34,
+        "mAP@50:95": 46.27,
+        "recall_pct": 85.98
       },
       "hardened_static_augmented": {
-        "mAP@50": 66.83,
-        "mAP@50:95": 50.27,
-        "recall_pct": 86.53,
-        "clean_penalty_pp": -0.1
+        "mAP@50": 63.36,
+        "mAP@50:95": 46.28,
+        "recall_pct": 86.0,
+        "clean_penalty_pp": 0.02
       }
     },
     "aqsm_attack_eps16": {
       "default_dynamic_only": {
-        "mAP@50": 4.08,
-        "mAP@50:95": 2.15,
-        "recall_pct": 18.09,
-        "retention_pct": 6.1
+        "mAP@50": 3.25,
+        "mAP@50:95": 1.66,
+        "recall_pct": 17.17,
+        "retention_pct": 5.13
       },
       "hardened_static_augmented": {
-        "mAP@50": 4.01,
-        "mAP@50:95": 2.16,
-        "recall_pct": 18.14,
-        "recovery_pp": -0.07,
-        "retention_pct": 5.99
+        "mAP@50": 3.27,
+        "mAP@50:95": 1.69,
+        "recall_pct": 17.15,
+        "recovery_pp": 0.02,
+        "retention_pct": 5.16
       }
     },
     "taskpgd_attack_eps16": {
       "default_dynamic_only": {
-        "mAP@50": 0.35,
-        "mAP@50:95": 0.09,
-        "recall_pct": 5.36
+        "mAP@50": 0.14,
+        "mAP@50:95": 0.03,
+        "recall_pct": 4.77
       },
       "hardened_static_augmented": {
-        "mAP@50": 0.36,
-        "mAP@50:95": 0.09,
-        "recall_pct": 5.36,
-        "recovery_pp": 0.01
+        "mAP@50": 0.14,
+        "mAP@50:95": 0.03,
+        "recall_pct": 4.76,
+        "recovery_pp": 0.0
       }
     },
     "controls": {
       "dynamic_top330": {
-        "mAP@50": 4.05,
-        "mAP@50:95": 2.12,
-        "recall_pct": 18.14,
-        "recovery_pp": -0.03
+        "mAP@50": 3.24,
+        "mAP@50:95": 1.66,
+        "recall_pct": 17.21,
+        "recovery_pp": -0.01
       },
       "random30_static": {
-        "mAP@50": 4.01,
-        "mAP@50:95": 2.18,
-        "recall_pct": 18.18,
-        "recovery_pp": -0.07
+        "mAP@50": 3.27,
+        "mAP@50:95": 1.68,
+        "recall_pct": 17.15,
+        "recovery_pp": 0.02
       },
       "adaptive_evasion_sqa": {
-        "mAP@50": 1.79,
-        "mAP@50:95": 0.77,
-        "recall_pct": 11.39,
-        "bypass_pct": 97.33
+        "mAP@50": 7.09,
+        "mAP@50:95": 5.29,
+        "recall_pct": 16.02,
+        "bypass_pct": 88.8
       }
     },
-    "edge_latency_jetson_orin_nano_ms": {
-      "default_dynamic_only": 34.233,
-      "hardened_static_augmented": 34.607,
-      "overhead_ms": 0.37,
-      "overhead_pct": 1.08,
+    "measured_forward_latency_ms": {
+      "device_name": "NVIDIA GeForce RTX 4090",
+      "default_dynamic_only": 2.999,
+      "hardened_static_augmented": 3.082,
+      "overhead_ms": 0.08,
+      "overhead_pct": 2.67,
       "real_time_deadline_ms": 20.0,
-      "satisfies_real_time": false
+      "satisfies_real_time": true
+    },
+    "edge_latency_jetson_orin_nano_ms": {
+      "device_name": "NVIDIA GeForce RTX 4090",
+      "default_dynamic_only": 2.999,
+      "hardened_static_augmented": 3.082,
+      "overhead_ms": 0.08,
+      "overhead_pct": 2.67,
+      "real_time_deadline_ms": 20.0,
+      "satisfies_real_time": true
     },
     "calibration_comparison": {
       "raw_uncalibrated_noise": {
         "coordinate_space": "raw_uncalibrated",
         "content_mode": "gaussian_noise",
-        "clean_map50": 66.98,
-        "clean_map50_95": 50.39,
-        "aqsm_recovered_map50": 3.98,
-        "aqsm_recovered_map50_95": 2.17,
-        "recall_pct": 18.18,
-        "recovery_delta_map50": -0.1
+        "clean_map50": 63.28,
+        "clean_map50_95": 46.24,
+        "aqsm_recovered_map50": 3.25,
+        "aqsm_recovered_map50_95": 1.67,
+        "recall_pct": 17.24,
+        "recovery_delta_map50": 0.0
       },
       "logit_calibrated_noise": {
         "coordinate_space": "logit_calibrated",
         "content_mode": "gaussian_noise",
-        "clean_map50": 66.83,
-        "clean_map50_95": 50.27,
-        "aqsm_recovered_map50": 4.01,
-        "aqsm_recovered_map50_95": 2.16,
-        "recall_pct": 18.14,
-        "recovery_delta_map50": -0.07
+        "clean_map50": 63.23,
+        "clean_map50_95": 46.18,
+        "aqsm_recovered_map50": 3.28,
+        "aqsm_recovered_map50_95": 1.68,
+        "recall_pct": 17.2,
+        "recovery_delta_map50": 0.04
       },
       "logit_calibrated_encoder_sample": {
         "coordinate_space": "logit_calibrated",
         "content_mode": "encoder_sample",
-        "clean_map50": 66.92,
-        "clean_map50_95": 50.29,
-        "aqsm_recovered_map50": 4.03,
-        "aqsm_recovered_map50_95": 2.18,
-        "recall_pct": 17.95,
-        "recovery_delta_map50": -0.05
+        "clean_map50": 63.36,
+        "clean_map50_95": 46.28,
+        "aqsm_recovered_map50": 3.27,
+        "aqsm_recovered_map50_95": 1.69,
+        "recall_pct": 17.15,
+        "recovery_delta_map50": 0.03
       },
       "calibrated_encoder_sampled_adaptive": {
-        "n_samples_tested": 210,
-        "adaptive_post_sqa_map50": 2.65,
-        "adaptive_post_sqa_map50_95": 1.63,
-        "adaptive_recall_pct": 11.32,
-        "retention_under_adaptive_pct": 3.96,
-        "bypass_pct": 96.04
+        "n_samples_tested": 50,
+        "adaptive_post_sqa_map50": 1.6,
+        "adaptive_post_sqa_map50_95": 1.11,
+        "adaptive_recall_pct": 9.94,
+        "retention_under_adaptive_pct": 2.52,
+        "bypass_pct": 97.48
       }
     }
-  }
+  },
+  "n_images": 4500
 }

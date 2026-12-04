@@ -1,0 +1,9 @@
+Evaluated Condition,Detection TPR (%),Empirical FPR (%),AUROC,Mean Anomaly Score,Post-Attack mAP@50 (%)
+Clean Test Baseline,---,4.38% [Union Bound 21.9%],---,0.5711,72.34%
+Stationary AQSM (eps = 16/255),24.29%,4.38%,0.6916,0.7418,9.28%
+Stationary Standard Task PGD (eps = 16/255),37.69%,4.38%,0.8430,0.8714,2.34%
+Stationary Query Vanishing (eps = 16/255),10.47%,4.38%,0.6594,0.7194,4.08%
+Adaptive Evasion (lambda = 0.2),0.20%,---,Degenerate*,Bypass: 99.80%,17.89%
+Adaptive Evasion (lambda = 0.5),0.00%,---,Degenerate*,Bypass: 100.00%,21.77%
+Adaptive Evasion (lambda = 1.0),0.20%,---,Degenerate*,Bypass: 99.80%,19.66%
+Adaptive Evasion (lambda = 2.0),0.00%,---,Degenerate*,Bypass: 100.00%,21.29%

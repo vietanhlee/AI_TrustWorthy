@@ -359,33 +359,25 @@ def audit_numerical_values(tex_content: str) -> List[str]:
 
 
 def audit_zero_stale_markers(tex_content: str) -> List[str]:
-    """Kiểm tra tuyệt đối không còn bất kỳ số liệu preliminary/legacy/N=1,000 cũ nào tồn tại trong main.tex."""
+    """Kiểm tra tuyệt đối không còn bất kỳ số liệu preliminary/legacy (N=1,000, N=300/200, Tesla T4) cũ nào trong main.tex."""
     stale_patterns = [
-        (r"(?<!\d)65\.50\b", "Old N=1000 Clean R18 mAP@50 (65.50% thay vì 66.93%)"),
-        (r"(?<!\d)3\.07\b", "Old N=1000 AQSM mAP@50 (3.07% thay vì 4.05%)"),
-        (r"(?<!\d)1\.72\\%", "Old N=1000 Query Vanishing mAP@50 (1.72% thay vì 1.32%)"),
-        (r"(?<!\d)7\.45\b", "Old N=1000 Arm C_full (7.45% thay vì 9.31%)"),
-        (r"(?<!\d)26\.58\b", "Old N=1000 Arm D_full (26.58% thay vì 30.37%)"),
-        (r"(?<!\d)35\.44\b", "Old N=1000 Arm D_index (35.44% thay vì 39.11%)"),
-        (r"(?<!\d)61\.78\\%", "Old N=1000 Per-Image Shapley Memory (61.78% thay vì 60.59%)"),
-        (r"(?<!\d)38\.22\\%", "Old N=1000 Per-Image Shapley Query (38.22% thay vì 39.41%)"),
-        (r"(?<!\d)70\.68\b", "Old N=1000 Log Memory Share (70.68% thay vì 71.40%)"),
-        (r"(?<!\d)29\.32\b", "Old N=1000 Log Query Share (29.32% thay vì 28.60%)"),
+        (r"Tesla\s+T4", "Legacy GPU Tesla T4 (hiện tại là NVIDIA GeForce RTX 4090)"),
+        (r"(?<!\d)66\.93\b", "Old N=300 Clean R18 mAP@50 (66.93% thay vì 63.34%)"),
+        (r"(?<!\d)74\.45\b", "Old N=200 Clean R50 mAP@50 (74.45% thay vì 70.80%)"),
+        (r"(?<!\d)50\.24\b", "Old N=300 Clean R18 mAP@50:95 (50.24% thay vì 46.27%)"),
+        (r"(?<!\d)57\.47\b", "Old N=200 Clean R50 mAP@50:95 (57.47% thay vì 52.89%)"),
+        (r"(?<!\d)4\.05\\%", "Old N=300 AQSM R18 mAP@50 (4.05% thay vì 3.25%)"),
+        (r"(?<!\d)10\.15\\%", "Old N=200 AQSM R50 mAP@50 (10.15% thay vì 6.49%)"),
+        (r"(?<!\d)36\.99\b", "Legacy Tesla T4 R18 total latency (36.99 ms)"),
+        (r"(?<!\d)75\.31\b", "Legacy Tesla T4 R50 total latency (75.31 ms)"),
         (r"(?<!\d)418\.20\b", "Legacy Pi 5 YOLOv8-S sponge latency (418.20 ms)"),
-        (r"(?<!\d)14\.20\b", "Legacy Jetson Orin Nano latency (14.20 ms)"),
-        (r"(?<!\d)18\.42\b", "Old N=1000 SQA recovery (18.42% thay vì 3.97%)"),
-        (r"(?<!\d)58\.12\b", "Legacy Gaussian noise row (58.12%)"),
-        (r"(?<!\d)60\.85\b", "Legacy Uniform noise row (60.85%)"),
-        (r"(?<!\d)24\.15\b", "Legacy loss ablation Table 1 row (24.15%)"),
-        (r"(?<!\d)30\.97\b", "Old N=1000 Random Shift mAP@50 (30.97% thay vì 32.06%)"),
-        (r"(?<!\d)25\.12\b", "Old N=1000 AQSM Misrouting mAP@50 (25.12% thay vì 27.32%)"),
-        (r"(?<!\d)0\.7593\b", "Old N=1000 ESM AUROC (0.7593 thay vì 0.7881)"),
-        (r"(?<!\d)37\.14\b", "Old N=1000 ESM TPR (37.14% thay vì 47.62%)"),
-        (r"(?<!\d)15\.01\b", "Old N=1000 SQA recovery delta (+15.01 pp)"),
-        (r"(?<!\d)0\.1007\b", "Old N=1000 300th proposal score (0.1007 thay vì 0.1014)"),
-        (r"(?<!\d)0\.0341\b", "Old N=1000 300th proposal score clean (0.0341 thay vì 0.0350)"),
-        (r"N\s*=\s*1,000", "Old cohort size N = 1,000 (hiện tại là N = 300)"),
-        (r"N_?\{?\\text\{?valid\}?\}?\s*=\s*992", "Old valid cohort size 992 (hiện tại là 299)"),
+        (r"(?<!\d)18\.42\b", "Old N=1000 SQA recovery (18.42%)"),
+        (r"(?<!\d)65\.50\b", "Old N=1000 Clean R18 mAP@50 (65.50%)"),
+        (r"N\s*=\s*1,000", "Old cohort size N = 1,000 (hiện tại là N = 4,500)"),
+        (r"N\s*=\s*300\b", "Old cohort size N = 300 (hiện tại là N = 4,500)"),
+        (r"N\s*=\s*200\b", "Old cohort size N = 200 (hiện tại là N = 4,500)"),
+        (r"N_?\{?\\mathrm\{?valid\}?\}?\s*=\s*299", "Old valid cohort size 299 (hiện tại là 4,458)"),
+        (r"N_?\{?\\text\{?valid\}?\}?\s*=\s*992", "Old valid cohort size 992 (hiện tại là 4,458)"),
     ]
     errors = []
     lines = tex_content.splitlines()
@@ -466,11 +458,11 @@ def main():
     else:
         print(">>> [CẢNH BÁO] Chưa tìm thấy khai báo S = 8,400 trong main.tex!")
 
-    # 4. Kiểm tra ghi nhận Cỡ mẫu N=300
-    if "N = 300" in tex_content or "N=300" in tex_content or "$N = 300$" in tex_content:
-        print(">>> 4. Bản thảo main.tex ghi nhận minh bạch và chính xác cỡ mẫu thực nghiệm N = 300 (N_valid = 299, df=[1, 298]).")
+    # 4. Kiểm tra ghi nhận Cỡ mẫu N=4,500 (toàn bộ 5,000 ảnh COCO val2017: 4,500 test + 500 cal)
+    if "N = 4,500" in tex_content or "N=4,500" in tex_content or "$N = 4,500$" in tex_content:
+        print(">>> 4. Bản thảo main.tex ghi nhận minh bạch và chính xác cỡ mẫu thực nghiệm N = 4,500 (N_valid = 4,458, N_cal = 500).")
     else:
-        print(">>> [CẢNH BÁO] main.tex chưa ghi rõ cỡ mẫu N = 300!")
+        print(">>> [CẢNH BÁO] main.tex chưa ghi rõ cỡ mẫu N = 4,500!")
 
     print("\n" + "=" * 80)
     if not art_errors and not num_errors and not stale_errors:
