@@ -1,0 +1,102 @@
+{
+  "experiment": "Task 11: Exact IoU-Drop-Matched Center-Only vs Scale-Only Sensitivity Sweep",
+  "model": "PekingU/rtdetr_r18vd",
+  "n_samples": 4500,
+  "clean_baseline": {
+    "mAP@50": 63.34,
+    "mAP@50:95": 46.27
+  },
+  "iou_matched_sweep": [
+    {
+      "target_delta_iou": 0.1,
+      "center_only": {
+        "mAP@50": 63.25,
+        "mAP@50:95": 46.23,
+        "retention_pct": 99.85,
+        "realized_delta_iou": 0.1,
+        "realized_4d_l2": 0.0098
+      },
+      "scale_only": {
+        "mAP@50": 63.32,
+        "mAP@50:95": 46.21,
+        "retention_pct": 99.96,
+        "realized_delta_iou": 0.1,
+        "realized_4d_l2": 0.0176
+      },
+      "gap_scale_minus_center_pp": 0.07
+    },
+    {
+      "target_delta_iou": 0.2,
+      "center_only": {
+        "mAP@50": 63.06,
+        "mAP@50:95": 46.03,
+        "retention_pct": 99.55,
+        "realized_delta_iou": 0.2,
+        "realized_4d_l2": 0.0209
+      },
+      "scale_only": {
+        "mAP@50": 63.21,
+        "mAP@50:95": 46.2,
+        "retention_pct": 99.79,
+        "realized_delta_iou": 0.2,
+        "realized_4d_l2": 0.037
+      },
+      "gap_scale_minus_center_pp": 0.15
+    },
+    {
+      "target_delta_iou": 0.3,
+      "center_only": {
+        "mAP@50": 62.39,
+        "mAP@50:95": 45.46,
+        "retention_pct": 98.5,
+        "realized_delta_iou": 0.3,
+        "realized_4d_l2": 0.0336
+      },
+      "scale_only": {
+        "mAP@50": 63.01,
+        "mAP@50:95": 45.84,
+        "retention_pct": 99.47,
+        "realized_delta_iou": 0.3,
+        "realized_4d_l2": 0.0584
+      },
+      "gap_scale_minus_center_pp": 0.62
+    },
+    {
+      "target_delta_iou": 0.4,
+      "center_only": {
+        "mAP@50": 60.95,
+        "mAP@50:95": 44.02,
+        "retention_pct": 96.23,
+        "realized_delta_iou": 0.4,
+        "realized_4d_l2": 0.0482
+      },
+      "scale_only": {
+        "mAP@50": 62.52,
+        "mAP@50:95": 45.49,
+        "retention_pct": 98.69,
+        "realized_delta_iou": 0.4,
+        "realized_4d_l2": 0.0824
+      },
+      "gap_scale_minus_center_pp": 1.56
+    },
+    {
+      "target_delta_iou": 0.5,
+      "center_only": {
+        "mAP@50": 58.14,
+        "mAP@50:95": 41.39,
+        "retention_pct": 91.79,
+        "realized_delta_iou": 0.5,
+        "realized_4d_l2": 0.0655
+      },
+      "scale_only": {
+        "mAP@50": 61.39,
+        "mAP@50:95": 44.44,
+        "retention_pct": 96.91,
+        "realized_delta_iou": 0.5,
+        "realized_4d_l2": 0.1096
+      },
+      "gap_scale_minus_center_pp": 3.24
+    }
+  ],
+  "elapsed_total_sec": 655.6
+}
