@@ -1,5 +1,5 @@
-- Evaluated RT-DETR and D-FINE across all 5,000 COCO val2017 images (N=4,500+500).
+- Evaluated RT-DETR and D-FINE across 5,000 COCO images and 11 attack families.
 - Corrupting encoder memory with zero selection weight evicts 75-86% of top queries.
-- Decoder Query Vanishing cuts mAP@50 below encoder probes at higher memory cosine.
-- Slot permutation (92-99%) and scale shifts (81-93%) retain mAP; center shifts hurt.
-- RTX 4090 forward latency stays within 1 ms under flooding; watchdogs are bypassed.
+- Turnover is collinearly redundant with memory drift in unsaturated regression.
+- Objective-matched encoder BCE inverts severity order vs. DAG across all budgets.
+- Exact IoU-drop matching shows larger mAP loss from center shifts than scale shifts.
