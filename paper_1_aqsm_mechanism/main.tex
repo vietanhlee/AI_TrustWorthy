@@ -1,20 +1,23 @@
-\documentclass[preprint,10pt,numbers,sort&compress]{elsarticle}
-\usepackage[a4paper,margin=1.82cm]{geometry}
+\documentclass[a4paper,fleqn]{cas-sc}
 
-\usepackage{amssymb}
-\usepackage{amsmath}
-\usepackage{natbib}
+\usepackage[numbers,sort&compress]{natbib}
 \usepackage{enumitem}
 \setlist{noitemsep,topsep=3pt,parsep=0pt,partopsep=0pt}
 \setlength{\bibsep}{0.5pt}
 
-\usepackage{graphicx}
-\usepackage{booktabs}
-
 \usepackage{tabularx}
 \usepackage[ruled,vlined,linesnumbered]{algorithm2e}
-\usepackage{float}
 \usepackage[section]{placeins}
+\usepackage{url}
+\renewcommand{\sfdefault}{lmss}
+\usepackage[protrusion=true,expansion=false]{microtype}
+
+% Render textual email labels cleanly without requiring external thumbnail JPEGs,
+% and omit empty ORCID footer when no ORCID entries are declared.
+\ExplSyntaxOn
+\bool_gset_true:N \g_stm_nologo_bool
+\ExplSyntaxOff
+\let\printorcid\relax
 
 % LaTeX float placement optimization
 \renewcommand{\topfraction}{0.90}
@@ -34,55 +37,46 @@
   \setlength{\belowdisplayskip}{5pt plus 2pt minus 2pt}%
 }
 
-\usepackage[font=small,labelfont=bf,skip=4pt]{caption}
-\usepackage{subcaption}
-\usepackage{hyperref}
-\usepackage{tikz}
-\usepackage{multirow}
-\usepackage{array}
-\usepackage{bm}
-\usepackage{makecell}
-\usepackage{lmodern}
-\usepackage{iftex}
-\ifPDFTeX
-  \usepackage[protrusion=true,expansion=true]{microtype}
-\else
-  \usepackage[protrusion=true]{microtype}
-\fi
-\usepackage{url}
-
-\hypersetup{colorlinks=true,linkcolor=cyan!80!black,citecolor=cyan!80!black,urlcolor=cyan!80!black}
-
-\journal{Image and Vision Computing}
-
 \begin{document}
+\let\WriteBookmarks\relax
+\def\floatpagepagefraction{1}
+\def\textpagefraction{.001}
 
-\begin{frontmatter}
+\shorttitle{Encoder Memory Distortion and Query-Selection Diagnostics in RT-DETR}
+\shortauthors{V.-A. Le et~al.}
 
-\title{Encoder Memory Distortion and Query-Selection Diagnostics Under White-Box Perturbations in Real-Time Detection Transformers}
+\title[mode=title]{Encoder Memory Distortion and Query-Selection Diagnostics Under White-Box Perturbations in Real-Time Detection Transformers}
 
-% \author[inst1]{Viet-Anh Le\corref{cor1}}
-% \ead{levietanhtrump@gmail.com}
-% \author[inst1]{Thuy-Quynh Thi Dao}
-% \ead{quynhdtt@ptit.edu.vn}
-% \author[inst1]{Trong-Khanh Nguyen}
-% \ead{khanhnt@ptit.edu.vn}
-% \cortext[cor1]{Corresponding author.}
-% \affiliation[inst1]{organization={Faculty of Information Technology 1, Posts and Telecommunications Institute of Technology},
-%             addressline={Km10 Nguyen Trai Street, Ha Dong District},
-%             city={Hanoi},
-%             postcode={100000},
-%             country={Vietnam}}
+\author[1]{Viet-Anh Le}
+\cormark[1]
+\ead{levietanhtrump@gmail.com}
+\credit{Conceptualization, Methodology, Software, Formal analysis, Investigation, Data curation, Visualization, Writing -- original draft}
+
+\author[1]{Thuy-Quynh Thi Dao}
+\ead{quynhdtt@ptit.edu.vn}
+\credit{Conceptualization, Supervision, Project administration, Writing -- review \& editing}
+
+\author[1]{Trong-Khanh Nguyen}
+\ead{khanhnt@ptit.edu.vn}
+\credit{Methodology, Validation, Supervision, Writing -- review \& editing}
+
+\affiliation[1]{organization={Faculty of Information Technology 1, Posts and Telecommunications Institute of Technology},
+            addressline={Km10 Nguyen Trai Street, Ha Dong District},
+            city={Hanoi},
+            postcode={100000},
+            country={Vietnam}}
+
+\cortext[cor1]{Corresponding author.}
 
 \begin{abstract}
 Real-Time Detection Transformers (RT-DETR) replace Non-Maximum Suppression with dynamic $8,400\to 300$ encoder-to-decoder query selection, raising whether selection-stage telemetry tracks adversarial accuracy loss independently of upstream encoder feature distortion. Evaluating all $5,000$ COCO \texttt{val2017} scenes ($N=4,500$ evaluation, $N_{\mathrm{cal}}=500$ calibration) on RT-DETR-R18VD and RT-DETR-R50VD---extended across seven checkpoints and an 11-family, six-budget sweep ($N=500$) including TOG-Vanishing, DAG Mislabeling, adapted Encoder Attention Disruption, and an objective-matched encoder BCE baseline---yields three findings. First, encoder-memory drift and selection turnover are moderately correlated ($r=0.50$--$0.82$, $\mathrm{VIF}=1.34$--$3.03$), and adding turnover to memory drift in image-grouped per-image regression adds minimal incremental $R^2_{\mathrm{cv}}$ (indistinguishable from zero at unsaturated $\epsilon=0.5/255$, $\le +0.013$ otherwise), while scalar telemetry leaves $43\%$--$71\%$ of per-image variance unexplained even under nonlinear gradient boosting. Second, selection turnover fails to order accuracy reliably across distinct attack objectives---both across and within surfaces: at a $\ge 2$ pp margin, $16\%$--$20\%$ of all $330$ within-budget pairs ($53/330$ R18VD; $67/330$ R50VD) and $40\%$--$60\%$ among five published/objective-matched attacks ($24/60$; $36/60$) invert ordering, including $6/6$ same-surface inversions between decoder TOG-Vanishing and DAG, whereas matching the exact BCE objective across encoder and decoder yields $0/6$ (R18VD) and $2/6$ (R50VD) inversions. Third, under frozen memory, exact reference-box IoU-drop matching ($\Delta\mathrm{IoU}_{\mathrm{ref}}\in[0.10,0.90]$, $N=4,500$) confirms consistently larger absolute mAP@50 losses from center translation than scale shifts once errors exceed local refinement ($\Delta\mathrm{IoU}_{\mathrm{ref}}=0.80$: $+10.96$ and $+7.68$ pp pooled gaps).
 \end{abstract}
 
-\begin{keyword}
+\begin{keywords}
 Detection Transformer \sep Object Detection Robustness \sep Dynamic Query Selection \sep Encoder Feature Distortion \sep Adversarial Perturbation Analysis
-\end{keyword}
+\end{keywords}
 
-\end{frontmatter}
+\maketitle
 
 
 % =====================================================================
@@ -93,7 +87,7 @@ Detection Transformer \sep Object Detection Robustness \sep Dynamic Query Select
 
 Real-time object detection underpins perception in autonomous vehicles, mobile robotics, and video analytics \citep{ren2015faster, redmon2016you}. Whereas conventional detectors such as YOLO \citep{bochkovskiy2020yolov4, wang2023yolov7, wang2024yolov9} and SSD \citep{liu2016ssd} rely on Non-Maximum Suppression (NMS) to filter overlapping candidates \citep{neubeck2006efficient, bodla2017soft}, Detection Transformers (DETR) \citep{carion2020end}, Deformable DETR \citep{zhu2020deformable}, and DINO \citep{zhang2022dino} replace NMS with fixed-budget bipartite set prediction \citep{kuhn1955hungarian}. Building on these designs, RT-DETR \citep{zhao2024detrs} pairs a multi-scale hybrid encoder with a fixed-pool ($N_q=300$) NMS-free deformable decoder.
 
-\begin{figure}[t]
+\begin{figure}[pos=t,align=\centering]
 \centering
 \includegraphics[width=0.96\textwidth]{fig/fig1_system_architecture.pdf}
 \caption{Conceptual RT-DETR inference pipeline and coupled AQSM encoder-interface probe, illustrating the perturbed input ($X+\delta$), CNN backbone, multi-scale hybrid encoder ($\mathbf{M}=\{S_3,S_4,S_5\}$, $N_a=8,400$), dynamic $8,400\to 300$ top-$K$ query selection, shared-memory cross-attention highway, deformable decoder, and NMS-free set predictions. Embedded scene thumbnails are illustrative (schematic illustration generated with AI-assisted diagramming tools and verified by the authors).}
@@ -107,7 +101,7 @@ Unlike vanilla DETR, whose static query embeddings enter the decoder uncondition
 \end{equation}
 where $L^{\mathrm{enc}}_{i,c}$ denotes the encoder classification logit for anchor $i$ and category $c$, $\sigma(\cdot)$ is the sigmoid function, and $|\mathcal{I}_{\mathrm{sel}}| = N_q = 300$. Throughout this paper, $\mathbf{M} = \{S_3, S_4, S_5\}$ denotes the multi-scale encoder memory pyramid and $G(X) = s_{(1)}^{\mathrm{enc}} - s_{(300)}^{\mathrm{enc}}$ denotes the scalar top-to-cutoff encoder score gap.
 
-Because the selection head projects directly from $\mathbf{M}$, input gradients targeting proposal rankings simultaneously perturb the encoder representations cross-attended by every decoder layer. Two methodological distinctions govern how this interface must be evaluated. First, paired diagnostic telemetry---such as top-300 index overlap, clean-proxy eviction, and clean-versus-perturbed feature cosine---requires a clean reference forward pass on the identical scene and therefore serves only for \textit{offline mechanistic diagnostics}, whereas \textit{online runtime watchdogs} must operate reference-free on single inputs. Second, comparing an encoder-only custom probe against ground-truth decoder attacks risks confounding architectural surface effects with objective design. To separate these factors without claiming a superior attack algorithm, we pair a controlled encoder-interface probe (\textit{Adversarial Query Selection Manipulation}, AQSM) and pixel-space feature controls with published detector attacks---Encoder Attention Disruption \citep{jayasundara2024attention}, TOG-Vanishing \citep{chow2020adversarial}, and DAG Mislabeling \citep{xie2017adversarial}---plus an \textit{objective-matched} encoder BCE baseline applying the exact TOG-Vanishing loss directly to the top-300 encoder logits. Experiments span all $5,000$ COCO \texttt{val2017} scenes ($N=4,500$ evaluation, $N_{\mathrm{cal}}=500$ calibration) on RT-DETR-R18VD and RT-DETR-R50VD, an 11-family six-budget unsaturated sweep ($N=500$, $\epsilon\in\{0.5,1,2,4,8,16\}/255$), and a seven-checkpoint cross-architecture benchmark ($N=4,500$) spanning RT-DETR, RT-DETRv2 \citep{lv2024rt}, D-FINE \citep{peng2024dfine}, two-stage Deformable DETR, static-query Vanilla DETR, and RetinaNet. Benchmark scripts, provenance manifests, and verification tools are included in the anonymized supplementary archive and will be released publicly upon publication.
+Because the selection head projects directly from $\mathbf{M}$, input gradients targeting proposal rankings simultaneously perturb the encoder representations cross-attended by every decoder layer. Two methodological distinctions govern how this interface must be evaluated. First, paired diagnostic telemetry---such as top-300 index overlap, clean-proxy eviction, and clean-versus-perturbed feature cosine---requires a clean reference forward pass on the identical scene and therefore serves only for \textit{offline mechanistic diagnostics}, whereas \textit{online runtime watchdogs} must operate reference-free on single inputs. Second, comparing an encoder-only custom probe against ground-truth decoder attacks risks confounding architectural surface effects with objective design. To separate these factors without claiming a superior attack algorithm, we pair a controlled encoder-interface probe (\textit{Adversarial Query Selection Manipulation}, AQSM) and pixel-space feature controls with published detector attacks---Encoder Attention Disruption \citep{jayasundara2024attention}, TOG-Vanishing \citep{chow2020adversarial}, and DAG Mislabeling \citep{xie2017adversarial}---plus an \textit{objective-matched} encoder BCE baseline applying the exact TOG-Vanishing loss directly to the top-300 encoder logits. Experiments span all $5,000$ COCO \texttt{val2017} scenes ($N=4,500$ evaluation, $N_{\mathrm{cal}}=500$ calibration) on RT-DETR-R18VD and RT-DETR-R50VD, an 11-family six-budget unsaturated sweep ($N=500$, $\epsilon\in\{0.5,1,2,4,8,16\}/255$), and a seven-checkpoint cross-architecture benchmark ($N=4,500$) spanning RT-DETR, RT-DETRv2 \citep{lv2024rt}, D-FINE \citep{peng2024dfine}, two-stage Deformable DETR, static-query Vanilla DETR, and RetinaNet. Benchmark scripts, provenance manifests, and verification tools are included in the supplementary code archive and will be released publicly upon publication.
 
 We organize the empirical investigation around two research questions:
 \begin{itemize}
@@ -148,7 +142,7 @@ Following standard white-box evaluation practice \citep{carlini2019evaluating}, 
 Our primary high-severity stress setting evaluates $\epsilon = 16/255$ with single-restart Projected Gradient Descent ($T = 15$ steps, $\alpha = 2/255$, zero-initialized at $X^{(0)} = X$) across $N=4,500$ scenes, complemented by a fixed-step ($T=20$) six-budget unsaturated sweep across $\epsilon \in \{0.5, 1, 2, 4, 8, 16\}/255$ ($N=500$; Section~\ref{sec:matched_budget}) and a multi-restart PGD convergence check ($T\in\{15,30,50\}$, restarts $R\in\{1,2,3\}$ using uniform $U[-\epsilon,\epsilon]$ random starts for $r \ge 1$ at $\epsilon\in\{2/255, 16/255\}$, $N=60$). All gradient-based baselines share the same pixel $\ell_\infty$ bound and step schedule; note that End-to-End PGD uses ground-truth annotations whereas label-free probes (AQSM, Query Vanishing, and Encoder Attention Disruption) rely only on clean model predictions or internal features. As a non-adversarial noise control, additive Gaussian noise ($\mathcal{N}(0,\sigma^2)$ with $\sigma=16/255$, clipped to $[0,1]$) is not strictly $\ell_\infty$-bounded at $16/255$ (roughly $31.7\%$ of pixel coordinates exceed $\pm 16/255$ prior to clipping) and serves as an isotropic stochastic baseline rather than an $\ell_\infty$-matched attack.
 
 \subsection{Perturbation Surfaces and Diagnostic Formulations}
-\begin{figure}[t]
+\begin{figure}[pos=t,align=\centering]
 \centering
 \includegraphics[width=0.92\textwidth]{fig/fig2_threat_taxonomy.pdf}
 \caption{Comparison of white-box perturbation surfaces across detection paradigms: (a) dense-head CNNs with NMS post-processing (Tier A), (b) static-query DETR decoder prediction heads (Tier B), and (c) dynamic $8,400\to 300$ encoder-to-decoder query routing coupled with shared memory $\mathbf{M}$ in RT-DETR (Tier C) (schematic diagram generated with AI-assisted diagramming tools and verified by the authors).}
@@ -275,7 +269,7 @@ averaging 101-point precision-recall $AP_{i,c}$ over non-crowd categories $\math
 \subsection{Encoder-Side Objectives, Loss Ablations, and Feature Controls}
 \label{sec:overall_robustness}
 
-\begin{table}[!htbp]
+\begin{table}[pos=!htbp]
 \centering
 \caption{Encoder-side objectives and pixel-space controls on the $N=4,500$ COCO \texttt{val2017} evaluation cohort ($640\times640$, $\epsilon=16/255$, $T=15$). Bracketed ranges are 1,000-resample image-level percentile-bootstrap 95\% intervals for pooled mAP@50. Single- and dual-term AQSM ablations appear in Appendix Table~\ref{tab:appendix_tripartite}. Top-300 Ovl.\ is index overlap with clean selection; Evict Top-15 is the fraction of $C_{\mathrm{real}}$ pushed below rank 300; Mem Cos.\ is token-averaged cosine similarity on post-encoder hidden states; $\Delta_{\mathrm{slot}}^{\mathrm{2D}}$ and $\Delta_{\mathrm{Hung}}$ are rank-paired and Hungarian 2D $(c_x,c_y)$ center $\ell_2$ displacements (distinct from the 4D box norm $\Delta_{\mathrm{slot}}^{\mathrm{4D}}$ in Table~\ref{tab:tab8_controlled_misrouting}); Boxes counts predictions with confidence $\ge 0.35$.}
 \label{tab:tab1_ablation}
@@ -313,7 +307,7 @@ Table~\ref{tab:tab1_ablation} compares AQSM against encoder-side baselines and p
 \subsection{Encoder Proposal Score Spectrum}
 \label{sec:score_spectrum}
 Figure~\ref{fig:fig4_encoder_dynamics} plots the RT-DETR-R18VD encoder proposal-score profile across the top-300 selected ranks ($N=4,500$). Under AQSM, the mean top-ranked encoder score drops from $0.8345$ to $0.7832$ on R18VD ($0.8739$ to $0.7899$ on R50VD) while the 300th-ranked cutoff score rises sharply from $0.0342$ to $0.1029$ on R18VD ($0.0274$ to $0.0632$ on R50VD); correspondingly, Dropoff Ratio $D(X)$ compresses from $36.95$ to $10.59$ on R18VD (with top-to-cutoff Score Gap $G(X)$ narrowing from $0.8003$ to $0.6803$) and from $49.39$ to $17.83$ on R50VD ($G(X): 0.8465\to 0.7267$; Table~\ref{tab:tab7_attention_telemetry}), flattening the top-$K$ admission boundary without zeroing out encoder confidences.
-\begin{figure}[!htbp]
+\begin{figure}[pos=!htbp,align=\centering]
 \centering
 \includegraphics[width=0.88\textwidth]{fig/fig3_proposal_score_spectrum.pdf}
 \caption{RT-DETR-R18VD encoder proposal-score spectra ($N=4,500$): (a) sorted top-300 admission profile and (b) zoom over ranks 1--50.}
@@ -324,14 +318,14 @@ Figure~\ref{fig:fig4_encoder_dynamics} plots the RT-DETR-R18VD encoder proposal-
 \label{sec:causal_surgery}
 To describe how decoder predictions respond when encoder memory $\mathbf{M}$ and routed query priors $Q$ are swapped between clean and perturbed passes, we evaluate six hybrid forward-pass arms on both RT-DETR-R18VD and RT-DETR-R50VD ($N=4,500$; $N_{\mathrm{valid}}=4,458$ paired scenes) across AQSM, Query Vanishing, and End-to-End PGD (Figure~\ref{fig:fig6_causal_swap}; Tables~\ref{tab:tab3_causal_surgery}--\ref{tab:tab4_anova_decomposition}). Because $Q$ is computed directly from $\mathbf{M}$ ($\mathbf{M}\to Q$) and decoder cross-attention reads $\mathbf{M}$ at every layer, decomposing $\mathbf{M}$ and $Q$ is conceptually coupled rather than a causal partition; accordingly, we treat these swaps strictly as descriptive hybrid forward-pass contrasts. Arms A and B denote clean and fully attacked inference. Full-prior swaps pair attacked memory with clean content and reference coordinates ($C_{\mathrm{full}}$) or clean memory with attacked priors ($D_{\mathrm{full}}$); index-only swaps gather content and coordinates from the active encoder pass at clean or attacked top-300 indices ($C_{\mathrm{index}}=(\mathbf{M}_{\mathrm{adv}},Q_{\mathrm{adv}}[\mathcal{I}_{\mathrm{clean}}])$ and $D_{\mathrm{index}}=(\mathbf{M}_{\mathrm{clean}},Q_{\mathrm{clean}}[\mathcal{I}_{\mathrm{adv}}])$).
 
-\begin{figure}[!htbp]
+\begin{figure}[pos=!htbp,align=\centering]
 \centering
 \includegraphics[width=0.9\textwidth]{fig/fig4_causal_swap_n300.pdf}
 \caption{RT-DETR-R18VD activation-patching summary under AQSM ($N=4,500$, $N_{\mathrm{valid}}=4,458$). Panel (a) shows pooled mAP across canonical intervention arms; panel (b) shows paired per-image marginal effects ($\Delta AP_i$, in percentage points) with 95\% percentile-bootstrap confidence intervals.}
 \label{fig:fig6_causal_swap}
 \end{figure}
 
-\begin{table}[!htbp]
+\begin{table}[pos=!htbp]
 \centering
 \caption{Six-arm hybrid forward-pass contrasts on RT-DETR-R18VD and RT-DETR-R50VD ($N=4,500$ each). Cells report pooled mAP@50 (mAP@50:95, retention relative to Clean Arm A), alongside descriptive two-factor Shapley and log-retention contrast summaries (metric-scale dependent due to $\mathbf{M}\to Q$ coupling and near-floor Arm B).}
 \label{tab:tab3_causal_surgery}
@@ -364,7 +358,7 @@ To describe how decoder predictions respond when encoder memory $\mathbf{M}$ and
 }
 \end{table}
 
-\begin{table}[!htbp]
+\begin{table}[pos=!htbp]
 \centering
 \caption{Paired $2\times 2$ factorial marginal effects on per-image macro $AP_i$ (percentage points) for RT-DETR-R18VD and RT-DETR-R50VD ($N_{\mathrm{valid}}=4,458$ paired scenes each). Bracketed intervals are 1,000-resample paired percentile-bootstrap 95\% confidence intervals.}
 \label{tab:tab4_anova_decomposition}
@@ -391,14 +385,14 @@ Across all three perturbations and both backbones, restoring clean query priors 
 \label{sec:memory_scales}
 Table~\ref{tab:tab5_memory_scales} and Figure~\ref{fig:fig5_multiscale_overlap}(a) quantify tokenwise cosine similarity and relative $\ell_2$ perturbation on concatenated pre-decoder \texttt{source\_flatten} features (note that this linearly projected pre-decoder tensor differs from the post-encoder hidden state in Table~\ref{tab:tab1_ablation}, yielding $0.6107/0.6702$ vs.\ $0.4503/0.5773$ under AQSM). Across both R18VD and R50VD ($N=4,500$), all three attacks distort every pyramid level ($S_3, S_4, S_5$) and perturb foreground and background tokens at comparable magnitudes (FG/BG relative $\ell_2$ within $0.75$--$0.97$), showing that encoder-logit optimization induces global pyramid drift rather than spatially localized edits. Crucially, however, \textbf{pre-decoder cosine is non-monotonic with downstream mAP@50 once decoder-head attacks are included}: Query Vanishing retains the highest pre-decoder cosine ($0.6872$ on R18VD; $0.7124$ on R50VD) yet causes lower mAP@50 ($0.75\%$ and $2.78\%$) than AQSM ($3.25\%$ and $6.49\%$; cosine $0.6107$ and $0.6702$) because Query Vanishing directly suppresses final-layer decoder classification heads. Thus, pre-decoder feature cosine alone also fails to order cross-stage attack severity.
 
-\begin{figure}[!htbp]
+\begin{figure}[pos=!htbp,align=\centering]
 \centering
 \includegraphics[width=0.78\textwidth]{fig/fig5_multiscale_cosine_and_overlap.pdf}
 \caption{RT-DETR-R18VD encoder-memory and selection telemetry ($N=4,500$): (a) multi-scale feature cosine similarity across $S_3, S_4, S_5$; (b) top-300 index overlap, top-15 clean-score proxy eviction, and geometric ground-truth proposal coverage.}
 \label{fig:fig5_multiscale_overlap}
 \end{figure}
 
-\begin{table}[!htbp]
+\begin{table}[pos=!htbp]
 \centering
 \caption{Pre-decoder encoder memory (\texttt{source\_flatten}) cosine similarity and relative $\ell_2$ perturbation across scales ($S_3, S_4, S_5$) and foreground/background regions on RT-DETR-R18VD and RT-DETR-R50VD ($N=4,500$ each) at $\epsilon=16/255$, $T=15$.}
 \label{tab:tab5_memory_scales}
@@ -423,7 +417,7 @@ Table~\ref{tab:tab5_memory_scales} and Figure~\ref{fig:fig5_multiscale_overlap}(
 \label{sec:query_dynamics}
 Table~\ref{tab:tab6_query_dynamics} pairs selection-index turnover and annotation-grounded proposal coverage ($\pm$ SEM across $N=4,500$ scenes) against downstream mAP@50 at $\epsilon=16/255$. Because $C_{\mathrm{real}}$ overlaps heavily with salient foreground objects, neither top-15 proxy eviction nor $\mathrm{IoU}\ge 0.30$ coverage is mechanically decoupled from AQSM's proxy objective. On R50VD, AQSM reduces $\mathrm{IoU}\ge 0.30$ coverage substantially more than End-to-End PGD ($64.33\pm 0.46\%$ vs.\ $74.14\pm 0.41\%$) and Query Vanishing ($81.78\pm 0.33\%$), while on R18VD AQSM ($59.48\pm 0.49\%$) sits near End-to-End PGD ($60.15\pm 0.48\%$) at $\mathrm{IoU}\ge 0.30$ (and at stricter $\mathrm{IoU}\ge 0.50$, End-to-End PGD drops lower to $26.90\%$ vs.\ $40.59\%$ on R18VD and $45.55\%$ vs.\ $48.50\%$ on R50VD due to explicit GIoU regression loss). Across both checkpoints, Query Vanishing preserves the highest $\mathrm{IoU}\ge 0.30$ coverage ($78.36\%$ and $81.78\%$) and lowest top-15 eviction ($50.59\%$ and $43.53\%$) despite driving mAP@50 lower than AQSM ($0.75\%$ and $2.78\%$ vs.\ $3.25\%$ and $6.49\%$). At this severe $\epsilon=16/255$ stress budget, all three attacks compress mAP@50 by $90.8\%$--$99.8\%$ and AQSM evicts $91.6\%$--$96.6\%$ of top-15 proposals across nearly all scenes, attenuating within-attack per-image correlation ($\rho=0.026, p=0.086$ on R18VD; $\rho=0.077, p<10^{-4}$ on R50VD for $AP_i$ loss vs.\ eviction; in descriptive pooled repeated-measures pairs across all three attacks on the same $4,458$ scenes, $N=13,374$ non-independent observations, per-image $AP_i$ correlates weakly with Top-300 overlap at $\rho=0.104$ on R18VD and $\rho=0.056$ on R50VD, and modestly with pre-decoder cosine at $\rho=0.241$ and $\rho=0.311$). To test whether these stage relationships persist outside floor compression, Section~\ref{sec:matched_budget} extends the analysis across six budgets down to $\epsilon=0.5/255$ and nine perturbation families with continuous rank-weighted turnover.
 
-\begin{table}[!htbp]
+\begin{table}[pos=!htbp]
 \centering
 \caption{Selection-index overlap, rank correlation, clean-proxy eviction, and pre-regression geometric ground-truth proposal coverage (center inclusion, $\mathrm{IoU}\ge 0.30$ mean $\pm$ SEM, and $\mathrm{IoU}\ge 0.50$) alongside downstream mAP@50 on RT-DETR-R18VD and RT-DETR-R50VD ($N=4,500$ each) at $\epsilon=16/255$, $T=15$.}
 \label{tab:tab6_query_dynamics}
@@ -451,14 +445,14 @@ Table~\ref{tab:tab6_query_dynamics} pairs selection-index turnover and annotatio
 \label{sec:deformable_telemetry}
 Table~\ref{tab:tab7_attention_telemetry} and Figure~\ref{fig:fig8_attention} summarize decoder cross-attention entropy and spatial sampling alignment across $N=4,500$ scenes. Because each deformable attention head normalizes weights over only $3 \times 4 = 12$ sparse sampling keys ($\ln 12 \approx 2.485$), normalized Shannon entropy has bounded dynamic range and remains equivalent within $\pm 0.02$ across clean and AQSM passes (paired all-layer shifts $\Delta = -0.0040$, 95\% CI $[-0.0054, -0.0024]$ on R18VD and $\Delta = -0.0040$, 95\% CI $[-0.0052, -0.0027]$ on R50VD, paired TOST $p < 10^{-4}$ on both checkpoints; head-level total variation $\mathrm{TV}\approx 0.16$ and a modest shift toward high-resolution $S_3$ tokens from $0.542\to 0.602$ on R18VD and $0.521\to 0.562$ on R50VD). Spatial degradation instead appears directly in where deformable sampling coordinates land: on R18VD, the fraction of sampling points inside ground-truth boxes drops from $62.99\%$ to $43.80\%$ across all $N=4,500$ scenes ($63.58\%$ to $44.22\%$ across the $N_{\mathrm{valid}}=4,458$ annotated scenes; $d_z = -0.86$, Holm-adjusted $p < 10^{-4}$), and on R50VD from $62.13\%$ to $45.56\%$ ($62.72\%$ to $45.99\%$ on $N_{\mathrm{valid}}=4,458$; $d_z = -0.76$, $p < 10^{-4}$), comparable to End-to-End PGD ($46.03\%$ and $48.48\%$).
 
-\begin{figure}[!htbp]
+\begin{figure}[pos=!htbp,align=\centering]
 \centering
 \includegraphics[width=0.76\textwidth]{fig/fig6_attention_scattering_comparison.pdf}
 \caption{RT-DETR-R18VD deformable cross-attention telemetry ($N=4,500$): (a) Layer-1 normalized Shannon entropy and (b) spatial ground-truth hit rate of decoder sampling points (mean $\pm$ SD).}
 \label{fig:fig8_attention}
 \end{figure}
 
-\begin{table}[!htbp]
+\begin{table}[pos=!htbp]
 \centering
 \caption{Deformable decoder cross-attention telemetry ($640 \times 640$, 8 heads, $K = 4$ points) on RT-DETR-R18VD and RT-DETR-R50VD ($N=4,500$ each), reporting normalized entropy ($H_{\mathrm{all}}$ / $H_{L_1}$), head shift ($\max_h|\Delta H_h|$ / $\mathrm{TV}$), sampling GT-box hit rate (all $N=4,500$ scenes), 2D center drifts $\Delta_{\mathrm{slot}}^{\mathrm{2D}}$ / $\Delta_{\mathrm{Hung}}$, scale mass ($S_3/S_4/S_5$), and encoder Dropoff Ratio $D(X)$.}
 \label{tab:tab7_attention_telemetry}
@@ -484,9 +478,16 @@ Table~\ref{tab:tab7_attention_telemetry} and Figure~\ref{fig:fig8_attention} sum
 
 \subsection{Content--Box Slot Decoupling, Scale-Only Perturbation, and Reference-Center Translation}
 \label{sec:controlled_misrouting}
-With clean encoder memory $\mathbf{M}_{\mathrm{clean}}$ and clean query content embeddings $Q_{\mathrm{clean}}$ frozen, Table~\ref{tab:tab8_controlled_misrouting} compares decoder responses to content--box slot decoupling, isolated $(w,h)$ scale perturbation, and $(c_x,c_y)$ reference-center translation across five random seeds $\{42,100,2024,777,9999\}$ on $N=4,500$ scenes (evaluating post-regression encoder-refined reference boxes \nolinkurl{init_reference_points}, which yield clean GT hit/coverage of $68.24\%/99.13\%$ on R18VD and $69.44\%/99.37\%$ on R50VD). Note that \textit{Random Reassignment} permutes reference boxes across the 300 slots while holding each slot's content embedding fixed, deliberately breaking initial content--box pairings ($\Delta_{\mathrm{slot}}^{\mathrm{4D}} = 0.5507$ and $0.5461$) while leaving the unordered set of clean reference coordinates unchanged ($\Delta_{\mathrm{Hung}} = 0.0000$). Even under full content--box decoupling, R50VD retains $98.7\%$ of clean mAP@50 ($69.89 \pm 0.02\%$ vs.\ $70.80\%$) and R18VD retains $92.0\%$ ($58.27 \pm 0.10\%$ vs.\ $63.34\%$), confirming strong decoder tolerance to slot-level content--box mismatch. Isolating box scale while keeping clean centers intact (\textit{Scale-Only Random Shift}, matched per query to AQSM's $(w,h)$ $\ell_2$ norm at $\Delta_{\mathrm{Hung}}=0.0000$) also preserves most accuracy: $80.5\%$ on R18VD ($50.99 \pm 0.18\%$) and $92.8\%$ on R50VD ($65.73 \pm 0.15\%$). By contrast, translating reference centers $(c_x,c_y)$ while keeping clean widths and heights (\textit{Center-Only Random Shift}, realizing $\Delta_{\mathrm{Hung}} \approx 0.19$) reproduces nearly the entire four-coordinate random-shift loss ($30.15\%$ vs.\ $29.67\%$ on R18VD; $42.90\%$ vs.\ $43.50\%$ on R50VD) and accounts for the majority of single-seed \textit{AQSM Misrouting} ($25.64\%$ and $38.39\%$, whose realized $\Delta_{\mathrm{Hung}}$ is slightly larger at $0.2304$ and $0.2276$). Together, at the displacement magnitudes realized by AQSM on each coordinate group, $(c_x,c_y)$ reference-center translation accounts for the bulk of the observed accuracy loss under frozen encoder memory. To remove unit differences between AQSM's realized center and scale norms, we conducted an exact reference-box IoU-drop-matched sweep on all $N=4,500$ scenes across $\Delta\mathrm{IoU}_{\mathrm{ref}} = 1 - \mathrm{IoU}(b', b_{\mathrm{clean}}) \in \{0.10, 0.20, 0.30, 0.40, 0.50, 0.65, 0.80, 0.90\}$ (solving in closed form for isotropic center shifts and $50/50$ shrink/grow scale factors; realized $\Delta\mathrm{IoU}_{\mathrm{ref}}$ matches targets to $10^{-4}$ through $0.65$ and remains within $0.7980$--$0.7981$ vs.\ $0.8000$ and $0.8928$--$0.8929$ vs.\ $0.9000$ at boundary-clipped extremes). Because ratios of tiny drops can exaggerate small differences, we report absolute mAP@50 losses alongside 1,000-resample paired per-image bootstrap 95\% confidence intervals for the scale-minus-center accuracy gap ($\Delta\mathrm{AP}_{\mathrm{S}-\mathrm{C}} > 0$ means scale retains higher accuracy). In the local regime ($\Delta\mathrm{IoU}_{\mathrm{ref}}\le 0.50$), deeper 6-layer refinement on R50VD absorbs nearly all error ($70.83\%$--$69.70\%$ center vs.\ $70.77\%$--$70.47\%$ scale; at $\Delta\mathrm{IoU}=0.50$, $-1.10$ vs.\ $-0.33$ pp, pooled gap $+0.77$ pp, per-image $+0.46$ pp [$+0.29, +0.62$]; R18VD at $0.50$: $57.93\%$ vs.\ $61.51\%$, $-5.42$ vs.\ $-1.83$ pp, pooled gap $+3.58$ pp, per-image $+1.23$ pp [$+0.98, +1.51$]). Once reference errors exceed local iterative refinement, both channels suffer substantial accuracy losses and center translation consistently inflicts larger absolute drops on both backbones: at $\Delta\mathrm{IoU}_{\mathrm{ref}}=0.65$, R18VD drops $-12.82$ vs.\ $-5.68$ pp (pooled gap $+7.14$ pp; per-image $+3.51$ pp [$+3.12, +3.94$]) and R50VD drops $-4.18$ vs.\ $-1.28$ pp (pooled $+2.90$ pp; per-image $+1.47$ pp [$+1.24, +1.72$]); at $\Delta\mathrm{IoU}_{\mathrm{ref}}=0.80$, R18VD drops $-25.60$ vs.\ $-14.64$ pp ($37.74\%$ vs.\ $48.70\%$, pooled gap $+10.96$ pp; per-image $+8.84$ pp [$+8.27, +9.51$]) and R50VD drops $-13.00$ vs.\ $-5.33$ pp ($57.80\%$ vs.\ $65.47\%$, pooled gap $+7.68$ pp; per-image $+5.09$ pp [$+4.67, +5.54$]); and at $\Delta\mathrm{IoU}_{\mathrm{ref}}=0.90$, R18VD drops $-30.83$ vs.\ $-22.55$ pp (pooled $+8.28$ pp; per-image $+11.90$ pp [$+11.16, +12.71$]) and R50VD drops $-19.82$ vs.\ $-13.00$ pp (pooled $+6.83$ pp; per-image $+6.81$ pp [$+6.17, +7.44$]). Thus, under frozen memory, RT-DETR's iterative refinement largely corrects local $\mathrm{IoU}\ge 0.50$ anchor errors, while large accuracy drops arise predominantly when center translation displaces reference anchors off target objects.
+With clean encoder memory $\mathbf{M}_{\mathrm{clean}}$ and clean query content embeddings $Q_{\mathrm{clean}}$ frozen, Table~\ref{tab:tab8_controlled_misrouting} compares decoder responses to content--box slot decoupling, isolated $(w,h)$ scale perturbation, and $(c_x,c_y)$ reference-center translation across five random seeds $\{42,100,2024,777,9999\}$ on $N=4,500$ scenes (evaluating post-regression encoder-refined reference boxes \nolinkurl{init_reference_points}, which yield clean GT hit/coverage of $68.24\%/99.13\%$ on R18VD and $69.44\%/99.37\%$ on R50VD). Note that \textit{Random Reassignment} permutes reference boxes across the 300 slots while holding each slot's content embedding fixed, deliberately breaking initial content--box pairings ($\Delta_{\mathrm{slot}}^{\mathrm{4D}} = 0.5507$ and $0.5461$) while leaving the unordered set of clean reference coordinates unchanged ($\Delta_{\mathrm{Hung}} = 0.0000$). Even under full content--box decoupling, R50VD retains $98.7\%$ of clean mAP@50 ($69.89 \pm 0.02\%$ vs.\ $70.80\%$) and R18VD retains $92.0\%$ ($58.27 \pm 0.10\%$ vs.\ $63.34\%$), confirming strong decoder tolerance to slot-level content--box mismatch. Isolating box scale while keeping clean centers intact (\textit{Scale-Only Random Shift}, matched per query to AQSM's $(w,h)$ $\ell_2$ norm at $\Delta_{\mathrm{Hung}}=0.0000$) also preserves most accuracy: $80.5\%$ on R18VD ($50.99 \pm 0.18\%$) and $92.8\%$ on R50VD ($65.73 \pm 0.15\%$). By contrast, translating reference centers $(c_x,c_y)$ while keeping clean widths and heights (\textit{Center-Only Random Shift}, realizing $\Delta_{\mathrm{Hung}} \approx 0.19$) reproduces nearly the entire four-coordinate random-shift loss ($30.15\%$ vs.\ $29.67\%$ on R18VD; $42.90\%$ vs.\ $43.50\%$ on R50VD) and accounts for the majority of single-seed \textit{AQSM Misrouting} ($25.64\%$ and $38.39\%$, whose realized $\Delta_{\mathrm{Hung}}$ is slightly larger at $0.2304$ and $0.2276$). Together, at the displacement magnitudes realized by AQSM on each coordinate group, $(c_x,c_y)$ reference-center translation accounts for the bulk of the observed accuracy loss under frozen encoder memory. To remove unit differences between AQSM's realized center and scale norms, we conducted an exact reference-box IoU-drop-matched sweep on all $N=4,500$ scenes across $\Delta\mathrm{IoU}_{\mathrm{ref}} = 1 - \mathrm{IoU}(b', b_{\mathrm{clean}}) \in \{0.10, 0.20, 0.30, 0.40, 0.50, 0.65, 0.80, 0.90\}$ (Figure~\ref{fig:fig_iou_matched}; solving in closed form for isotropic center shifts and $50/50$ shrink/grow scale factors; realized $\Delta\mathrm{IoU}_{\mathrm{ref}}$ matches targets to $10^{-4}$ through $0.65$ and remains within $0.7980$--$0.7981$ vs.\ $0.8000$ and $0.8928$--$0.8929$ vs.\ $0.9000$ at boundary-clipped extremes). Because ratios of tiny drops can exaggerate small differences, we report absolute mAP@50 losses alongside 1,000-resample paired per-image bootstrap 95\% confidence intervals for the scale-minus-center accuracy gap ($\Delta\mathrm{AP}_{\mathrm{S}-\mathrm{C}} > 0$ means scale retains higher accuracy). In the local regime ($\Delta\mathrm{IoU}_{\mathrm{ref}}\le 0.50$), deeper 6-layer refinement on R50VD absorbs nearly all error ($70.83\%$--$69.70\%$ center vs.\ $70.77\%$--$70.47\%$ scale; at $\Delta\mathrm{IoU}=0.50$, $-1.10$ vs.\ $-0.33$ pp, pooled gap $+0.77$ pp, per-image $+0.46$ pp [$+0.29, +0.62$]; R18VD at $0.50$: $57.93\%$ vs.\ $61.51\%$, $-5.42$ vs.\ $-1.83$ pp, pooled gap $+3.58$ pp, per-image $+1.23$ pp [$+0.98, +1.51$]). Once reference errors exceed local iterative refinement, both channels suffer substantial accuracy losses and center translation consistently inflicts larger absolute drops on both backbones: at $\Delta\mathrm{IoU}_{\mathrm{ref}}=0.65$, R18VD drops $-12.82$ vs.\ $-5.68$ pp (pooled gap $+7.14$ pp; per-image $+3.51$ pp [$+3.12, +3.94$]) and R50VD drops $-4.18$ vs.\ $-1.28$ pp (pooled $+2.90$ pp; per-image $+1.47$ pp [$+1.24, +1.72$]); at $\Delta\mathrm{IoU}_{\mathrm{ref}}=0.80$, R18VD drops $-25.60$ vs.\ $-14.64$ pp ($37.74\%$ vs.\ $48.70\%$, pooled gap $+10.96$ pp; per-image $+8.84$ pp [$+8.27, +9.51$]) and R50VD drops $-13.00$ vs.\ $-5.33$ pp ($57.80\%$ vs.\ $65.47\%$, pooled gap $+7.68$ pp; per-image $+5.09$ pp [$+4.67, +5.54$]); and at $\Delta\mathrm{IoU}_{\mathrm{ref}}=0.90$, R18VD drops $-30.83$ vs.\ $-22.55$ pp (pooled $+8.28$ pp; per-image $+11.90$ pp [$+11.16, +12.71$]) and R50VD drops $-19.82$ vs.\ $-13.00$ pp (pooled $+6.83$ pp; per-image $+6.81$ pp [$+6.17, +7.44$]). Thus, under frozen memory, RT-DETR's iterative refinement largely corrects local $\mathrm{IoU}\ge 0.50$ anchor errors, while large accuracy drops arise predominantly when center translation displaces reference anchors off target objects.
 
-\begin{table}[!htbp]
+\begin{figure}[pos=!htbp,align=\centering]
+\centering
+\includegraphics[width=0.98\textwidth]{fig/fig_iou_matched_sensitivity.pdf}
+\caption{Exact reference-box IoU-drop-matched center-only $(c_x,c_y)$ versus scale-only $(w,h)$ sensitivity under frozen clean encoder memory and query content across all $N=4,500$ COCO \texttt{val2017} scenes: (a) RT-DETR-R18VD (3 decoder layers) and (b) RT-DETR-R50VD (6 decoder layers) pooled mAP@50 across $\Delta\mathrm{IoU}_{\mathrm{ref}}\in[0.00, 0.90]$, highlighting the local refinement zone ($\le 0.50$) and pooled gaps at $\Delta\mathrm{IoU}_{\mathrm{ref}}=0.80$; (c) paired per-image scale-minus-center accuracy gap ($\Delta\mathrm{AP}_{\mathrm{S}-\mathrm{C}}$, pp) with 1,000-resample percentile-bootstrap 95\% confidence intervals.}
+\label{fig:fig_iou_matched}
+\end{figure}
+
+\begin{table}[pos=!htbp]
 \centering
 \caption{Controlled reference-coordinate interventions with clean encoder memory and clean query content frozen on RT-DETR-R18VD and RT-DETR-R50VD ($N=4,500$ each). Stochastic controls report mean $\pm$ SD across five seeds $\{42,100,2024,777,9999\}$; Recall denotes per-image class-agnostic GT coverage at score $\ge 0.35$ and $\mathrm{IoU}\ge 0.50$. Here $\Delta_{\mathrm{slot}}^{\mathrm{4D}}$ denotes slot-paired 4D $(c_x,c_y,w,h)$ box $\ell_2$ norm (which combines the 2D center drift $\Delta_{\mathrm{slot}}^{\mathrm{2D}}=0.4636/0.4512$ reported in Tables~\ref{tab:tab1_ablation} and~\ref{tab:tab7_attention_telemetry} with the 2D $(w,h)$ scale norm $0.3167/0.3251$), whereas $\Delta_{\mathrm{Hung}}$ remains the Hungarian 2D center distance.}
 \label{tab:tab8_controlled_misrouting}
@@ -520,13 +521,13 @@ With clean encoder memory $\mathbf{M}_{\mathrm{clean}}$ and clean query content 
 \label{sec:matched_budget}
 To evaluate mild unsaturated regimes without step-budget confounding, we sweep six perturbation budgets $\epsilon \in \{0.5, 1, 2, 4, 8, 16\}/255$ at a fixed PGD schedule ($T=20$, $\alpha = \max(\epsilon/10, 10^{-4})$) across nine perturbation families on the first $N=500$ scenes of the evaluation cohort (clean mAP@50 $= 66.05\%$ on R18VD and $72.34\%$ on R50VD; note that $\epsilon=16/255$ values in Table~\ref{tab:tab9_matched_budget} reflect this $N=500, T=20$ cohort rather than the $N=4,500, T=15$ primary cohort in Table~\ref{tab:tab1_ablation}). Across all six budgets (Figure~\ref{fig:fig7_matched_budget}; Table~\ref{tab:tab9_matched_budget}), the relative severity ordering of the three core baselines remains strictly invariant on both checkpoints: End-to-End PGD produces the steepest accuracy loss at every $\epsilon$ ($13.46\% \to 0.32\%$ on R18VD; $20.58\% \to 2.34\%$ on R50VD), followed by Query Vanishing ($26.89\% \to 1.31\%$ and $37.81\% \to 4.08\%$) and encoder-only AQSM ($35.89\% \to 3.84\%$ and $45.90\% \to 9.28\%$). Crucially, the cross-stage telemetry inversion holds even in the mildest unsaturated regime ($\epsilon=0.5/255$): AQSM induces higher unweighted Top-300 turnover ($49.72\%$ on R18VD; $47.52\%$ on R50VD) and DCG rank-weighted turnover ($48.79\%$ / $46.83\%$) than both End-to-End PGD ($42.86\%$ / $42.83\%$ unweighted) and Query Vanishing ($38.81\%$ / $38.72\%$), while leaving substantially higher accuracy ($35.89\%$ and $45.90\%$ vs.\ $13.46\%$--$26.89\%$ and $20.58\%$--$37.81\%$).
 
-Extending the sweep to all 11 active families (eight original active families in Figure~\ref{fig:fig_sweep_family_corr} plus published \textit{TOG-Vanishing} \citep{chow2020adversarial}, published \textit{DAG Mislabeling} \citep{xie2017adversarial}, and \textit{Objective-Matched Encoder BCE Vanishing}; Table~\ref{tab:tab_objmatch_regression}A, with the complete 11-family matrix in Appendix Table~\ref{tab:appendix_11fam_sweep}) separates objective differences from architectural surface effects. Across the 60 adversarial-only family$\times$budget points (excluding Gaussian noise), turnover and post-encoder cosine correlate strongly with mAP@50 both unadjusted ($\rho = -0.778$ / $-0.786$ for turnover; $0.882$ / $0.894$ for cosine on R18VD / R50VD; original 42-point adversarial subset: $-0.897$ / $-0.889$ and $0.935$ / $0.931$) and after controlling jointly for family fixed effects and $\epsilon$ ($\rho_{\mathrm{FE}} = -0.609$ / $-0.681$ and $0.500$ / $0.510$; 42-point subset: $-0.927$ / $-0.926$ and $0.832$ / $0.812$, all $p<10^{-4}$). Although within-family correlations across the six budgets reach $|\rho|\in[0.943, 1.000]$, this largely reflects shared monotonic dose--response scaling with perturbation magnitude $\epsilon$ and does not establish per-image diagnostic reliability.
+Extending the sweep to all 11 active families (shown jointly in Figure~\ref{fig:fig_sweep_family_corr}, combining the eight original active families with published \textit{TOG-Vanishing} \citep{chow2020adversarial}, published \textit{DAG Mislabeling} \citep{xie2017adversarial}, and \textit{Objective-Matched Encoder BCE Vanishing}; Table~\ref{tab:tab_objmatch_regression}A, with the complete 11-family matrix in Appendix Table~\ref{tab:appendix_11fam_sweep}) separates objective differences from architectural surface effects. Across the 60 adversarial-only family$\times$budget points (excluding Gaussian noise), turnover and post-encoder cosine correlate strongly with mAP@50 both unadjusted ($\rho = -0.778$ / $-0.786$ for turnover; $0.882$ / $0.894$ for cosine on R18VD / R50VD; original 42-point adversarial subset: $-0.897$ / $-0.889$ and $0.935$ / $0.931$) and after controlling jointly for family fixed effects and $\epsilon$ ($\rho_{\mathrm{FE}} = -0.609$ / $-0.681$ and $0.500$ / $0.510$; 42-point subset: $-0.927$ / $-0.926$ and $0.832$ / $0.812$, all $p<10^{-4}$). Although within-family correlations across the six budgets reach $|\rho|\in[0.943, 1.000]$, this largely reflects shared monotonic dose--response scaling with perturbation magnitude $\epsilon$ and does not establish per-image diagnostic reliability.
 
 At any fixed budget, however, selection turnover fails to preserve severity ordering \textbf{across distinct attack objectives---both across surfaces and within the decoder itself}. Applying a uniform $\ge 2.0$ pp margin on both mAP@50 and turnover across all $330$ within-budget pairs among the 11 families ($55\times 6$) yields $53/330$ ($16.1\%$; $83$ unthresholded) inversions on R18VD and $67/330$ ($20.3\%$; $90$ unthresholded) on R50VD. Excluding AQSM entirely, $24/60$ ($40.0\%$ on R18VD) and $36/60$ ($60.0\%$ on R50VD) within-budget pairs strictly among the five published/objective-matched attacks (\{TOG-Vanishing, DAG, adapted Encoder Attention, Objective-Matched Encoder BCE, End-to-End PGD\}) still invert at $\ge 2.0$ pp. Crucially, inversions are not confined to encoder-versus-decoder comparisons: the two decoder-surface attacks TOG-Vanishing and DAG invert at $\ge 2.0$ pp on \textbf{all $6/6$ budgets on both backbones} (Table~\ref{tab:tab_objmatch_regression}A). Meanwhile, comparing Objective-Matched Encoder BCE against distinct objectives yields $4/6$ (R18VD) and $6/6$ (R50VD) inversions at $\ge 2.0$ pp vs.\ DAG ($6/6$ unthresholded on both) and $2/6$ / $6/6$ vs.\ End-to-End PGD ($6/6$ unthresholded), whereas matching the \textit{identical} BCE objective across encoder and decoder (Objective-Matched Encoder BCE vs.\ TOG-Vanishing) yields only $0/6$ (R18VD) and $2/6$ (R50VD) inversions at $\ge 2.0$ pp ($1/6$ and $4/6$ unthresholded). Replacing full AQSM with its stronger $\mathcal{L}_{\mathrm{suppr}}$-only ablation ($28.34\%\to 2.52\%$ mAP@50 on R18VD; $36.23\%\to 4.85\%$ on R50VD) likewise preserves inversions against End-to-End PGD ($6/6$) and Query Vanishing ($6/6$ / $5/6$).
 
 For per-image prediction (Table~\ref{tab:tab_objmatch_regression}B), we compare standardized OLS ($10^{-6}$ ridge) against nonlinear gradient-boosted trees (\texttt{HistGradientBoosting}, HGB) under image-grouped five-fold cross-validation (\texttt{GroupKFold} by \texttt{image\_index}) with 1,000-resample image-clustered bootstrap 95\% CIs for $\Delta R^2_{\mathrm{cv}}$. Across all three regimes---including the full $N=4,500$ cohort at $\epsilon=16/255$---encoder memory drift and DCG-weighted turnover are \textit{moderately correlated} ($r=0.502$--$0.818$, $\mathrm{VIF}=1.34$--$3.03$). In the strictly unsaturated regime ($\epsilon=0.5/255$, 10 families, $n=4,960$, free of floor compression), adding DCG turnover alone to encoder memory drift yields OLS $\Delta R^2_{\mathrm{cv}} = +0.0032$ [$-0.0013, +0.0081$] ($p=0.080$, R18VD) and $-0.0001$ [$-0.0006, +0.0004$] ($p=0.656$, R50VD)---statistically indistinguishable from zero (HGB likewise shows zero gain: $0.2545\to 0.2493$ and $0.2091\to 0.2107$)---whereas adding decoder output shifts yields a modest significant gain (OLS $+0.0462$ / $+0.0481$; HGB $+0.0886$ / $+0.0826$). Across multi-budget ($n=14,880$; original 7-family $\epsilon\in\{4,16\}/255$ subset at $n=6,944$: OLS joint minus memory $+0.0242$ [$+0.0160, +0.0319$] on R18VD and $+0.0150$ [$+0.0088, +0.0212$] on R50VD) and full $N=4,500$ ($\epsilon=16/255$, $n=13,374$) cohorts, adding turnover yields statistically nonzero yet very small increments ($\Delta R^2_{\mathrm{cv}}\le +0.0130$). On the full $N=4,500$ cohort at $\epsilon=16/255$, near-floor compression makes $AP_i$ loss almost identical to clean scene difficulty, collapsing OLS $R^2_{\mathrm{cv}}$ to $0.0345$ / $0.0683$ (HGB: $0.1242$ / $0.1764$); even in multi-budget unsaturated regimes under nonlinear HGB, $43\%$--$71\%$ of per-image variance remains unexplained by aggregate scalar telemetry. Finally, a multi-restart PGD convergence audit ($N=60$, $T\in\{15,30,50\}$, $R\in\{1,2,3\}$) confirms that stronger optimization deepens all attacks without altering rankings: at $\epsilon=2/255$ ($T=50, R=2$), End-to-End PGD still yields far lower mAP@50 ($4.28\%$ / $6.71\%$) than AQSM ($19.48\%$ / $23.73\%$) despite $99.78\%$ / $99.67\%$ top-15 proxy eviction.
 
-\begin{table}[!htbp]
+\begin{table}[pos=!htbp]
 \centering
 \caption{Published and objective-matched six-budget baselines ($N=500, T=20$) and image-grouped 5-fold CV per-image regression (standardized OLS + $10^{-6}$ ridge vs.\ nonlinear \texttt{HistGradientBoosting}, HGB) with 1,000-resample image-clustered bootstrap 95\% CIs on RT-DETR-R18VD and RT-DETR-R50VD. Complete 11-family sweep values appear in Appendix Table~\ref{tab:appendix_11fam_sweep}.}
 \label{tab:tab_objmatch_regression}
@@ -566,21 +567,21 @@ For per-image prediction (Table~\ref{tab:tab_objmatch_regression}B), we compare 
 }}
 \end{table}
 
-\begin{figure}[!htbp]
+\begin{figure}[pos=!htbp,align=\centering]
 \centering
 \includegraphics[width=0.76\textwidth]{fig/fig7_matched_budget_sweep.pdf}
 \caption{Fixed-step ($T=20$) six-budget sweep across $\epsilon \in \{0.5, 1, 2, 4, 8, 16\}/255$ on RT-DETR-R18VD ($N=500$, $640\times640$): (a) mAP@50 and (b) mAP@50:95.}
 \label{fig:fig7_matched_budget}
 \end{figure}
 
-\begin{figure}[!htbp]
+\begin{figure}[pos=!htbp,align=\centering]
 \centering
-\includegraphics[width=0.82\textwidth]{fig/fig_sweep_family_correlation.pdf}
-\caption{Multi-family unsaturated diagnostic telemetry on RT-DETR-R18VD ($N=500$, $T=20$, six budgets $\epsilon\in[0.5,16]/255$), contrasting selection turnover and encoder cosine similarity against mAP@50 across encoder-targeted, decoder-targeted, and Gaussian perturbation families.}
+\includegraphics[width=0.96\textwidth]{fig/fig_sweep_family_correlation.pdf}
+\caption{Multi-family unsaturated diagnostic telemetry on RT-DETR-R18VD ($N=500$, $T=20$, six budgets $\epsilon\in[0.5,16]/255$) across all 11 active perturbation families (including TOG-Vanishing, DAG Mislabeling, adapted Encoder Attention Disruption, and Objective-Matched Encoder BCE), contrasting selection turnover and encoder cosine similarity against mAP@50.}
 \label{fig:fig_sweep_family_corr}
 \end{figure}
 
-\begin{table}[!htbp]
+\begin{table}[pos=!htbp]
 \centering
 \caption{Six-budget matched-schedule sweep ($T=20$, $N=500$) reporting mAP@50 (mAP@50:95) and relative drop / Top-300 unweighted turnover for all three core baselines on RT-DETR-R18VD (clean mAP@50 $=66.05\%$) and RT-DETR-R50VD (clean mAP@50 $=72.34\%$).}
 \label{tab:tab9_matched_budget}
@@ -634,7 +635,7 @@ Third, these negative findings carry concrete practical implications for \textit
 \label{sec:multimodel_generalization}
 Table~\ref{tab:six_checkpoint_comparison} evaluates seven official pretrained checkpoints across six architectural families on the identical $N=4,500$ COCO \texttt{val2017} evaluation cohort under 15-step PGD ($\epsilon=16/255$, RTX~4090 FP32). Here \textit{Top-300 Turnover} denotes $1 - |\mathcal{I}_{\mathrm{clean}}\cap\mathcal{I}_{\mathrm{adv}}|/300$ (the complement of Top-300 Overlap in Tables~\ref{tab:tab1_ablation} and~\ref{tab:tab6_query_dynamics}) alongside post-encoder hidden-state cosine similarity for \textit{both} AQSM and End-to-End PGD. Across all five checkpoints equipped with dynamic top-$K$ selection---RT-DETR-R18VD, RT-DETR-R50VD, RT-DETRv2-R18VD \citep{lv2024rt}, D-FINE-S \citep{peng2024dfine}, and two-stage Deformable DETR \citep{zhu2020deformable}---End-to-End PGD produces consistently \textit{lower} Top-300 turnover ($70.49\%$--$83.04\%$ vs.\ $78.53\%$--$88.09\%$ under AQSM) and comparable post-encoder cosine drift ($0.4384$--$0.6193$ vs.\ $0.4432$--$0.6330$) yet drives mAP@50 consistently deeper ($0.07\%$--$1.32\%$ vs.\ $2.72\%$--$6.45\%$). Notably, the modern fine-grained distribution-refinement architecture D-FINE-S exhibits the same cross-stage divergence (Clean $64.85\%$, AQSM $4.60\%$ at $82.70\%$ turnover vs.\ End-to-End PGD $0.35\%$ at $75.81\%$ turnover), indicating that the AQSM-versus-End-to-End-PGD inversion is not specific to RT-DETR among the five dynamic-selection checkpoints tested. The two non-selection checkpoints (Vanilla DETR, RetinaNet) receive only End-to-End PGD and serve as accuracy references rather than tests of the inversion.
 
-\begin{table}[!htbp]
+\begin{table}[pos=!htbp]
 \centering
 \caption{Seven-checkpoint cross-architecture comparison on the unified $N=4,500$ COCO \texttt{val2017} evaluation cohort ($640\times640$; 15-step PGD, $\epsilon=16/255$; RTX~4090 FP32). Top-300 Turnover denotes $1 - |\mathcal{I}_{\mathrm{clean}}\cap\mathcal{I}_{\mathrm{adv}}|/300$, and Cos.\ denotes post-encoder hidden-state cosine similarity. Lat.\ reports per-image batched forward time on RTX~4090 (distinct from single-image CUDA-event timings in Appendix Table~\ref{tab:tab10_latency_sponge}).}
 \label{tab:six_checkpoint_comparison}
@@ -674,10 +675,13 @@ We investigated how dynamic query-selection telemetry, encoder memory distortion
 \appendix
 \setcounter{table}{0}
 \renewcommand{\thetable}{A.\arabic{table}}
+\renewcommand{\theHtable}{A.\arabic{table}}
 \setcounter{figure}{0}
 \renewcommand{\thefigure}{A.\arabic{figure}}
+\renewcommand{\theHfigure}{A.\arabic{figure}}
 \setcounter{equation}{0}
 \renewcommand{\theequation}{A.\arabic{equation}}
+\renewcommand{\theHequation}{A.\arabic{equation}}
 \section{Ancillary Operational Boundary Checks and Detailed Tables}
 \label{app:detailed_tables}
 \label{sec:defense_evaluation}
@@ -695,7 +699,7 @@ Fitting nominal $\alpha=5.0\%$ two-sided quantile cutoffs on the strictly disjoi
 \label{sec:hardening_validation}
 Appending $N_{\mathrm{static}} = 30$ uniform-grid static queries ($N_q = 330$; Figure~\ref{fig:fig10_defense}(c)) without decoder retraining ($N=4,500$) alters clean mAP@50 by $+0.02$ / $-0.02$ pp, stationary AQSM mAP@50 by $\le 0.09$ pp across all calibration variants ($3.25\%\to 3.25\%$--$3.28\%$ on R18VD; $6.49\%\to 6.52\%$--$6.58\%$ on R50VD), and End-to-End PGD mAP@50 by $\le 0.03$ pp ($0.14\%\to 0.14\%$; $1.34\%\to 1.37\%$), with $+2.67\%$ / $+1.87\%$ batched forward overhead; whether joint decoder fine-tuning improves robustness remains open.
 
-\begin{figure}[!htbp]
+\begin{figure}[pos=!htbp,align=\centering]
 \centering
 \includegraphics[height=4.0cm,keepaspectratio]{fig/fig8_defense_evaluation.pdf}
 \caption{RT-DETR-R18VD runtime-monitor and zero-shot SQA checks ($N_{\mathrm{cal}}=500$ disjoint calibration, $N_{\mathrm{test}}=4,500$ stationary evaluation, $N=500$ adaptive evasion sweep): (a) stationary ESM detection TPR, (b) adaptive ESM evasion across $\lambda$, and (c) stationary and adaptive SQA controls (full numbers in Tables~\ref{tab:tab11_defense_results}--\ref{tab:appendix_sqa_validation}).}
@@ -714,7 +718,7 @@ Each single-feature monitor maps a scalar statistic $z(X)$ to a two-sided quanti
 \end{itemize}
 \smallskip
 
-\begin{table}[!htbp]
+\begin{table}[pos=!htbp]
 \centering
 \caption{Single- and dual-term tripartite AQSM ablations plus memory-regularization penalty sweep ($\lambda_{\mathrm{mem}}\in\{5,20,50\}$) on RT-DETR-R18VD and RT-DETR-R50VD ($N=4,500$ each) at $640\times640$, $\epsilon=16/255$, and $T=15$. Pooled mAP@50 intervals use 1,000-resample image-level percentile bootstrap.}
 \label{tab:appendix_tripartite}
@@ -746,7 +750,7 @@ Each single-feature monitor maps a scalar statistic $z(X)$ to a two-sided quanti
 }}
 \end{table}
 
-\begin{table}[!htbp]
+\begin{table}[pos=!htbp]
 \centering
 \caption{NVIDIA GeForce RTX~4090 FP32 CUDA-event forward-pass timing ($640 \times 640$) across RT-DETR-R18VD, RT-DETR-R50VD, and candidate-capped GPU RetinaNet-R50-FPN-v2 (\texttt{topk\_candidates=1000}), showing $N=4,500$ clean stage breakdowns and 100-scene interleaved stress tests ($N_{\mathrm{runs}} = 100$). On R50VD, the stage-profiled total ($27.82$ ms) exceeds the interleaved \texttt{model(image)} baseline ($25.86$ ms) by $\approx 2.0$ ms because per-stage timing inserts explicit CUDA synchronization barriers between backbone, encoder, selection, and decoder blocks.}
 \label{tab:tab10_latency_sponge}
@@ -784,7 +788,7 @@ Each single-feature monitor maps a scalar statistic $z(X)$ to a two-sided quanti
 }
 \end{table}
 
-\begin{table}[!htbp]
+\begin{table}[pos=!htbp]
 \centering
 \caption{Stationary monitor ($N_{\mathrm{cal}}=500$ disjoint calibration, $N_{\mathrm{test}}=4,500$) and white-box adaptive evasion ($N=500$) results for ESM, SCM, Encoder Memory Monitor (EMM), BCM, and their four-channel Max-OR Ensemble. Bracketed clean FPR ranges are Wilson 95\% binomial intervals. Per-$\lambda$ breakdowns appear in Appendix Table~\ref{tab:appendix_adaptive_sweep}.}
 \label{tab:tab11_defense_results}
@@ -848,7 +852,7 @@ R50VD & ESM & 0.2--2.0 & 0.00--0.20 & 99.80--100.00 & Joint: 47.6--54.8; Cond.: 
 \footnotesize ESM, SCM, and EMM report mean fused anomaly scores; BCM reports mean active boxes ($\tau_{\mathrm{det}}\ge 0.35$). Clean cohort mAP@50 is 63.34\% (R18VD) and 70.80\% (R50VD). Measured four-channel logical-OR clean FPR (using two-sided BCM) is 21.71\% (R18VD) and 21.91\% (R50VD), below the corresponding Boole union bounds of 28.73\% and 28.47\%.}
 \end{table}
 
-\begin{table}[!htbp]
+\begin{table}[pos=!htbp]
 \centering
 \caption{Per-$\lambda$ white-box adaptive evasion breakdowns on held-out test scenes ($N=500$) for RT-DETR-R18VD and RT-DETR-R50VD.}
 \label{tab:appendix_adaptive_sweep}
@@ -874,7 +878,7 @@ R50VD & ESM & 0.2--2.0 & 0.00--0.20 & 99.80--100.00 & Joint: 47.6--54.8; Cond.: 
 }}
 \end{table}
 
-\begin{table}[!htbp]
+\begin{table}[pos=!htbp]
 \centering
 \renewcommand{\arraystretch}{0.95}
 \caption{Zero-shot Static Query Augmentation (SQA, $N_{\mathrm{static}}=30$, $N_q=330$) calibration ablation and capacity/random controls on RT-DETR-R18VD and RT-DETR-R50VD ($N=4,500$ each). Recall is class-aware one-to-one matching ($\mathrm{IoU}\ge 0.50$); timing reports batched RTX~4090 forward time (distinct from single-image CUDA-event timings in Table~\ref{tab:tab10_latency_sponge}).}
@@ -917,12 +921,15 @@ R50VD & ESM & 0.2--2.0 & 0.00--0.20 & 99.80--100.00 & Joint: 47.6--54.8; Cond.: 
 \label{app:audit_repro}
 \setcounter{table}{0}
 \renewcommand{\thetable}{B.\arabic{table}}
+\renewcommand{\theHtable}{B.\arabic{table}}
 \setcounter{figure}{0}
 \renewcommand{\thefigure}{B.\arabic{figure}}
+\renewcommand{\theHfigure}{B.\arabic{figure}}
 \setcounter{equation}{0}
 \renewcommand{\theequation}{B.\arabic{equation}}
+\renewcommand{\theHequation}{B.\arabic{equation}}
 
-\begin{table}[!htbp]
+\begin{table}[pos=!htbp]
 \centering
 \caption{Provenance of AQSM ($\epsilon=16/255$) mAP@50 across task modules. Primary $N=4,500$ modules share a single SHA-256-verified \texttt{float16} adversarial cache ($T=15$, Seed 42), achieving $0.00$ pp cross-table drift across all primary tasks.}
 \label{tab:appendix_aqsm_provenance}
@@ -942,7 +949,7 @@ Five-seed AQSM stability summary & $2.98 \pm 0.19\%$ (2.78--3.25) & $6.65 \pm 0.
 \end{tabularx}}
 \end{table}
 
-\begin{table}[!htbp]
+\begin{table}[pos=!htbp]
 \centering
 \caption{Statistical procedures and analysis scope across reported experiments ($N=4,500$ evaluation, $N_{\mathrm{cal}}=500$ disjoint calibration).}
 \label{tab:appendix_stat_audit}
@@ -966,7 +973,7 @@ GPU forward-pass latency & 100 scenes, 100 interleaved CUDA timings & Paired boo
 \end{tabularx}}
 \end{table}
 
-\begin{table}[!htbp]
+\begin{table}[pos=!htbp]
 \centering
 \caption{Reproducibility inventory: software stack, preprocessing, full COCO \texttt{val2017} partition, PGD schedules, seeds, and entry commands.}
 \label{tab:appendix_repro}
@@ -992,7 +999,7 @@ Benchmark Runners & \texttt{kaggle\_run\_experiments.py -{}-model r18 -{}-max\_s
 \end{tabularx}}
 \end{table}
 
-\begin{table}[!htbp]
+\begin{table}[pos=!htbp]
 \centering
 \caption{Complete 11-family $\times$ six-budget sweep matrix ($N=500, T=20$; cells report pooled mAP@50 / unweighted Top-300 Turnover in \%) on RT-DETR-R18VD (clean $66.05\%$) and RT-DETR-R50VD (clean $72.34\%$), enabling full verification of all $330$-pair ($53/330$ and $67/330$) and $60$-pair published/objective-matched ($24/60$ and $36/60$) inversion counts at $\ge 2.0$ pp margin.}
 \label{tab:appendix_11fam_sweep}
@@ -1031,21 +1038,23 @@ Benchmark Runners & \texttt{kaggle\_run\_experiments.py -{}-model r18 -{}-max\_s
 \end{table}
 
 \FloatBarrier
-\medskip
-{\footnotesize
-% \noindent\textbf{CRediT authorship contribution statement.} \textbf{Viet-Anh Le:} Conceptualization, Methodology, Software, Formal analysis, Investigation, Data curation, Visualization, Writing -- original draft. \textbf{Thuy-Quynh Thi Dao:} Conceptualization, Supervision, Project administration, Writing -- review \& editing. \textbf{Trong-Khanh Nguyen:} Methodology, Validation, Supervision, Writing -- review \& editing.\par\smallskip
-% \noindent\textbf{Acknowledgments.} The authors thank the Faculty of Information Technology 1, Posts and Telecommunications Institute of Technology (PTIT), Hanoi, Vietnam, for providing computational facilities and research support.\par\smallskip
+\printcredits
 
-\noindent\textbf{Declaration of competing interest.} The authors declare that they have no known competing financial interests or personal relationships that could have appeared to influence the work reported in this paper.
+\section*{Declaration of competing interest}
+The authors declare that they have no known competing financial interests or personal relationships that could have appeared to influence the work reported in this paper.
 
-\smallskip\noindent\textbf{Funding.} This research did not receive any specific grant from funding agencies in the public, commercial, or not-for-profit sectors.
+\section*{Funding}
+This research did not receive any specific grant from funding agencies in the public, commercial, or not-for-profit sectors.
 
-\smallskip\noindent\textbf{Data availability.} The Microsoft COCO \texttt{val2017} dataset evaluated in this study is publicly available at \url{https://cocodataset.org}. Benchmark runners, provenance manifests (\nolinkurl{outputs/data_provenance_manifest.json}), per-image evaluation logs, and statistical verification tools are included in the anonymized supplementary archive and will be made publicly available upon publication.
+\section*{Acknowledgments}
+The authors thank the Faculty of Information Technology 1, Posts and Telecommunications Institute of Technology (PTIT), Hanoi, Vietnam, for providing computational facilities and research support.
 
-\smallskip\noindent\textbf{Declaration of generative AI and AI-assisted technologies in the manuscript preparation process.} During the preparation of this work the authors used Google Gemini / Antigravity AI-assisted tools to assist in drafting conceptual schematic diagrams (Figures~\ref{fig:fig1_system_architecture} and~\ref{fig:fig2_threat_taxonomy}) and polishing English grammar and LaTeX formatting. After using this tool/service, the authors reviewed and edited the content as needed and take full responsibility for the content of the published article.\par}
+\section*{Data availability}
+The Microsoft COCO \texttt{val2017} dataset evaluated in this study is publicly available at \url{https://cocodataset.org}. All benchmark scripts, provenance manifests (\nolinkurl{outputs/data_provenance_manifest.json}), per-image evaluation logs, and statistical verification tools are provided in the supplementary code archive and will be released in a public repository upon publication.
 
-\apptocmd{\thebibliography}{\footnotesize\setlength{\itemsep}{-0.5pt}\setlength{\parskip}{0pt}\setlength{\parsep}{0pt}}{}{}
-\setlength{\bibsep}{-0.5pt}
+\section*{Declaration of generative AI and AI-assisted technologies in the manuscript preparation process}
+During the preparation of this work the authors used Google Gemini / Antigravity AI-assisted tools to assist in drafting conceptual schematic diagrams (Figures~\ref{fig:fig1_system_architecture} and~\ref{fig:fig2_threat_taxonomy}) and polishing English grammar and LaTeX formatting. After using this tool/service, the authors reviewed and edited the content as needed and take full responsibility for the content of the published article.
+
 \bibliographystyle{elsarticle-num}
 \bibliography{refs_EAAI}
 
