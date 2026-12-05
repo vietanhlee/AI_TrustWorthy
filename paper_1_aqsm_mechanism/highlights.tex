@@ -12,8 +12,8 @@
 \begin{itemize}[leftmargin=1.5em,itemsep=6pt]
     \item Evaluated RT-DETR and D-FINE across 5,000 COCO images and 11 attack families.
     \item Corrupting encoder memory with zero selection weight evicts 75--86\% of top queries.
-    \item Turnover is collinearly redundant with memory drift in unsaturated regression.
-    \item Objective-matched encoder BCE inverts severity order vs.\ DAG across all budgets.
+    \item Adding turnover to memory drift gives near-zero incremental $R^2_{\mathrm{cv}}$ at $\epsilon=0.5/255$.
+    \item Turnover inverts severity across objectives, including 6/6 decoder TOG vs.\ DAG pairs.
     \item Exact IoU-drop matching shows larger mAP loss from center shifts than scale shifts.
 \end{itemize}
 
