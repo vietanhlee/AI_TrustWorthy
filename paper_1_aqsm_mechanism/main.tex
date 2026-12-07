@@ -83,7 +83,7 @@ Detection Transformer \sep Object Detection Robustness \sep Dynamic Query Select
 \section{Introduction}
 \label{sec:introduction}
 
-Real-time object detection underpins perception in autonomous vehicles, mobile robotics, and video analytics \citep{ren2015faster, redmon2016you}. Whereas conventional detectors such as YOLO \citep{bochkovskiy2020yolov4, wang2023yolov7, wang2024yolov9} and SSD \citep{liu2016ssd} rely on Non-Maximum Suppression (NMS) to filter overlapping candidates \citep{neubeck2006efficient, bodla2017soft}, Detection Transformers (DETR) \citep{carion2020end}, Deformable DETR \citep{zhu2020deformable}, and DINO \citep{zhang2022dino} replace NMS with fixed-budget bipartite set prediction \citep{kuhn1955hungarian}. Building on these designs, RT-DETR \citep{zhao2024detrs} pairs a multi-scale hybrid encoder with a fixed-pool ($N_q=300$) NMS-free deformable decoder. Understanding how internal representation distortion, dynamic token selection, and iterative deformable cross-attention interact under structured input perturbations is essential both for analyzing transformer network dynamics and for designing rigorous computer-vision robustness diagnostics.
+Real-time object detection underpins perception in autonomous vehicles, mobile robotics, and video analytics \citep{ren2015faster, redmon2016you}. Whereas conventional detectors such as YOLO \citep{bochkovskiy2020yolov4, wang2023yolov7, wang2024yolov9} and SSD \citep{liu2016ssd} rely on Non-Maximum Suppression (NMS) to filter overlapping candidates \citep{neubeck2006efficient, bodla2017soft}, Detection Transformers (DETR) \citep{carion2020end}, Deformable DETR \citep{zhu2020deformable}, and DINO \citep{zhang2022dino} replace NMS with fixed-budget bipartite set prediction \citep{kuhn1955hungarian}. Building on these designs, RT-DETR \citep{zhao2024detrs} pairs a multi-scale hybrid encoder with a fixed-pool ($N_q=300$) NMS-free deformable decoder (Figure~\ref{fig:fig1_system_architecture}). Understanding how internal representation distortion, dynamic token selection, and iterative deformable cross-attention interact under structured input perturbations is essential both for analyzing transformer network dynamics and for designing rigorous computer-vision robustness diagnostics.
 
 \begin{figure}[pos=t,align=\centering]
 \centering
@@ -707,6 +707,7 @@ Appending $N_{\mathrm{static}} = 30$ uniform-grid static queries ($N_q = 330$; F
 \label{fig:fig10_defense}
 \end{figure}
 
+\medskip
 \noindent\textbf{Reference-Free Monitor, Adaptive Loss, Joint Evasion, and SQA Definitions.}
 Each single-feature monitor maps a scalar statistic $z(X)$ to a two-sided quantile anomaly score $q(z) = 2\left|\hat{F}_{\mathrm{cal}}(z) - 0.5\right| \in [0, 1]$ using the empirical mid-rank CDF $\hat{F}_{\mathrm{cal}}$ fitted on the disjoint clean calibration pool ($N_{\mathrm{cal}}=500$), and two-feature monitors fuse their channels via $S(X) = \max(q(z_1), q(z_2))$ with an alarm threshold set at the $(1-\alpha)=95\%$ empirical calibration quantile:
 \begin{itemize}
