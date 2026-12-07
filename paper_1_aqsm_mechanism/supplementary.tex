@@ -66,7 +66,7 @@ Table~\ref{tab:supp_matched_budget} complements the six-budget plots and the com
 \begin{table}[pos=!htbp]
 \centering
 \renewcommand{\arraystretch}{0.85}
-\caption{Six-budget matched-schedule sweep ($T=20$, $N=500$) reporting mAP@50 (mAP@50:95) and relative drop / Top-300 unweighted turnover for all three core baselines on RT-DETR-R18VD (clean mAP@50 $=66.05\%$) and RT-DETR-R50VD (clean mAP@50 $=72.34\%$).}
+\caption{Six-budget matched-schedule sweep ($T=20$, $N=500$) reporting mAP@50 (mAP@50:95) and relative drop / Top-300 unweighted turnover for all three core baselines on RT-DETR-R18VD (clean mAP@50 $=66.05\%$) and RT-DETR-R50VD (clean mAP@50 $=72.34\%$). Bold marks the deepest mAP collapse (End-to-End PGD) at $\epsilon=0.5/255$; underlined entries highlight AQSM's higher Top-300 turnover despite milder accuracy loss.}
 \label{tab:supp_matched_budget}
 {\setlength{\tabcolsep}{4pt}\scriptsize
 \resizebox{\textwidth}{!}{%
@@ -74,8 +74,8 @@ Table~\ref{tab:supp_matched_budget} complements the six-budget plots and the com
 \toprule
 \textbf{Checkpoint} & \textbf{$\epsilon$} & \textbf{Metric} & \textbf{End-to-End PGD} & \textbf{AQSM} & \textbf{Query Vanishing} \\
 \midrule
-\multirow{12}{*}{\makecell[l]{R18VD\\($N=500$)}} & \multirow{2}{*}{$0.5/255$} & mAP@50 (mAP@50:95) & 13.46\% (6.55\%) & 35.89\% (25.13\%) & 26.89\% (18.62\%) \\
-& & Rel.\ drop / Turnover & $-79.62\%$ / 42.86\% & $-45.65\%$ / 49.72\% & $-59.29\%$ / 38.81\% \\
+\multirow{12}{*}{\makecell[l]{R18VD\\($N=500$)}} & \multirow{2}{*}{$0.5/255$} & mAP@50 (mAP@50:95) & \textbf{13.46\% (6.55\%)} & 35.89\% (25.13\%) & 26.89\% (18.62\%) \\
+& & Rel.\ drop / Turnover & $-79.62\%$ / 42.86\% & \underline{$-45.65\%$ / 49.72\%} & $-59.29\%$ / 38.81\% \\
 & \multirow{2}{*}{$1/255$} & mAP@50 (mAP@50:95) & 6.67\% (2.48\%) & 20.60\% (13.57\%) & 12.31\% (7.92\%) \\
 & & Rel.\ drop / Turnover & $-89.89\%$ / 53.71\% & $-68.81\%$ / 63.97\% & $-81.37\%$ / 50.75\% \\
 & \multirow{2}{*}{$2/255$} & mAP@50 (mAP@50:95) & 2.46\% (0.93\%) & 12.78\% (7.75\%) & 5.12\% (3.40\%) \\
@@ -87,8 +87,8 @@ Table~\ref{tab:supp_matched_budget} complements the six-budget plots and the com
 & \multirow{2}{*}{$16/255$} & mAP@50 (mAP@50:95) & 0.32\% (0.09\%) & 3.84\% (2.02\%) & 1.31\% (0.62\%) \\
 & & Rel.\ drop / Turnover & $-99.52\%$ / 76.88\% & $-94.19\%$ / 83.39\% & $-98.02\%$ / 69.42\% \\
 \midrule
-\multirow{12}{*}{\makecell[l]{R50VD\\($N=500$)}} & \multirow{2}{*}{$0.5/255$} & mAP@50 (mAP@50:95) & 20.58\% (10.90\%) & 45.90\% (32.46\%) & 37.81\% (26.58\%) \\
-& & Rel.\ drop / Turnover & $-71.55\%$ / 42.83\% & $-36.55\%$ / 47.52\% & $-47.74\%$ / 38.72\% \\
+\multirow{12}{*}{\makecell[l]{R50VD\\($N=500$)}} & \multirow{2}{*}{$0.5/255$} & mAP@50 (mAP@50:95) & \textbf{20.58\% (10.90\%)} & 45.90\% (32.46\%) & 37.81\% (26.58\%) \\
+& & Rel.\ drop / Turnover & $-71.55\%$ / 42.83\% & \underline{$-36.55\%$ / 47.52\%} & $-47.74\%$ / 38.72\% \\
 & \multirow{2}{*}{$1/255$} & mAP@50 (mAP@50:95) & 13.59\% (5.95\%) & 32.84\% (22.42\%) & 19.08\% (12.43\%) \\
 & & Rel.\ drop / Turnover & $-81.21\%$ / 52.07\% & $-54.60\%$ / 61.54\% & $-73.62\%$ / 49.66\% \\
 & \multirow{2}{*}{$2/255$} & mAP@50 (mAP@50:95) & 9.32\% (3.56\%) & 23.03\% (15.17\%) & 12.18\% (7.44\%) \\
@@ -226,16 +226,16 @@ R50VD & ESM (4.38 [3.8, 5.0]) & AQSM & 24.29 & 0.6916 & 0.7418 & 6.49 \\
 \toprule
 \textbf{Model} & \textbf{Target} & \textbf{$\lambda$} & \textbf{Detection TPR (\%)} & \textbf{Raw Bypass (\%)} & \textbf{Joint / Conditional Evasion (\%)} & \textbf{Post-Attack mAP@50 (\%)} \\
 \midrule
-R18VD & ESM & 0.2--2.0 & 0.00--0.80 & 99.20--100.00 & Joint: 67.0--72.4; Cond.: 0.6--1.8 & 8.00--11.10 \\
+R18VD & ESM & 0.2--2.0 & 0.00--0.80 & \underline{99.20--100.00} & Joint: 67.0--72.4; Cond.: 0.6--1.8 & 8.00--11.10 \\
 & SCM & 0.5--2.0 & 2.40--5.20 & 94.80--97.60 & Joint: 86.0--89.4; Cond.: 52.6--54.2 & 0.76--1.41 \\
-& EMM & 0.5--2.0 & 0.40--1.80 & 98.20--99.60 & Joint: 87.8--90.6; Cond.: 51.6--56.0 & 0.68--1.09 \\
+& EMM & 0.5--2.0 & 0.40--1.80 & 98.20--99.60 & Joint: \underline{87.8--90.6}; Cond.: 51.6--56.0 & 0.68--1.09 \\
 & BCM & 0.5--2.0 & 14.20--21.00 & 79.00--85.80 & Joint: 74.6--81.8; 16.95--18.27 boxes & 0.38--0.46 \\
-& Ensemble & 1.0, 2.0 & 18.20--20.40 & 79.60--81.80 & Joint: 51.6--56.2; 7.32--7.53 boxes & 10.59--11.20 \\
-R50VD & ESM & 0.2--2.0 & 0.00--0.20 & 99.80--100.00 & Joint: 47.6--54.8; Cond.: 0.0--0.4 & 17.89--21.77 \\
+& \textbf{Ensemble} & \textbf{1.0, 2.0} & \textbf{18.20--20.40} & \textbf{79.60--81.80} & \textbf{Joint: 51.6--56.2}; 7.32--7.53 boxes & \textbf{10.59--11.20} \\
+R50VD & ESM & 0.2--2.0 & 0.00--0.20 & \underline{99.80--100.00} & Joint: 47.6--54.8; Cond.: 0.0--0.4 & 17.89--21.77 \\
 & SCM & 0.5--2.0 & 1.60--2.20 & 97.80--98.40 & Joint: 80.8--81.2; Cond.: 27.0--27.6 & 2.49--3.62 \\
-& EMM & 0.5--2.0 & 0.80--1.00 & 99.00--99.20 & Joint: 80.8--82.0; Cond.: 26.6--27.6 & 3.10--4.08 \\
+& EMM & 0.5--2.0 & 0.80--1.00 & 99.00--99.20 & Joint: \underline{80.8--82.0}; Cond.: 26.6--27.6 & 3.10--4.08 \\
 & BCM & 0.5--2.0 & 7.20--19.00 & 81.00--92.80 & Joint: 71.4--81.6; 19.46--20.83 boxes & 3.25--3.84 \\
-& Ensemble & 1.0, 2.0 & 17.80--18.20 & 81.80--82.20 & Joint: 41.0--42.8; 7.46--7.50 boxes & 21.03--21.89 \\
+& \textbf{Ensemble} & \textbf{1.0, 2.0} & \textbf{17.80--18.20} & \textbf{81.80--82.20} & \textbf{Joint: 41.0--42.8}; 7.46--7.50 boxes & \textbf{21.03--21.89} \\
 \bottomrule
 \end{tabularx}\par\vspace{2pt}
 \footnotesize Measured four-channel logical-OR clean FPR (using two-sided BCM) is 21.71\% (R18VD) and 21.91\% (R50VD), below the Boole union bounds of 28.73\% and 28.47\%.}
