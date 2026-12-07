@@ -193,7 +193,7 @@ def generate_html():
                     <span class="lang-en"><sup>1</sup> Faculty of Information Technology 1, Posts and Telecommunications Institute of Technology (PTIT), Hanoi, Vietnam</span>
                     <span class="lang-vi"><sup>1</sup> Khoa Công nghệ Thông tin 1, Học viện Công nghệ Bưu chính Viễn thông (PTIT), Hà Nội, Việt Nam</span>
                 </p>
-                <p class="text-slate-400">* <span class="lang-en">Corresponding author</span><span class="lang-vi">Tác giả liên hệ</span>: <code class="text-slate-600">levietanhtrump@gmail.com</code></p>
+                <p class="text-slate-400">* <span class="lang-en">Corresponding author</span><span class="lang-vi">Tác giả liên hệ</span>: <code class="text-slate-600">anhlv.b23kh002@stu.ptit.edu.vn</code></p>
             </div>
 
             <!-- Action Badges / Links -->
@@ -1758,7 +1758,7 @@ def generate_html():
             </div>
             <div class="flex items-center gap-4 text-sm text-slate-400">
                 <a href="https://github.com/vietanhlee/AI_TrustWorthy" target="_blank" class="hover:text-slate-900 transition"><i class="fa-brands fa-github"></i></a>
-                <a href="mailto:levietanhtrump@gmail.com" class="hover:text-slate-900 transition"><i class="fa-solid fa-envelope"></i></a>
+                <a href="mailto:anhlv.b23kh002@stu.ptit.edu.vn" class="hover:text-slate-900 transition"><i class="fa-solid fa-envelope"></i></a>
             </div>
         </div>
     </footer>
