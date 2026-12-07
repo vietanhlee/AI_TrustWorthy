@@ -14,6 +14,7 @@ WORKSPACE_DIR = Path(__file__).resolve().parent.parent.parent.parent
 if str(WORKSPACE_DIR) not in sys.path:
     sys.path.insert(0, str(WORKSPACE_DIR))
 
+from paper_2_phantom_fabrication.core.model_loader import load_detr_family_model
 from paper_2_phantom_fabrication.core.coco_gt import (
     discover_coco_annotations,
     load_flexible_coco_cohort,
@@ -90,7 +91,7 @@ def main() -> None:
     dataloader = get_cohort_dataloader(cohort, batch_size=batch_size, device=device)
     print(f" Đã sẵn sàng nạp: {len(cohort['dataset'])} ảnh COCO")
 
-    raw_model = RTDetrForObjectDetection.from_pretrained(resolved_model).eval().to(device)
+    raw_model = load_detr_family_model(resolved_model, device=device)
     model = torch.nn.DataParallel(raw_model) if (hw_info.get("num_gpus", 0) > 1 and device.type == "cuda") else raw_model
 
     attacks_to_gen = [a.strip() for a in args.attacks.split(",") if a.strip()]

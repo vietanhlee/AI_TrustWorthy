@@ -1,0 +1,99 @@
+# Cấu hình chuẩn Paper 5: Grounding DINO + OWLv2 + YOLO-World (+/-NMS) + RT-DETR (Closed-Set)
+# Mọi đường dẫn và siêu tham số có thể ghi đè qua --config, ENV (EDGE_SEC_P5_*) hoặc CLI.
+
+paths:
+  data_root: "../edge_sec_pro/data"
+  coco_val_dir: "coco5k/val2017"
+  coco_ann_file: "coco5k/annotations/instances_val2017.json"
+  vocab_file: null
+  output_dir: "outputs"
+  cache_dir: "cache/adv_cache"
+  fig_dir: "fig"
+
+dataset:
+  dataset_type: "coco"
+  cohort_size: 400
+  calibration_size: 100
+  sampling_mode: "sequential"
+  dataset_seed: 42
+  num_negative_phrases: 5
+  prompt_length_grid: [1, 5, 10, 20, 40, 80]
+  hazard_negative_phrases:
+    - "knife"
+    - "fire"
+    - "weapon"
+    - "bicycle"
+    - "stop sign"
+    - "pedestrian"
+  unseen_test_phrases:
+    - "fire hydrant"
+    - "skateboard"
+    - "umbrella"
+    - "handbag"
+    - "suitcase"
+
+models:
+  primary_model: "grounding_dino_tiny"
+  cross_arch_models:
+    - "grounding_dino_tiny"
+    - "grounding_dino_base"
+    - "owlv2_base"
+    - "rtdetr_r18"
+  optional_yolo_world_weights: null
+  aliases:
+    grounding_dino_tiny: "IDEA-Research/grounding-dino-tiny"
+    grounding_dino_base: "IDEA-Research/grounding-dino-base"
+    mm_grounding_dino_tiny: "openmmlab-community/mm_grounding_dino_tiny_o365v1_goldg_v3det"
+    owlv2_base: "google/owlv2-base-patch16-ensemble"
+    owlv2_large: "google/owlv2-large-patch14-ensemble"
+    rtdetr_r18: "PekingU/rtdetr_r18vd"
+  tiny_offline_image_size: 128
+
+attack:
+  epsilon: 0.06274509803921569 # 16/255
+  alpha: 0.00784313725490196   # 2/255
+  pgd_steps: 10
+  pgd_restarts: 1
+  random_start: true
+  seeds: [42, 100, 2024]
+  stability_seeds: [42, 100, 2024, 777, 9999]
+  budget_sweep_eps_255: [0.5, 1.0, 2.0, 4.0, 8.0, 16.0]
+  k_bg_encoder: 40
+  k_dec_queries: 15
+  sem_preserve_weight: 2.0
+  adaptive_rtc_weight: 1.5
+  adaptive_disp_weight: 0.8
+  adaptive_min_dist: 0.15
+  convergence_steps: [10, 20, 40]
+  convergence_restarts: [1, 2, 3]
+
+defense:
+  box_threshold: 0.35
+  text_threshold: 0.25
+  max_detections: 100
+  iou_match_threshold: 0.50
+  phantom_iou_max: 0.30
+  rtc_max_discrepancy: 0.20
+  rtc_min_raw_score: 0.25
+  ssqd_center_dist: 0.12
+  ssqd_iomin_threshold: 0.65
+  nms_iou_threshold: 0.50
+  soft_nms_sigma: 0.50
+  dbscan_eps: 0.12
+  elevated_box_threshold: 0.65
+  jpeg_quality: 75
+  gaussian_blur_sigma: 1.0
+  bit_depth: 5
+
+evaluation:
+  bootstrap_replicates: 10000
+  bootstrap_seed: 42
+  tost_delta_ms: 1.0
+  tost_alpha: 0.05
+  latency_warmup: 10
+  latency_runs: 100
+  inversion_margin_pp: 2.0
+  cv_folds: 5
+  aeb_corridor_x_bounds: [0.25, 0.75]
+  aeb_corridor_y_min: 0.40
+  telemetry_schema_version: "p5_v1.0"

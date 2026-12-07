@@ -1,0 +1,22 @@
+\begin{table}[t]
+\centering
+\caption{Multi-Seed Benchmark and Matched-Protocol Architecture Comparison (Mean $\pm$ Sample SD across seeds).}
+\label{tab:multiseed_benchmark}
+\begin{tabular}{lcccccc}
+\toprule
+Detector / Condition & mAP@50 (\%) & ASR (\%) & Phantoms / Img & Active Boxes & Displacement (\%) & Latency (ms) \\
+\midrule
+RT-DETR (Clean) & 65.03 $\pm$ 0.00 & 0.90 $\pm$ 0.00 & 0.01 $\pm$ 0.00 & 8.40 & 0.00 & 25.78 \\
+RT-DETR (Gaussian\_Noise) & 60.97 $\pm$ 0.39 & 1.03 $\pm$ 0.10 & 0.02 $\pm$ 0.00 & 8.03 & 27.27 & 25.78 \\
+RT-DETR (Untargeted\_PGD) & 7.28 $\pm$ 0.34 & 21.14 $\pm$ 0.88 & 1.03 $\pm$ 0.07 & 95.36 & 69.39 & 25.78 \\
+RT-DETR (TOG\_Fabrication) & 7.35 $\pm$ 0.25 & 99.97 $\pm$ 0.03 & 31.12 $\pm$ 0.07 & 43.22 & 63.58 & 25.78 \\
+RT-DETR (Daedalus\_Flood) & 7.47 $\pm$ 0.12 & 99.97 $\pm$ 0.03 & 31.04 $\pm$ 0.03 & 43.14 & 63.48 & 25.78 \\
+RT-DETR (EQF) & 8.39 $\pm$ 0.35 & 99.78 $\pm$ 0.11 & 19.52 $\pm$ 0.07 & 30.21 & 63.34 & 25.78 \\
+RT-DETR (DQF) & 8.74 $\pm$ 0.41 & 99.63 $\pm$ 0.16 & 16.98 $\pm$ 0.11 & 30.78 & 62.73 & 25.78 \\
+YOLOv8 (Clean) & 45.34 $\pm$ 0.00 & -- & -- & 4.68 & -- & 6.89 \\
+YOLOv8 (Targeted\_Fabrication) & 5.87 $\pm$ 0.33 & 93.08 & 3.40 $\pm$ 0.02 & 10.59 & -- & 6.89 \\
+YOLOv8 (Targeted\_Dispersed\_TOG) & 4.51 $\pm$ 0.22 & 99.85 & 8.27 $\pm$ 0.03 & -- & -- & -- \\
+YOLOv8 (Targeted\_Daedalus) & 14.66 $\pm$ 0.16 & 98.57 & 9.93 $\pm$ 0.06 & 17.30 & -- & 6.89 \\
+\bottomrule
+\end{tabular}
+\end{table}

@@ -29,6 +29,7 @@ if str(WORKSPACE_DIR) not in sys.path:
     sys.path.insert(0, str(WORKSPACE_DIR))
 
 from paper_2_phantom_fabrication.attacks.phantom_attacks import generate_batch_adversarial
+from paper_2_phantom_fabrication.core.model_loader import load_detr_family_model
 from paper_2_phantom_fabrication.core.coco_gt import (
     discover_coco_annotations,
     load_flexible_coco_cohort,
@@ -102,7 +103,7 @@ def run_latency_profiler(
     if n_eval < 2:
         raise RuntimeError(f"Cần ít nhất 2 ảnh cho Latency Profiler (hiện có N={n_eval}).")
 
-    model = RTDetrForObjectDetection.from_pretrained(resolved_model).eval().to(device)
+    model = load_detr_family_model(resolved_model, device=device)
     eff_steps, alpha = resolve_pgd_schedule(16.0 / 255.0, base_steps=pgd_steps)
 
     # Warmup phần cứng (5 lượt)

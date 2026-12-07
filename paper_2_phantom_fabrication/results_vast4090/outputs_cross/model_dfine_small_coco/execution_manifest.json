@@ -1,0 +1,114 @@
+{
+  "schema_version": "3.0",
+  "timestamp_utc": "2026-12-05T17:12:53.695661+00:00",
+  "pipeline": "Paper 2 Strict-Provenance Empirical Suite (Paper 1 Template)",
+  "model_name": "ustc-community/dfine-small-coco",
+  "model_tag": "dfine_small_coco",
+  "git_commit": "9c2150edc6c5dfd13d7ed91503cea00e81ce68e6",
+  "git_branch": "master",
+  "python_version": "3.10.12",
+  "os_platform": "Linux-5.15.0-1113-kvm-x86_64-with-glibc2.35",
+  "pytorch_version": "2.6.0+cu118",
+  "cuda_available": true,
+  "hardware": {
+    "platform": "Linux-5.15.0-1113-kvm-x86_64-with-glibc2.35",
+    "processor": "x86_64",
+    "cpu_threads": 40,
+    "device_type": "cuda",
+    "primary_device": "cuda:0",
+    "num_gpus": 1,
+    "gpu_names": [
+      "NVIDIA GeForce RTX 4090"
+    ],
+    "vram_gb": [
+      23.65
+    ],
+    "cuda_version": "11.8",
+    "recommended_batch_size": 16
+  },
+  "cli_arguments": {
+    "folder_image": "/root/paper2/coco5k/val2017",
+    "annotations": "/root/paper2/coco5k/annotations/instances_val2017.json",
+    "model": "ustc-community/dfine-small-coco",
+    "yolo_model": "",
+    "yolo_nms_free_model": "",
+    "tasks": "1,4,6,8",
+    "sync_only": false,
+    "quick_mode": false,
+    "skip_paper_compile": true,
+    "num_images": 0,
+    "max_samples": 500,
+    "seeds": "42,100,2024,777,9999",
+    "sampling_mode": "sequential",
+    "dataset_seed": 42,
+    "pgd_steps": 15,
+    "pgd_restarts": 1,
+    "random_start": true,
+    "target_class": 1,
+    "k_fake_eqf": 50,
+    "k_fake_dqf": 15,
+    "k_fake_yolo": 50,
+    "device": "cuda",
+    "batch_size": 16,
+    "threads": 4,
+    "cache_dir": "/root/paper2/AI_TrustWorthy/paper_2_phantom_fabrication/cache/adv_cache_640",
+    "output_dir": "/root/paper2/results_q1_vast4090/outputs_cross/model_dfine_small_coco",
+    "fig_dir": "/root/paper2/AI_TrustWorthy/paper_2_phantom_fabrication/fig",
+    "skip_cache_gen": true,
+    "force_recompute": false
+  },
+  "provenance_statement": "100% authentic empirical telemetry with Two-Tier nonparametric statistics, SHA256 data provenance manifest, and strictly zero hardcoded fallback metrics.",
+  "total_elapsed_seconds": 5750.32,
+  "dataset": {
+    "image_folder": "/root/paper2/coco5k/val2017",
+    "annotations": "/root/paper2/coco5k/annotations/instances_val2017.json",
+    "num_images_effective": 500,
+    "seeds": [
+      42,
+      100,
+      2024,
+      777,
+      9999
+    ]
+  },
+  "tasks": [
+    {
+      "task_id": 1,
+      "name": "Task 1: Multi-Seed Benchmark & Matched-Protocol Comparison",
+      "return_code": 0,
+      "duration_seconds": 3168.07,
+      "status": "SUCCESS"
+    },
+    {
+      "task_id": 4,
+      "name": "Task 4: Defense Suite, Pareto Frontier & 2x2 Adaptive Attack",
+      "return_code": 0,
+      "duration_seconds": 1233.45,
+      "status": "SUCCESS"
+    },
+    {
+      "task_id": 6,
+      "name": "Task 6: Edge Latency Profiler & Paired TOST Invariance",
+      "return_code": 0,
+      "duration_seconds": 1339.83,
+      "status": "SUCCESS"
+    },
+    {
+      "task_id": 8,
+      "name": "Task 8: Generate Publication Tables (.tex, .csv, .md)",
+      "return_code": 0,
+      "duration_seconds": 2.23,
+      "status": "SUCCESS"
+    }
+  ],
+  "unified_telemetry": "/root/paper2/results_q1_vast4090/outputs_cross/model_dfine_small_coco/paper2_complete_telemetry.json",
+  "checksums": {
+    "unified_telemetry_sha256": "6611648ecb2d72cc6ba87a45b4c1ad14e327c34d40e95a1414e6bab290e66d48",
+    "stage1_benchmark_sha256": "ba26df142af4ba7ab6ed454ad39ff234a91be1d3237e4108e4437116b1a132c1",
+    "stage2_sensitivity_sha256": "",
+    "stage2_downstream_sha256": "",
+    "stage1_defense_sha256": "51ffddcdbd9165f1a5ddca0c2815068d170d1cac5aeafda7d2fd32c1546287d8",
+    "causal_mechanism_sha256": "",
+    "stage6_latency_sha256": "b18a3698c5fe745be8d64d18e8097c6fd46e488d73307c3e22ed03a100e0c2b2"
+  }
+}

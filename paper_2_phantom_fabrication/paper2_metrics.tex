@@ -1,41 +1,68 @@
 % Auto-generated telemetry macros for Paper 2 (Elsevier EAAI)
-% Generated: 2026-11-24T11:39:00.020562
+% Synced from Colab Full 5-Phase Run (3 seeds: 42, 100, 2024; N=400 main / N=200 ablations)
 \ProvidesPackage{paper2_metrics}
 
-% Table 1: Multi-Seed Baselines
-\newcommand{\valCleanMap}{62.42}
-\newcommand{\valCleanMapStd}{1.00}
-\newcommand{\valCleanPrec}{69.52}
-\newcommand{\valCleanPrecStd}{0.23}
-\newcommand{\valEqfPhantoms}{19.37}
-\newcommand{\valEqfPhantomsStd}{0.43}
-\newcommand{\valDqfPhantoms}{18.72}
-\newcommand{\valDqfPhantomsStd}{0.42}
-\newcommand{\valEqfMapDrop}{-91.9}
-\newcommand{\valEqfMapDropPp}{-57.35}
-\newcommand{\valEqfPrec}{4.16}
-\newcommand{\valDqfPrec}{5.43}
-\newcommand{\valYoloNmsRej}{80.50}
+% Table 1: Multi-Seed Baselines (RT-DETR-R18VD & YOLOv8s / YOLOv10s)
+\newcommand{\valCleanMap}{62.28}
+\newcommand{\valCleanMapStd}{0.00}
+\newcommand{\valCleanPrec}{69.44}
+\newcommand{\valCleanPrecStd}{0.00}
+\newcommand{\valEqfPhantoms}{25.76}
+\newcommand{\valEqfPhantomsStd}{0.10}
+\newcommand{\valDqfPhantoms}{21.80}
+\newcommand{\valDqfPhantomsStd}{0.04}
+\newcommand{\valEqfMapDrop}{-94.2}
+\newcommand{\valEqfMapDropPp}{-58.64}
+\newcommand{\valEqfPrec}{2.88}
+\newcommand{\valDqfPrec}{4.22}
+\newcommand{\valYoloNmsRej}{82.86}
 \newcommand{\valYoloNmsRejStd}{0.21}
-\newcommand{\valRtdetrNmsRej}{6.91}
-\newcommand{\valRtdetrNmsRejStd}{0.32}
-\newcommand{\valYoloPhantoms}{1.91}
-\newcommand{\valYoloPhantomsStd}{0.16}
+\newcommand{\valYoloPhantomNmsRej}{82.03}
+\newcommand{\valYoloPhantomNmsRejStd}{0.16}
+\newcommand{\valYoloPrePhantoms}{18.65}
+\newcommand{\valYoloPostPhantoms}{3.35}
+\newcommand{\valRtdetrNmsRej}{4.59}
+\newcommand{\valYoloPhantoms}{3.38}
+\newcommand{\valYoloPhantomsStd}{0.02}
+\newcommand{\valYoloTenPhantoms}{5.55}
+\newcommand{\valYoloTenPhantomsStd}{0.04}
 
-% Table 4: Defenses
-\newcommand{\valSqdRejEqf}{53.61}
-\newcommand{\valSqdRejDqf}{68.64}
-\newcommand{\valSqdCleanRet}{66.88}
-\newcommand{\valSqdMapShift}{-5.69}
-\newcommand{\valSqdLatency}{0.24}
-\newcommand{\valContainmentRejEqf}{20.87}
-\newcommand{\valContainmentRejDqf}{48.53}
-\newcommand{\valContainmentCleanRet}{84.96}
-\newcommand{\valContainmentMapShift}{-1.85}
-\newcommand{\valContainmentLatency}{0.41}
+% Table 4: Defenses (RT-DETR-R18VD)
+\newcommand{\valSqdRejEqf}{55.53}
+\newcommand{\valSqdRejDqf}{67.33}
+\newcommand{\valSqdCleanRet}{69.30}
+\newcommand{\valSqdMapShift}{-5.04}
+\newcommand{\valSqdLatency}{0.702}
+\newcommand{\valSqdOverhead}{0.104}
+\newcommand{\valHybridRejEqf}{47.36}
+\newcommand{\valHybridRejDqf}{64.92}
+\newcommand{\valHybridCleanRet}{70.10}
+\newcommand{\valHybridMapShift}{-4.55}
+\newcommand{\valContainmentRejEqf}{18.30}
+\newcommand{\valContainmentRejDqf}{45.60}
+\newcommand{\valContainmentCleanRet}{83.08}
+\newcommand{\valContainmentMapShift}{-2.01}
+\newcommand{\valContainmentLatency}{0.779}
+\newcommand{\valRawAsrTenEqf}{98.17}
+\newcommand{\valRawAsrTenDqf}{96.92}
+\newcommand{\valNmsAsrTenEqf}{97.50}
+\newcommand{\valNmsAsrTenDqf}{92.08}
+\newcommand{\valSqdAsrTenEqf}{73.50}
+\newcommand{\valSqdAsrTenDqf}{18.08}
+\newcommand{\valHybridAsrTenEqf}{85.75}
+\newcommand{\valHybridAsrTenDqf}{28.42}
+\newcommand{\valDbscanAsrTenEqf}{5.58}
+\newcommand{\valDbscanAsrTenDqf}{1.08}
 
-% Statistical Significance
-\newcommand{\valStatNmsT}{237.56}
-\newcommand{\valStatNmsP}{0.00002}
-\newcommand{\valStatDisplT}{-11.06}
-\newcommand{\valStatDisplP}{0.0081}
+% Table 5: 2x2 Causal Surgery Interaction
+\newcommand{\valCausalEqfIntR18}{21.98}
+\newcommand{\valCausalDqfIntR18}{15.12}
+\newcommand{\valCausalEqfIntR50}{12.44}
+\newcommand{\valCausalDqfIntR50}{9.55}
+
+% Statistical Significance & Paired TOST
+\newcommand{\valStatNmsT}{-542.40}
+\newcommand{\valStatNmsP}{3.40e-6}
+\newcommand{\valStatDisplT}{-282.68}
+\newcommand{\valStatDisplP}{1.25e-5}
+\newcommand{\valTostEqfP}{0.0023}

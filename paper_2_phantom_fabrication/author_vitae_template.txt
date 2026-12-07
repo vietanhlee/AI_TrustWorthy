@@ -1,0 +1,3 @@
+Author Biography (Vitae) — Neurocomputing Requirement (max 100 words per author + passport-type photo as separate figure):
+
+[First Author Name] received the [Degree, e.g., B.S./M.S.] degree in [Field] from [University Name], [City, Country], in [Year]. [He/She/They] is currently a [Position, e.g., researcher / Ph.D. candidate] at the [Department Name], [University/Institution Name]. [His/Her/Their] research interests include adversarial machine learning, real-time object detection transformers, edge AI security, and trustworthy computer vision systems.

@@ -1,0 +1,10 @@
+Defense Mechanism,Clean Retention (%),Clean mAP50 Shift (pp),EQF Rejection (%),EQF Surviving,DQF Rejection (%),DQF Surviving,Filter Latency (ms)
+No Defense (Raw Model),99.98,+0.05,0.00,26.18,0.00,22.56,0.294
+Standard NMS (IoU=0.50),93.11,-0.11,4.64,24.97,22.39,17.51,0.598
+DIoU-NMS (IoU=0.50),93.63,-0.04,4.21,25.08,20.88,17.85,0.534
+Soft-NMS (sigma=0.50),88.24,-0.75,12.09,23.02,33.59,14.98,0.567
+Containment-NMS (IoMin=0.50),82.08,-2.53,18.37,21.37,46.55,12.06,0.425
+Threshold Elevation (tau=0.50),62.09,-6.19,38.61,16.07,35.49,14.56,0.300
+Spatial DBSCAN (eps=0.15),43.06,-17.56,80.62,5.08,85.39,3.30,0.929
+SQD-Filter (dist=0.15),66.19,-6.34,56.09,11.50,68.50,7.11,0.358
+"Hybrid SQD+Containment (d=0.12, IoMin=0.65)",67.39,-5.85,47.72,13.69,66.06,7.66,0.465

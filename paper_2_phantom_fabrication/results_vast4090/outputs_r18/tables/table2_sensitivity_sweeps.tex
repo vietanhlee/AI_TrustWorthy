@@ -1,0 +1,33 @@
+\begin{table}[t]
+\centering
+\caption{Sensitivity Sweeps across Perturbation Budget ($\epsilon$), PGD Iterations ($T$), and Dose-Response ($K_{\mathrm{bg}}$).}
+\label{tab:sensitivity_sweeps}
+\begin{tabular}{lllccccc}
+\toprule
+Sweep Type & Setting & Attack & mAP@50 (\%) & ASR (\%) & Phantoms / Img & Total Phantoms & Displacement (\%) \\
+\midrule
+PGD Steps (T) & steps\_2 & EQF & -- & -- & 3.61 & -- & 56.34 \\
+PGD Steps (T) & steps\_2 & DQF & -- & -- & 3.73 & -- & 53.66 \\
+PGD Steps (T) & steps\_4 & EQF & -- & -- & 11.39 & -- & 63.76 \\
+PGD Steps (T) & steps\_4 & DQF & -- & -- & 11.65 & -- & 60.10 \\
+PGD Steps (T) & steps\_8 & EQF & -- & -- & 22.20 & -- & 68.89 \\
+PGD Steps (T) & steps\_8 & DQF & -- & -- & 19.87 & -- & 64.77 \\
+PGD Steps (T) & steps\_15 & EQF & -- & -- & 32.74 & -- & 71.65 \\
+PGD Steps (T) & steps\_15 & DQF & -- & -- & 25.83 & -- & 68.04 \\
+PGD Steps (T) & steps\_30 & EQF & -- & -- & 41.28 & -- & 73.89 \\
+PGD Steps (T) & steps\_30 & DQF & -- & -- & 30.14 & -- & 72.19 \\
+Dose-Response (K\_bg) & k\_5 & EQF & -- & -- & 5.48 & -- & 64.09 \\
+Dose-Response (K\_bg) & k\_5 & EQF\_Preserve & -- & -- & 3.98 & -- & 58.33 \\
+Dose-Response (K\_bg) & k\_10 & EQF & -- & -- & 8.88 & -- & 65.32 \\
+Dose-Response (K\_bg) & k\_10 & EQF\_Preserve & -- & -- & 6.26 & -- & 58.95 \\
+Dose-Response (K\_bg) & k\_25 & EQF & -- & -- & 16.75 & -- & 66.90 \\
+Dose-Response (K\_bg) & k\_25 & EQF\_Preserve & -- & -- & 9.78 & -- & 61.96 \\
+Dose-Response (K\_bg) & k\_50 & EQF & -- & -- & 22.16 & -- & 68.85 \\
+Dose-Response (K\_bg) & k\_50 & EQF\_Preserve & -- & -- & 12.03 & -- & 64.86 \\
+Dose-Response (K\_bg) & k\_100 & EQF & -- & -- & 23.13 & -- & 71.20 \\
+Dose-Response (K\_bg) & k\_100 & EQF\_Preserve & -- & -- & 12.18 & -- & 69.28 \\
+Dose-Response (K\_bg) & k\_200 & EQF & -- & -- & 17.02 & -- & 74.53 \\
+Dose-Response (K\_bg) & k\_200 & EQF\_Preserve & -- & -- & 10.38 & -- & 74.35 \\
+\bottomrule
+\end{tabular}
+\end{table}

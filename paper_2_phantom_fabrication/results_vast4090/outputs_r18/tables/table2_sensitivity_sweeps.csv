@@ -1,0 +1,23 @@
+Sweep Type,Setting,Attack,mAP@50 (%),ASR (%),Phantoms / Img,Total Phantoms,Displacement (%)
+PGD Steps (T),steps_2,EQF,--,--,3.61,--,56.34
+PGD Steps (T),steps_2,DQF,--,--,3.73,--,53.66
+PGD Steps (T),steps_4,EQF,--,--,11.39,--,63.76
+PGD Steps (T),steps_4,DQF,--,--,11.65,--,60.10
+PGD Steps (T),steps_8,EQF,--,--,22.20,--,68.89
+PGD Steps (T),steps_8,DQF,--,--,19.87,--,64.77
+PGD Steps (T),steps_15,EQF,--,--,32.74,--,71.65
+PGD Steps (T),steps_15,DQF,--,--,25.83,--,68.04
+PGD Steps (T),steps_30,EQF,--,--,41.28,--,73.89
+PGD Steps (T),steps_30,DQF,--,--,30.14,--,72.19
+Dose-Response (K_bg),k_5,EQF,--,--,5.48,--,64.09
+Dose-Response (K_bg),k_5,EQF_Preserve,--,--,3.98,--,58.33
+Dose-Response (K_bg),k_10,EQF,--,--,8.88,--,65.32
+Dose-Response (K_bg),k_10,EQF_Preserve,--,--,6.26,--,58.95
+Dose-Response (K_bg),k_25,EQF,--,--,16.75,--,66.90
+Dose-Response (K_bg),k_25,EQF_Preserve,--,--,9.78,--,61.96
+Dose-Response (K_bg),k_50,EQF,--,--,22.16,--,68.85
+Dose-Response (K_bg),k_50,EQF_Preserve,--,--,12.03,--,64.86
+Dose-Response (K_bg),k_100,EQF,--,--,23.13,--,71.20
+Dose-Response (K_bg),k_100,EQF_Preserve,--,--,12.18,--,69.28
+Dose-Response (K_bg),k_200,EQF,--,--,17.02,--,74.53
+Dose-Response (K_bg),k_200,EQF_Preserve,--,--,10.38,--,74.35

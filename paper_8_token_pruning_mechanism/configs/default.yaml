@@ -1,0 +1,54 @@
+# Cấu hình chuẩn Paper 8 (Hướng 4A): Dynamic Visual Token Pruning Mechanistic Breakdown
+paths:
+  data_root: "../edge_sec_pro/data"
+  coco_val_dir: "coco5k/val2017"
+  coco_ann_file: "coco5k/annotations/instances_val2017.json"
+  output_dir: "outputs"
+  cache_dir: "cache/adv_cache"
+  fig_dir: "fig"
+
+dataset:
+  dataset_type: "coco"
+  cohort_size: 400
+  calibration_size: 100
+  sampling_mode: "sequential"
+  dataset_seed: 42
+  num_negative_concepts: 5
+  pope_prompt_template: "Question: Is there a {label} in the image? Answer:"
+
+models:
+  primary_model: "llava_1_5_7b"
+  cross_arch_models:
+    - "llava_1_5_7b"
+    - "qwen2_vl_2b"
+    - "paligemma_3b"
+  aliases:
+    llava_1_5_7b: "llava-hf/llava-1.5-7b-hf"
+    qwen2_vl_2b: "Qwen/Qwen2-VL-2B-Instruct"
+    paligemma_3b: "google/paligemma-3b-mix-224"
+  tiny_offline_image_size: 32
+
+pruning:
+  methods:
+    - "full_token"
+    - "random"
+    - "fastv"
+    - "visionzip"
+    - "prumerge"
+  default_method: "fastv"
+  default_prune_ratio: 0.75
+
+attack:
+  epsilon: 0.06274509803921569 # 16/255
+  alpha: 0.00784313725490196   # 2/255
+  pgd_steps: 10
+  seeds: [42, 100, 2024]
+
+evaluation:
+  bootstrap_replicates: 10000
+  bootstrap_seed: 42
+  tost_delta_ms: 1.0
+  tost_alpha: 0.05
+  latency_warmup: 5
+  latency_runs: 50
+  telemetry_schema_version: "p8_v1.0"

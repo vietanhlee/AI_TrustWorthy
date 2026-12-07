@@ -25,6 +25,7 @@ import torch
 from transformers import RTDetrForObjectDetection
 
 from paper_2_phantom_fabrication.core.adv_cache import find_cache_file
+from paper_2_phantom_fabrication.core.model_loader import load_detr_family_model
 from paper_2_phantom_fabrication.core.coco_gt import (
     discover_coco_annotations,
     evaluate_coco_predictions,
@@ -107,7 +108,7 @@ def run_stage_2_downstream_eval(
     dataloader = get_cohort_dataloader(cohort, batch_size=batch_size, device=device)
     n_eval = len(cohort["image_ids"])
 
-    raw_model = RTDetrForObjectDetection.from_pretrained(resolved_model).eval().to(device)
+    raw_model = load_detr_family_model(resolved_model, device=device)
     model = torch.nn.DataParallel(raw_model) if (hw_info.get("num_gpus", 0) > 1 and device.type == "cuda") else raw_model
 
     # 1. Cross-Class Phantom Fabrication trên đầy đủ 5 lớp an toàn giao thông
@@ -284,6 +285,10 @@ def run_stage_2_downstream_eval(
         "encoder_level_to_decoder_area": {
             "EQF": eqf_geom.get("encoder_level_to_decoder_area", {}),
             "DQF": dqf_geom.get("encoder_level_to_decoder_area", {}),
+        },
+        "level_pair_stratification": {
+            "EQF": eqf_geom.get("level_pair_stratification", {}),
+            "DQF": dqf_geom.get("level_pair_stratification", {}),
         },
         "untargeted_displacement_raw": pgd_out["displacement_rates_raw"],
         "eqf_displacement_raw": eqf_out["displacement_rates_raw"],

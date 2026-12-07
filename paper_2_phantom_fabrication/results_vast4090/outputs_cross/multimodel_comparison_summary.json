@@ -1,0 +1,48 @@
+{
+  "generated_at_utc": "2026-12-05T18:48:46.968403+00:00",
+  "models": [
+    "rtdetrv2_r18",
+    "rtdetrv2_r50",
+    "dfine_s"
+  ],
+  "max_samples": 500,
+  "seeds": "42,100,2024,777,9999",
+  "results": {
+    "rtdetr_v2_r18vd": {
+      "model_name": "PekingU/rtdetr_v2_r18vd",
+      "model_tag": "rtdetr_v2_r18vd",
+      "output_dir": "/root/paper2/results_q1_vast4090/outputs_cross/model_rtdetr_v2_r18vd",
+      "return_code": 0,
+      "clean_map50": null,
+      "eqf_map50": null,
+      "eqf_phantoms": 40.9548,
+      "eqf_asr": null,
+      "dqf_phantoms": 31.5644,
+      "dqf_asr": null
+    },
+    "rtdetr_v2_r50vd": {
+      "model_name": "PekingU/rtdetr_v2_r50vd",
+      "model_tag": "rtdetr_v2_r50vd",
+      "output_dir": "/root/paper2/results_q1_vast4090/outputs_cross/model_rtdetr_v2_r50vd",
+      "return_code": 0,
+      "clean_map50": null,
+      "eqf_map50": null,
+      "eqf_phantoms": 29.6284,
+      "eqf_asr": null,
+      "dqf_phantoms": 25.224800000000002,
+      "dqf_asr": null
+    },
+    "dfine_small_coco": {
+      "model_name": "ustc-community/dfine-small-coco",
+      "model_tag": "dfine_small_coco",
+      "output_dir": "/root/paper2/results_q1_vast4090/outputs_cross/model_dfine_small_coco",
+      "return_code": 0,
+      "clean_map50": null,
+      "eqf_map50": null,
+      "eqf_phantoms": 34.3312,
+      "eqf_asr": null,
+      "dqf_phantoms": 30.4164,
+      "dqf_asr": null
+    }
+  }
+}

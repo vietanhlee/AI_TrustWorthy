@@ -84,6 +84,8 @@ def compute_pairwise_phantom_geometry(
     all_ious: List[float] = []
     all_iomins: List[float] = []
     all_area_ratios: List[float] = []
+    all_pair_same_level: List[int] = []   # 1=same-level, 0=cross-level, -1=unknown
+    all_pair_level_keys: List[str] = []   # e.g. "S5-S5", "S4-S5", "unknown"
 
     decoder_areas_by_level: Dict[str, List[float]] = {"S3": [], "S4": [], "S5": []}
     per_image_geometry: List[Dict[str, Any]] = []
@@ -104,12 +106,15 @@ def compute_pairwise_phantom_geometry(
         n_p = int(p_boxes.shape[0])
 
         # Ghi nhận diện tích box sau Decoder theo tầng Encoder (nếu có anchor_indices)
+        phantom_levels: Optional[List[str]] = None
         if n_p > 0 and anchor_indices_list is not None and i < len(anchor_indices_list):
             anc_arr = anchor_indices_list[i]
             if anc_arr is not None and len(anc_arr) == len(boxes):
                 areas_p = np.maximum(0.0, p_boxes[:, 2] - p_boxes[:, 0]) * np.maximum(0.0, p_boxes[:, 3] - p_boxes[:, 1])
+                phantom_levels = []
                 for local_k, orig_pos in enumerate(p_idx):
                     lvl = _scale_name_from_anchor_idx(int(anc_arr[orig_pos]), spatial_shapes)
+                    phantom_levels.append(lvl)
                     if lvl in decoder_areas_by_level:
                         decoder_areas_by_level[lvl].append(float(areas_p[local_k]))
 
@@ -158,6 +163,16 @@ def compute_pairwise_phantom_geometry(
         all_ious.extend(iou_vec.tolist())
         all_iomins.extend(iomin_vec.tolist())
         all_area_ratios.extend(ratio_vec.tolist())
+
+        if phantom_levels is not None:
+            for a_idx, b_idx in zip(iu.tolist(), ju.tolist()):
+                la, lb = phantom_levels[a_idx], phantom_levels[b_idx]
+                all_pair_same_level.append(1 if la == lb else 0)
+                pair_k = f"{la}-{lb}" if la <= lb else f"{lb}-{la}"
+                all_pair_level_keys.append(pair_k)
+        else:
+            all_pair_same_level.extend([-1] * int(d_vec.size))
+            all_pair_level_keys.extend(["unknown"] * int(d_vec.size))
 
         coloc = d_vec < center_dist_thresh
         per_image_geometry.append({
@@ -253,9 +268,69 @@ def compute_pairwise_phantom_geometry(
         else:
             level_area_summary[lvl] = {"count": 0, "mean_norm_area": None, "median_norm_area": None}
 
+    # Phân tầng cặp phantom theo same-level vs cross-level (khi có anchor_indices)
+    same_arr = np.asarray(all_pair_same_level, dtype=np.int64)
+    key_arr = np.asarray(all_pair_level_keys, dtype=object)
+
+    def _summarize_subset(mask: np.ndarray) -> Dict[str, Any]:
+        cnt = int(np.sum(mask))
+        if cnt == 0:
+            return {
+                "count": 0,
+                "median_iou": None,
+                "low_iou_lt025_pct": None,
+                "nms_miss_lt050_pct": None,
+                "median_iomin": None,
+                "high_iomin_ge050_pct": None,
+                "median_area_ratio": None,
+            }
+        return {
+            "count": cnt,
+            "median_iou": round(float(np.median(iou_arr[mask])), 4),
+            "low_iou_lt025_pct": round(float(np.mean(iou_arr[mask] < 0.25) * 100.0), 2),
+            "nms_miss_lt050_pct": round(float(np.mean(iou_arr[mask] < 0.50) * 100.0), 2),
+            "median_iomin": round(float(np.median(iomin_arr[mask])), 4),
+            "high_iomin_ge050_pct": round(float(np.mean(iomin_arr[mask] >= 0.50) * 100.0), 2),
+            "median_area_ratio": round(float(np.median(ratio_arr[mask])), 3),
+        }
+
+    level_pair_stratification: Dict[str, Any] = {}
+    if n_pairs > 0 and np.any(same_arr >= 0):
+        coloc_mask = d_arr < center_dist_thresh
+        known_mask = same_arr >= 0
+        coloc_known = coloc_mask & known_mask
+        n_ck = int(np.sum(coloc_known))
+
+        same_coloc = coloc_known & (same_arr == 1)
+        cross_coloc = coloc_known & (same_arr == 0)
+
+        level_pair_stratification = {
+            "colocated_total_known": n_ck,
+            "colocated_same_level": {
+                **_summarize_subset(same_coloc),
+                "pct_of_colocated": round(float(np.sum(same_coloc)) / max(n_ck, 1) * 100.0, 2),
+            },
+            "colocated_cross_level": {
+                **_summarize_subset(cross_coloc),
+                "pct_of_colocated": round(float(np.sum(cross_coloc)) / max(n_ck, 1) * 100.0, 2),
+            },
+            "colocated_by_level_pair": {
+                pk: {
+                    **_summarize_subset(coloc_known & (key_arr == pk)),
+                    "pct_of_colocated": round(
+                        float(np.sum(coloc_known & (key_arr == pk))) / max(n_ck, 1) * 100.0, 2
+                    ),
+                }
+                for pk in ("S3-S3", "S4-S4", "S5-S5", "S3-S4", "S3-S5", "S4-S5")
+            },
+            "all_pairs_same_level": _summarize_subset(known_mask & (same_arr == 1)),
+            "all_pairs_cross_level": _summarize_subset(known_mask & (same_arr == 0)),
+        }
+
     return {
         "summary": summary,
         "pairwise_phantom_points": stored_points,
         "encoder_level_to_decoder_area": level_area_summary,
+        "level_pair_stratification": level_pair_stratification,
         "per_image_geometry": per_image_geometry,
     }

@@ -1,0 +1,4 @@
+Attack,"Clean (0,0)","Memory-Only (1,0)","Query-Only (0,1)","Full Attack (1,1)",ME_M (Memory),ME_Q (Query),Interaction M×Q
+DQF,0.01,7.37,0.01,16.79,12.07,4.71,9.42
+EQF,0.01,7.00,0.01,19.39,13.19,6.19,12.39
+EQF_Preserve,0.01,2.78,0.01,10.99,6.88,4.11,8.21

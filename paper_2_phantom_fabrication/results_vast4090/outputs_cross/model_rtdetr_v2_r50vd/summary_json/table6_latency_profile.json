@@ -1,0 +1,269 @@
+{
+  "model_name": "PekingU/rtdetr_v2_r50vd",
+  "model_tag": "rtdetr_v2_r50vd",
+  "device": "cuda",
+  "hardware": {
+    "platform": "Linux-5.15.0-1113-kvm-x86_64-with-glibc2.35",
+    "processor": "x86_64",
+    "cpu_threads": 40,
+    "device_type": "cuda",
+    "primary_device": "cuda:0",
+    "num_gpus": 1,
+    "gpu_names": [
+      "NVIDIA GeForce RTX 4090"
+    ],
+    "vram_gb": [
+      23.65
+    ],
+    "cuda_version": "11.8",
+    "recommended_batch_size": 16
+  },
+  "n_samples": 500,
+  "rtdetr_forward_latency": {
+    "Clean": {
+      "mean_ms": 36.78790944801585,
+      "std_ms": 8.93626436319168,
+      "median_ms": 34.38241449839552,
+      "p95_ms": 47.73215294699184,
+      "fps": 27.182843901828043
+    },
+    "EQF": {
+      "mean_ms": 27.363961267852574,
+      "std_ms": 1.9080312099310461,
+      "median_ms": 26.99569299875293,
+      "p95_ms": 30.119423596624983,
+      "fps": 36.54441658543089
+    },
+    "DQF": {
+      "mean_ms": 26.40906084414746,
+      "std_ms": 1.3313574908634587,
+      "median_ms": 25.920223499269923,
+      "p95_ms": 28.87193290043797,
+      "fps": 37.86579181673592
+    }
+  },
+  "paired_tost_timing_invariance": {
+    "EQF_vs_Clean_bound_1ms": {
+      "n": 500,
+      "mean_diff": -9.42394818016328,
+      "se": 0.38372051197962603,
+      "df": 499,
+      "bound": 1.0,
+      "unit": "ms",
+      "ci_90": [
+        -10.056286194104542,
+        -8.791610166222016
+      ],
+      "t1": -21.953343428798917,
+      "p1": 1.0,
+      "t2": -27.1654703220993,
+      "p2": 9.915753990195081e-101,
+      "p_tost": 1.0,
+      "is_equivalent": false,
+      "alpha": 0.05
+    },
+    "DQF_vs_Clean_bound_1ms": {
+      "n": 500,
+      "mean_diff": -10.378848603868391,
+      "se": 0.41530111645474466,
+      "df": 499,
+      "bound": 1.0,
+      "unit": "ms",
+      "ci_90": [
+        -11.063228705968656,
+        -9.694468501768126
+      ],
+      "t1": -22.5832491950221,
+      "p1": 1.0,
+      "t2": -27.399032058967133,
+      "p2": 7.65914079722375e-102,
+      "p_tost": 1.0,
+      "is_equivalent": false,
+      "alpha": 0.05
+    },
+    "EQF_vs_Clean_bound_5pct": {
+      "n": 500,
+      "mean_diff": -9.42394818016328,
+      "se": 0.38372051197962603,
+      "df": 499,
+      "bound": 1.8393954724007928,
+      "unit": "ms",
+      "ci_90": [
+        -10.056286194104542,
+        -8.791610166222016
+      ],
+      "t1": -19.76582557089154,
+      "p1": 1.0,
+      "t2": -29.352988180006673,
+      "p2": 4.5798887869783946e-111,
+      "p_tost": 1.0,
+      "is_equivalent": false,
+      "alpha": 0.05
+    },
+    "DQF_vs_Clean_bound_5pct": {
+      "n": 500,
+      "mean_diff": -10.378848603868391,
+      "se": 0.41530111645474466,
+      "df": 499,
+      "bound": 1.8393954724007928,
+      "unit": "ms",
+      "ci_90": [
+        -11.063228705968656,
+        -9.694468501768126
+      ],
+      "t1": -20.562076028991708,
+      "p1": 1.0,
+      "t2": -29.420205224997524,
+      "p2": 2.219888412859749e-111,
+      "p_tost": 1.0,
+      "is_equivalent": false,
+      "alpha": 0.05
+    }
+  },
+  "isolated_postproc_filter_latency": [
+    {
+      "name": "No Defense (Raw Model)",
+      "type": "raw",
+      "clean_isolated_ms": {
+        "mean_ms": 0.0,
+        "std_ms": 0.0,
+        "median_ms": 0.0,
+        "p95_ms": 0.0
+      },
+      "eqf_isolated_ms": {
+        "mean_ms": 0.0,
+        "std_ms": 0.0,
+        "median_ms": 0.0,
+        "p95_ms": 0.0
+      },
+      "avg_boxes_clean": 11.184,
+      "avg_boxes_eqf": 48.866
+    },
+    {
+      "name": "Standard NMS (IoU=0.50)",
+      "type": "nms",
+      "clean_isolated_ms": {
+        "mean_ms": 0.34620435020478907,
+        "std_ms": 0.0008753083740428319,
+        "median_ms": 0.3460738430003403,
+        "p95_ms": 0.34759305040279287
+      },
+      "eqf_isolated_ms": {
+        "mean_ms": 0.5839088272012305,
+        "std_ms": 0.01260466040718808,
+        "median_ms": 0.5775911370074027,
+        "p95_ms": 0.6068324208026752
+      },
+      "avg_boxes_clean": 11.184,
+      "avg_boxes_eqf": 48.866
+    },
+    {
+      "name": "DIoU-NMS (IoU=0.50)",
+      "type": "diou",
+      "clean_isolated_ms": {
+        "mean_ms": 0.3399622771976283,
+        "std_ms": 0.012922694495614149,
+        "median_ms": 0.33852339700388256,
+        "p95_ms": 0.35944049049358
+      },
+      "eqf_isolated_ms": {
+        "mean_ms": 1.405636864999542,
+        "std_ms": 0.012623231441618683,
+        "median_ms": 1.401443779002875,
+        "p95_ms": 1.4265650017936422
+      },
+      "avg_boxes_clean": 11.184,
+      "avg_boxes_eqf": 48.866
+    },
+    {
+      "name": "Soft-NMS (sigma=0.50)",
+      "type": "soft_nms",
+      "clean_isolated_ms": {
+        "mean_ms": 0.36474412579846105,
+        "std_ms": 0.002419038206020913,
+        "median_ms": 0.3637615849947906,
+        "p95_ms": 0.36898685459964325
+      },
+      "eqf_isolated_ms": {
+        "mean_ms": 1.3687421320020803,
+        "std_ms": 0.011973530533363995,
+        "median_ms": 1.3654399939987343,
+        "p95_ms": 1.3871349542074312
+      },
+      "avg_boxes_clean": 11.184,
+      "avg_boxes_eqf": 48.866
+    },
+    {
+      "name": "Containment-NMS (IoMin=0.50)",
+      "type": "containment",
+      "clean_isolated_ms": {
+        "mean_ms": 0.16067037700122455,
+        "std_ms": 0.0005189721697546619,
+        "median_ms": 0.16041029399639228,
+        "p95_ms": 0.1614640344021609
+      },
+      "eqf_isolated_ms": {
+        "mean_ms": 0.5322225024006911,
+        "std_ms": 0.0019269195084310891,
+        "median_ms": 0.532108731000335,
+        "p95_ms": 0.5345278355962364
+      },
+      "avg_boxes_clean": 11.184,
+      "avg_boxes_eqf": 48.866
+    },
+    {
+      "name": "Threshold Elevation (tau=0.50)",
+      "type": "thresh",
+      "clean_isolated_ms": {
+        "mean_ms": 0.005309479001152795,
+        "std_ms": 7.152844875253558e-05,
+        "median_ms": 0.005292020003253128,
+        "p95_ms": 0.005415831203572452
+      },
+      "eqf_isolated_ms": {
+        "mean_ms": 0.005659407599887345,
+        "std_ms": 2.96881957246294e-05,
+        "median_ms": 0.005655986999045126,
+        "p95_ms": 0.005708149002020946
+      },
+      "avg_boxes_clean": 11.184,
+      "avg_boxes_eqf": 48.866
+    },
+    {
+      "name": "Spatial DBSCAN (eps=0.15)",
+      "type": "dbscan",
+      "clean_isolated_ms": {
+        "mean_ms": 0.6450638921975042,
+        "std_ms": 0.0026275146168256657,
+        "median_ms": 0.6443831939977827,
+        "p95_ms": 0.649487434396724
+      },
+      "eqf_isolated_ms": {
+        "mean_ms": 0.8973192388017196,
+        "std_ms": 0.001926805279967809,
+        "median_ms": 0.8965341340081068,
+        "p95_ms": 0.900586647700402
+      },
+      "avg_boxes_clean": 11.184,
+      "avg_boxes_eqf": 48.866
+    },
+    {
+      "name": "SQD-Filter (dist=0.15)",
+      "type": "sqd",
+      "clean_isolated_ms": {
+        "mean_ms": 0.07099090080155293,
+        "std_ms": 0.00046506003204566186,
+        "median_ms": 0.0708502280031098,
+        "p95_ms": 0.0717172239019419
+      },
+      "eqf_isolated_ms": {
+        "mean_ms": 0.22192917040083557,
+        "std_ms": 0.0004464383456487426,
+        "median_ms": 0.22193559600418666,
+        "p95_ms": 0.22257965179669553
+      },
+      "avg_boxes_clean": 11.184,
+      "avg_boxes_eqf": 48.866
+    }
+  ]
+}

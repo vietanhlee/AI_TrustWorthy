@@ -38,6 +38,7 @@ if str(WORKSPACE_DIR) not in sys.path:
     sys.path.insert(0, str(WORKSPACE_DIR))
 
 from paper_2_phantom_fabrication.attacks.phantom_attacks import generate_batch_adversarial
+from paper_2_phantom_fabrication.core.model_loader import load_detr_family_model
 from paper_2_phantom_fabrication.core.causal_surgery import (
     ARM_NAMES,
     evaluate_decoded_image,
@@ -238,7 +239,7 @@ def run_causal_mechanism(
     model_id = resolve_model_name(model_name or get_model_name())
     m_tag = get_model_tag(model_id)
 
-    model = RTDetrForObjectDetection.from_pretrained(model_id).to(device_obj).eval()
+    model = load_detr_family_model(model_id, device=device_obj)
     if not 0 <= target_class < int(model.config.num_labels):
         raise ValueError(f"target_class must be in [0, {int(model.config.num_labels) - 1}]")
 

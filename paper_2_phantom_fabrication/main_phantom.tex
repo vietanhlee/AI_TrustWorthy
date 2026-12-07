@@ -1,12 +1,11 @@
-\documentclass[preprint,12pt]{elsarticle}
+\documentclass[a4paper,fleqn]{cas-dc}
 
-\usepackage{geometry}
-\geometry{a4paper, margin=2.25cm}
-
+\usepackage[numbers,sort&compress]{natbib}
 \usepackage[protrusion=true,expansion=false]{microtype}
 \usepackage{amssymb}
 \usepackage{amsmath}
 \usepackage{booktabs}
+\usepackage{multirow}
 \usepackage{tabularx}
 \usepackage{array}
 \usepackage{makecell}
@@ -15,10 +14,12 @@
 \usepackage{placeins}
 \usepackage{enumitem}
 \setlist{noitemsep,topsep=2pt}
-\setlength{\bibsep}{0.0pt}
-\renewcommand{\bibfont}{\fontsize{8.2pt}{9.8pt}\selectfont}
+\usepackage{subcaption}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\emergencystretch=1.5em
 
-% LaTeX float placement optimization
+% Float placement optimization for two-column Neurocomputing layout
 \renewcommand{\topfraction}{0.95}
 \renewcommand{\bottomfraction}{0.85}
 \renewcommand{\textfraction}{0.05}
@@ -28,37 +29,52 @@
 \setcounter{totalnumber}{8}
 \setcounter{dbltopnumber}{4}
 
-\usepackage{hyperref}
-\usepackage{subcaption}
-\usepackage{graphicx}
-\usepackage{xcolor}
-
-\hypersetup{
-    colorlinks=true,
-    linkcolor=cyan!80!black,
-    citecolor=cyan!80!black,
-    urlcolor=cyan!80!black,
-    pdftitle={Adversarial Object Fabrication in Real-Time Detection Transformers: Architectural Vulnerabilities, Downstream Impacts, and Spatial Mitigation},
-    pdfauthor={Anonymous Authors}
-}
-
-\journal{Engineering Applications of Artificial Intelligence}
-
 \begin{document}
+\let\WriteBookmarks\relax
+\def\floatpagepagefraction{1}
+\def\textpagefraction{.001}
 
-\begin{frontmatter}
+\shorttitle{Adversarial Object Fabrication in Real-Time Detection Transformers}
+\shortauthors{First Author et al.}
 
-\title{\textbf{Adversarial Object Fabrication in Real-Time Detection Transformers: Multi-Scale Query Geometry and Spatial Mitigation Limits}}
+\title[mode=title]{Adversarial Object Fabrication in Real-Time Detection Transformers: Encoder--Decoder Coupling, Multi-Scale Geometry, and Spatial Mitigation Limits}
+
+% TODO: Replace author details with official names, ORCID, email, and institutional addresses before submission (Neurocomputing uses single-anonymized review).
+\author[1]{First Author}[orcid=0000-0000-0000-0000]
+\cormark[1]
+\ead{corresponding.author@institution.edu}
+\credit{Conceptualization, Methodology, Software, Validation, Formal analysis, Investigation, Writing -- original draft, Writing -- review \& editing, Visualization}
+
+\affiliation[1]{organization={Department of Computer Science, University Name},
+    addressline={Street Address},
+    city={City},
+    postcode={00000},
+    country={Country}}
+
+\cortext[cor1]{Corresponding author.}
 
 \begin{abstract}
-Eliminating heuristic Non-Maximum Suppression (NMS) in favor of direct set prediction allows Real-Time Detection Transformers (RT-DETR) to achieve deterministic execution latency and prevent quadratic proposal-sponge bottlenecks on edge hardware. However, direct set prediction alters spatial candidate structures under adversarial manipulation. Both dense convolutional models (YOLOv8 + NMS) and set-prediction transformers (RT-DETR) remain acutely vulnerable to targeted white-box gradient optimization, both suffering a $\sim 90\%$ collapse in operational $\mathrm{mAP}_{50}$. The fundamental divergence lies in post-processing spatial candidate geometry: on dense convolutional grids, localized perturbations excite adjacent cells yielding overlapping bounding boxes that standard IoU-NMS naturally deduplicates by $80.50 \pm 0.21\%$ ($34.76 \pm 0.64$ pre-NMS proposals to $6.78 \pm 0.16$ post-NMS detections, leaving $1.91 \pm 0.16$ residual phantoms, $\mathrm{ASR} = 84.89\%$). In contrast, RT-DETR excites multi-scale queries across feature pyramid levels ($S_3: 2.5\%, S_4: 27.6\%, S_5: 69.9\%$) that share spatial centers but possess divergent bounding box dimensions. Because concentric boxes with $2\times$ or $4\times$ scale factors exhibit low bounding-box IoU ($\le 0.25$), standard IoU-NMS rejects merely $6.91 \pm 0.14\%$ of RT-DETR phantoms ($19.37 \to 18.04$). We investigate this behavior through Encoder Query Fabrication (EQF), targeting the pre-decoder query selection bottleneck ($K=300$), evaluated alongside an Output-Logit Decoder baseline (DQF). Evaluated at native $640\times 640$ resolution on official COCO \texttt{val2017} across three independent random initialization seeds (42, 123, 456), EQF and DQF inject $19.37 \pm 0.43$ and $18.72 \pm 0.42$ phantom boxes per frame, collapsing detector precision to $4.16\%$ (EQF) and $5.43\%$ (DQF). Proposal displacement analysis reveals that the severe drop in operational $\mathrm{mAP}_{50}$ ($-57.35\text{ pp}$ absolute, $-91.9\%$ relative drop from $62.42 \pm 1.00\% \to 5.07 \pm 0.25\%$) is driven primarily by broad semantic feature distortion across the backbone and CCFM feature maps (accounting for $73.64 \pm 0.11\%$ eviction under Untargeted PGD vs.\ $66.63 \pm 0.80\%$ under EQF, $df=2, t = -11.06, p = 0.0081$) rather than 19 targeted bicycle phantoms merely crowding out 300 decoder query slots. Benchmarking spatial post-processing reveals that Containment-NMS (IoMin) and a class-wise center-distance filter (SQD-Filter) suppress $20.87\%$ and $53.61\%$ of EQF phantoms (and $48.53\%$ and $68.64\%$ of DQF phantoms) by addressing concentric geometry. However, post-defense binary attack success remains $\sim 100\%$ (as each spatial cluster retains its top-1 candidate) while inducing an operational clean detection trade-off ($-5.69\text{ pp}$ $\mathrm{mAP}_{50}$, $66.88\%$ retention). These empirical boundaries demonstrate that post-hoc spatial deduplication functions solely as a volume-mitigation heuristic rather than an intrinsic defense.
+Real-Time Detection Transformers (RT-DETR) eliminate heuristic Non-Maximum Suppression (NMS) via direct set prediction, preserving zero adversarial latency inflation on a static execution graph ($17.66$~ms median EQF vs.\ $18.82$~ms clean on RTX 4090). However, removing post-hoc spatial exclusion exposes direct set prediction to high-volume adversarial object fabrication (\textit{phantom flooding}). Evaluated on COCO \texttt{val2017} ($N=2{,}000$ images across five random-start seeds, $T=10$, $\epsilon=16/255$), targeted $\ell_\infty$ attacks degrade operational $\mathrm{mAP}_{50}$ ($\tau_{\mathrm{act}}=0.35$) by $-81.6\%$ to $-93.2\%$ across five NMS-free transformers (four RT-DETR/RT-DETRv2 models and D-FINE-S), injecting $19.52\text{--}52.12$ phantoms/frame ($\ge 99.63\%$ binary ASR). On a roadway/traffic subset ($N=883$ scenes), EQF and DQF inject $27.24$ and $27.47$ phantoms/frame ($100.0\%$ ASR). A paired $2\times 2$ tensor-substitution intervention ($N=1{,}000$) decoupling encoder memory ($M$) from query selection ($Q$) demonstrates that query hijacking alone yields $0.01$ phantoms, whereas super-additive $M\times Q$ coupling drives flooding ($F(1,999)=10{,}294.7$, $\eta_p^2=0.912$ on R18VD). Black-box transfer ($N=500$, $5\to 7$ matrix) is substantial only between shared-backbone models ($69.8\%\text{--}92.4\%$ $\mathrm{ASR}@1$, $5.73\text{--}14.45$ phantoms) and negligible across distinct backbones, D-FINE-S, or CNNs ($\le 16.2\%$). Because $89.95\%$ of EQF phantom pairs are spatially dispersed ($D_{\mathrm{center}}\ge 0.15$) and nearby pairs exhibit low IoU across both same-level ($87.43\% < 0.25$) and cross-level ($88.39\% < 0.25$) pairs, IoU-NMS rejects only $4.64\%$ of EQF phantoms. Across eight post-processing defenses ($N=2{,}000\times 5$ seeds), SQD-Filter suppresses $56.10\%$ (EQF) and $68.50\%$ (DQF) of phantoms ($0.064$~ms overhead), and on a supplementary $N=1{,}000\times 5$ audit reduces DQF $\mathrm{ASR}@10$ from $99.92\%$ to $71.12\%$, yet neither restores attacked $\mathrm{mAP}_{50}$ ($3.16\%$ vs.\ $3.60\%$ raw) nor lowers binary $\mathrm{ASR}@1$ ($99.97\%$).
 \end{abstract}
 
-\begin{keyword}
-Real-Time Detection Transformers (RT-DETR) \sep NMS-Free Detection \sep Adversarial Object Fabrication \sep Multi-Scale Query Geometry \sep Spatial Deduplication Limits.
-\end{keyword}
+\begin{highlights}
+\item Five NMS-free transformers (RT-DETR/v2, D-FINE-S) suffer 19.5--52.1 phantoms/frame.
+\item 2x2 intervention shows query hijacking yields 0.01 phantoms; MxQ coupling drives flood.
+\item Both same-level (87.4\%) and cross-level (88.4\%) nearby pairs evade IoU-NMS (<0.25 IoU).
+\item Shared-backbone transfer reaches 70--92\% ASR@1 vs <=16.2\% across distinct backbones.
+\item Eight spatial filters fail to lower binary ASR@1 (>98\%) or restore attacked mAP50.
+\end{highlights}
 
-\end{frontmatter}
+\begin{keywords}
+Real-Time Detection Transformers \sep
+NMS-Free Object Detection \sep
+Adversarial Object Fabrication \sep
+Multi-Scale Query Geometry \sep
+Causal Representation Analysis \sep
+Spatial Deduplication
+\end{keywords}
+
+\maketitle
 
 % =====================================================================
 % SECTION 1: INTRODUCTION
@@ -66,41 +82,41 @@ Real-Time Detection Transformers (RT-DETR) \sep NMS-Free Detection \sep Adversar
 \section{Introduction}
 \label{sec:introduction}
 
-Real-time object detection represents the core perception primitive underpinning autonomous mobile systems, robotic navigation, and edge video surveillance \citep{zhao2024detrs, carion2020end}. For over a decade, convolutional architectures (notably the YOLO series \citep{wang2024yolov9, bochkovskiy2020yolov4} and SSD \citep{liu2016ssd}) have dominated industrial edge deployments. However, a persistent characteristic of convolutional and two-stage detectors is their strict dependence on heuristic \textit{Non-Maximum Suppression (NMS)} \citep{neubeck2006efficient}. Because standard detectors generate dense, redundant candidate proposals across multiple anchor grids, NMS must execute an iterative pairwise IoU clustering loop on the CPU to eliminate duplicate boxes. Under adversarial conditions, this architectural reliance on NMS gives rise to computational sponge vulnerabilities \citep{chen2024overload, shapira2023phantom}, where an adversary crafts perturbations designed to excite thousands of overlapping candidate proposals, driving quadratic NMS clustering loops into worst-case execution stalls.
+Real-time object detection represents the core perception primitive underpinning autonomous mobile systems, robotic navigation, and edge video surveillance \cite{zhao2024detrs, carion2020end}. For over a decade, convolutional architectures (notably the YOLO series \cite{wang2024yolov9, bochkovskiy2020yolov4} and SSD \cite{liu2016ssd}) have dominated industrial edge deployments. However, a persistent characteristic of convolutional and two-stage detectors is their strict dependence on heuristic \textit{Non-Maximum Suppression (NMS)} \cite{neubeck2006efficient}. Because standard detectors generate dense, redundant candidate proposals across multiple anchor grids, NMS must execute an iterative pairwise IoU clustering loop on the CPU to eliminate duplicate boxes. Under adversarial conditions, this architectural reliance on NMS gives rise to computational sponge vulnerabilities \cite{chen2024overload, shapira2023phantom}, where an adversary crafts perturbations designed to excite thousands of overlapping candidate proposals, driving quadratic NMS clustering loops into worst-case execution stalls.
 
-To eliminate this latency bottleneck, the computer vision community engineered \textbf{Real-Time Detection Transformers (RT-DETR)} \citep{zhao2024detrs, zhu2020deformable}. RT-DETR eliminates NMS entirely by implementing end-to-end direct set prediction via Hungarian bipartite matching during training \citep{kuhn1955hungarian}. At inference time, RT-DETR selects a fixed set of $K=300$ candidate anchors from its multi-scale Hybrid Encoder via dynamic query selection, forwards them through a 3-layer deformable attention decoder, and emits precisely 300 final bounding boxes without any post-hoc suppression loops. Because execution follows a static tensor graph, RT-DETR exhibits highly deterministic, empirically invariant inference latency on edge hardware ($6.14 \pm 0.08$~ms on GPU, $34.81 \pm 0.74$~ms on CPU), successfully eliminating dynamic NMS proposal-sponge latency spikes.
+To eliminate this latency bottleneck, the computer vision community engineered \textbf{Real-Time Detection Transformers (RT-DETR)} \cite{zhao2024detrs, zhu2020deformable}. RT-DETR eliminates NMS entirely by implementing end-to-end direct set prediction via Hungarian bipartite matching during training \cite{kuhn1955hungarian}. At inference time, RT-DETR selects a fixed set of $K=300$ candidate anchors from its multi-scale Hybrid Encoder via dynamic query selection, forwards them through a 3-layer deformable attention decoder, and emits precisely 300 final bounding boxes without any post-hoc suppression loops. Because execution follows a static tensor graph, RT-DETR exhibits deterministic, empirically invariant inference latency (verified on NVIDIA RTX 4090, $N=300$), eliminating dynamic NMS proposal-sponge latency spikes.
 
 \begin{figure*}[!htbp]
 \centering
 \includegraphics[width=\textwidth]{fig/fig1_concept_paradox.png}
-\caption{Conceptual comparison of post-processing spatial candidate geometry between NMS-based convolutional detectors and NMS-free transformers under adversarial excitation. (Top) Conventional convolutional pipeline (YOLO + NMS): dense anchor-free grids generate overlapping candidate proposals; under localized perturbation, heuristic IoU-NMS naturally collapses adjacent proposals into surviving detections ($80.50 \pm 0.21\%$ proposal reduction, reducing proposals to $6.78 \pm 0.16$ detections with $1.91 \pm 0.16$ residual phantoms). (Bottom) Real-Time Detection Transformer (RT-DETR): dynamic query selection and deformable attention achieve invariant inference latency ($34.81 \pm 0.55$~ms CPU) via a static execution graph, but multi-scale queries sharing spatial centers across pyramid levels ($S_3, S_4, S_5$) possess low cross-scale bounding-box IoU, allowing them to pass unsuppressed by traditional IoU-NMS.}
+\caption{Conceptual comparison of post-processing spatial candidate geometry between NMS-based convolutional detectors and NMS-free transformers under adversarial excitation. (Top) Conventional convolutional pipeline (YOLOv8s + NMS): dense anchor-free grids generate overlapping candidate proposals; under localized perturbation, heuristic IoU-NMS naturally collapses adjacent proposals into surviving detections ($82.88 \pm 0.04\%$ proposal reduction, reducing $61.86 \pm 0.37$ pre-NMS proposals to $10.59 \pm 0.05$ detections with $3.40 \pm 0.02$ residual phantoms). (Bottom) Real-Time Detection Transformer (RT-DETR): dynamic query selection and deformable attention achieve invariant inference latency via a static execution graph, but multi-scale queries sharing spatial centers across pyramid levels ($S_3, S_4, S_5$) possess low cross-scale bounding-box IoU, allowing $26.18 \pm 0.04$ EQF phantoms/frame to pass largely unsuppressed by traditional IoU-NMS ($4.64\%$ rejection).}
 \label{fig:concept_paradox}
 \end{figure*}
 
 \paragraph{Spatial Candidate Geometry Under Direct Set Prediction}
-In this paper, we investigate the spatial candidate geometry created by the elimination of NMS under adversarial conditions (Figure~\ref{fig:concept_paradox}). Importantly, NMS was never conceived as a deliberate security mechanism; rather, it is a heuristic spatial clustering algorithm designed to collapse multiple candidate proposals generated by dense convolutional receptive fields around a single object. In convolutional models, if an adversary attempts to inject localized false positive detections, the mandatory NMS stage acts as an \textit{unintentional spatial clustering filter}: multiple fabricated boxes clustering around a perturbed background patch are naturally merged or discarded ($80.50 \pm 0.21\%$ candidate reduction in our empirical tests, reducing $34.76 \pm 0.64$ pre-NMS proposals to $6.78 \pm 0.16$, leaving $1.91 \pm 0.16$ residual phantoms). We emphasize that NMS does not provide true adversarial robustness: as established in prior literature (e.g., TOG \citep{chow2020adversarial}), an adversary optimizing spatially dispersed perturbations across distant anchors can readily fabricate false positives on detectors with NMS, and the residual phantoms on YOLOv8 still yield high attack success ($\mathrm{ASR} = 84.89\%$). Rather, the key architectural distinction is that \textit{even localized adversarial gradients} on RT-DETR excite multiple multi-scale queries that pass unfiltered into downstream systems. In RT-DETR, one-to-one prediction is enforced purely through supervisory bipartite matching loss functions during training; the inference architecture itself possesses \textit{no spatial exclusion mechanism}. Consequently, if an adversary manipulates the model to assign high confidence to multiple background queries, fabricated queries pass unfiltered into downstream decision loops (Figure~\ref{fig:nms_free_paradox}).
+In this paper, we investigate the spatial candidate geometry created by the elimination of NMS under adversarial conditions (Figure~\ref{fig:concept_paradox}). Importantly, NMS was never conceived as a deliberate security mechanism; rather, it is a heuristic spatial clustering algorithm designed to collapse multiple candidate proposals generated by dense convolutional receptive fields around a single object. In convolutional models, if an adversary attempts to inject localized false positive detections, the mandatory NMS stage acts as an \textit{unintentional spatial clustering filter}: multiple fabricated boxes clustering around a perturbed background patch are naturally merged or discarded ($82.88 \pm 0.04\%$ candidate reduction in our empirical tests, reducing $61.86 \pm 0.37$ pre-NMS proposals to $10.59 \pm 0.05$, leaving $3.40 \pm 0.02$ residual phantoms). We emphasize that NMS does not provide true adversarial robustness: as established in prior literature (e.g., TOG \cite{chow2020adversarial} and Daedalus \cite{wang2021adversarial}), an adversary optimizing spatially dispersed perturbations across distant anchors readily fabricates $8.32\text{--}9.91$ phantoms/frame on YOLOv8s \cite{jocher2023yolov8} ($\mathrm{ASR} \ge 98.77\%$), and even localized attacks yield $\mathrm{ASR} = 93.49\%$. Furthermore, benchmarking NMS-free convolutional YOLOv10s \cite{wang2024yolov10} yields $5.67 \pm 0.07$ phantoms/frame ($\mathrm{ASR} = 96.93\%$)---higher than YOLOv8s+NMS, yet $4.6\times$ lower than RT-DETR's $26.18 \pm 0.04$, indicating that removing NMS alone does not explain RT-DETR's flooding severity. Rather, RT-DETR's vulnerability stems from the interaction between corrupted multi-scale encoder memory and top-$K$ query selection without inference-time spatial exclusion, allowing multi-scale queries excited across pyramid levels ($S_3\text{--}S_5$) to pass unfiltered into downstream consumers (Figure~\ref{fig:nms_free_paradox}).
 
-\begin{figure}[!htbp]
+\begin{figure*}[!htbp]
 \centering
 \includegraphics[width=\textwidth]{fig/fig1_nms_free_paradox.pdf}
-\caption{Empirical verification of computational latency and spatial filtering characteristics evaluated at native $640\times 640$ resolution across three independent random initialization seeds (evaluating 300 official COCO \texttt{val2017} images per seed). (a) Computational latency comparison: On edge CPU, YOLOv8 requires $14.80 \pm 0.12$~ms clean and $33.13 \pm 2.93$~ms under targeted adversarial excitation, while RT-DETR exhibits strict empirical latency invariance ($34.81 \pm 0.55$~ms, fixed tensor execution graph). (b) Downstream spatial filtering vs.\ unsuppressed phantom queries: In YOLOv8, heuristic NMS collapses dense candidate clusters around localized perturbations ($34.76 \pm 0.64 \to 6.78 \pm 0.16$ surviving boxes, an $80.50 \pm 0.21\%$ proposal reduction). In contrast, RT-DETR's complete absence of spatial filtering allows $19.37 \pm 0.43$ phantoms under EQF and $18.72 \pm 0.42$ phantoms under DQF ($\mathrm{ASR}_{\mathrm{fab}} \ge 99.67\%$) to pass unfiltered.}
+\caption{Empirical verification of computational latency invariance and spatial filtering characteristics evaluated at native $640\times 640$ resolution across five independent random-start seeds ($N=2{,}000$ official COCO \texttt{val2017} images/seed). (a) Latency and active box comparison across detectors, confirming RT-DETR's invariant static execution graph under adversarial excitation. (b) Downstream spatial filtering vs.\ unsuppressed phantom queries: in YOLOv8s, heuristic NMS collapses dense candidate clusters ($61.86 \to 10.59$ boxes, $82.88\%$ reduction, $3.40$ residual phantoms), whereas RT-DETR's absence of spatial exclusion allows $26.18 \pm 0.04$ phantoms under EQF and $22.56 \pm 0.08$ under DQF ($\mathrm{ASR}_{\mathrm{fab}} = 99.97\%$) to pass unfiltered.}
 \label{fig:nms_free_paradox}
-\end{figure}
+\end{figure*}
 
-\paragraph{Threat Surfaces: Query Selection Bottleneck Exploitation and Output Baselines}
-Adversarial fabrication in RT-DETR operates across two distinct structural interfaces:
+\paragraph{Mechanistic Probes: Encoder Selection vs.\ Direct Decoder Optimization}
+To dissect where phantom flooding originates inside RT-DETR, we formulate two complementary white-box probes alongside adapted TOG and Daedalus baselines:
 \begin{enumerate}
-    \item \textbf{Encoder Query Fabrication (EQF) Threat Model:} Targets the dynamic selection bottleneck between the encoder and decoder. By optimizing the classification scores of background candidate anchors, the attacker forces empty spatial coordinates into the top-300 query set forwarded to the decoder. In Section~\ref{sec:rab_and_dc_formulation}, we also formulate Rank-Aware Bottleneck EQF (RAB-EQF) and Foreground-Preserving EQF (EQF-Preserve) as structured variants.
-    \item \textbf{Output-Logit Decoder Baseline (DQF):} Serves as an architectural baseline operating directly on final decoder outputs, optimizing classification logits without controlling encoder feature selection. This comparison isolates the distinct mechanics of bottleneck manipulation versus direct output-layer gradient ascent.
+    \item \textbf{Encoder Query Fabrication (EQF):} Optimizes classification logits of $K_{\mathrm{bg}}=50$ background candidate anchors at the encoder selection head. Because EQF directly targets encoder selection while perturbing shared encoder memory, it serves as a mechanistic probe (extended by Foreground-Preserving EQF and analytical Rank-Aware Bottleneck EQF in Section~\ref{sec:rab_and_dc_formulation}) rather than claiming strictly higher raw phantom counts than full-query TOG/Daedalus baselines.
+    \item \textbf{Output-Logit Decoder Fabrication (DQF):} Operates directly on final decoder output logits ($K_{\mathrm{dec}}=15$) without explicitly targeting encoder selection. Comparing EQF and DQF isolates the relative contributions of encoder-selection manipulation versus output-layer backpropagation through deformable cross-attention.
 \end{enumerate}
 
 \paragraph{Contributions of this Work}
-This paper presents a systematic empirical investigation into adversarial candidate fabrication and spatial query clustering in NMS-free Detection Transformers:
+This paper presents a systematic empirical and causal investigation into adversarial candidate fabrication, cross-architecture generalization, and spatial deduplication limits in NMS-free Detection Transformers:
 \begin{itemize}
-    \item \textbf{Characterization of Multi-Scale Concentric Query Geometry:} We demonstrate why one-to-one bipartite training fails to prevent inference-time false positive flooding under adversarial perturbation, uncovering that multi-scale co-located queries across pyramid levels ($S_3, S_4, S_5$) exhibit low bounding-box IoU and are structurally invisible to traditional IoU-based NMS (post-hoc NMS rejects only $6.91 \pm 0.14\%$ of RT-DETR phantoms, whereas on convolutional architectures localized candidate clusters collapse by $80.50 \pm 0.21\%$).
-    \item \textbf{Controlled Fabrication Benchmarks (EQF and DQF):} We evaluate Encoder Query Fabrication (EQF) targeting the top-$K$ selection bottleneck alongside an Output-Logit Decoder baseline (DQF). Evaluated across three independent 300-image COCO cohorts at native $640\times 640$, EQF achieves $99.78\%$ binary fabrication success and DQF achieves $99.67\%$, injecting $19.37 \pm 0.43$ and $18.72 \pm 0.42$ phantom boxes per frame and collapsing detector precision from $69.52 \pm 0.23\%$ to $4.16\%$ (EQF) and $5.43\%$ (DQF).
-    \item \textbf{Analysis of Foreground Proposal Displacement:} We deconstruct why fabrication causes severe degradation in operational $\mathrm{mAP}_{50}$ ($-57.35\text{ pp}$ absolute, $-91.9\%$ relative drop from $62.42 \pm 1.00\% \to 5.07 \pm 0.25\%$). Measuring initialization sensitivity across three seeds ($df=2$, paired $t = -11.06, p = 0.0081$), we show that broad representation corruption across the backbone and CCFM feature maps accounts for $73.64 \pm 0.11\%$ proposal eviction under Untargeted PGD and $66.63 \pm 0.80\%$ under EQF, demonstrating that representation distortion across all classes plays the primary role in multi-class mAP collapse alongside targeted query slot competition.
-    \item \textbf{Spatial Defense Benchmarking (Containment-NMS and SQD-Filter):} We benchmark post-processing deduplication, introducing Containment-NMS (IoMin) and a lightweight Spatial Query Deduplication Filter (SQD-Filter, $0.24\text{ ms}$ CPU execution). We show that while Containment-NMS and SQD-Filter suppress $20.87\%$ and $53.61\%$ (EQF) of phantom volume by addressing concentric geometry (and $48.53\%$ and $68.64\%$ under DQF), post-defense binary attack success remains $\sim 100\%$ alongside an operational clean detection trade-off ($-5.69\text{ pp}$ $\mathrm{mAP}_{50}$, $66.88\%$ retention), establishing that spatial deduplication functions solely as a volume-mitigation heuristic rather than an intrinsic defense.
+    \item \textbf{Characterization of Multi-Scale Query Geometry:} We show why one-to-one bipartite training fails to prevent inference-time phantom flooding, uncovering that co-located queries across pyramid levels ($S_3: 1.8\%, S_4: 21.9\%, S_5: 76.3\%$) exhibit low pairwise IoU ($85.53\%$ of nearby pairs have $\mathrm{IoU} < 0.25$) across both same-level ($87.43\%$) and cross-level ($88.39\%$) pairs---causing post-hoc IoU-NMS to reject merely $4.64\%$ of RT-DETR EQF phantoms vs.\ $82.11\%$ target-class phantom-only rejection ($82.88\%$ all-box reduction) on YOLOv8s.
+    \item \textbf{Multi-Architecture Benchmarks and $2\times 2$ Causal Intervention:} Across five transformer models (RT-DETR-R18VD, RT-DETR-R50VD, RT-DETRv2-R18VD, RT-DETRv2-R50VD, and D-FINE-S) and two convolutional baselines (YOLOv8s+NMS, NMS-free YOLOv10s), EQF, DQF, TOG-Fabrication, and Daedalus-Flood achieve $\ge 99.63\%$ ASR on all transformer variants ($19.52\text{--}52.12$ phantoms/frame in Table~\ref{tab:transferability_matrix}). A $2\times 2$ tensor-substitution intervention ($N=1{,}000$) decoupling encoder memory ($M$) from query selection ($Q$) provides controlled interventional evidence that hijacked query selection alone yields $0.01$ phantoms, while synergistic $M\times Q$ coupling drives $+22.25$ phantoms/frame on R18VD ($+12.38$ on R50VD, $p < 10^{-150}$).
+    \item \textbf{Foreground Proposal Displacement and Bidirectional Transferability:} We show that operational $\mathrm{mAP}_{50}$ collapse ($56.72\% \to 3.83\%$, $-93.2\%$) is dominated by global representation distortion (Untargeted PGD: $76.93\%$ eviction vs.\ EQF: $69.76\%$, $-7.17\text{ pp}$). Bidirectional black-box transferability ($N=500$, $5\to 7$ matrix in Table~\ref{tab:transferability_matrix}) reveals strong transfer between models sharing a backbone ($\mathrm{R18VD} \leftrightarrow \mathrm{v2\text{-}R18VD}$: $71.8\%\text{--}88.6\%$ ASR; $\mathrm{R50VD} \leftrightarrow \mathrm{v2\text{-}R50VD}$: $69.8\%\text{--}92.4\%$ ASR) versus negligible cross-backbone, D-FINE-S, or CNN transfer ($\le 16.2\%$).
+    \item \textbf{Comprehensive 8-Defense Spatial Benchmark and Limits:} We benchmark eight post-processing defenses (plus raw baseline)---including Containment-NMS (IoMin), SQD-Filter ($0.064$~ms isolated overhead), and Hybrid SQD+Containment ($d=0.12, \mathrm{IoMin}=0.65$)---alongside four input pre-processing filters and controlled $2\times 2$ adaptive attacks (DC-EQF and DC-DQF). On the primary $N=2{,}000\times 5$-seed cohort, SQD-Filter suppresses $56.10\%$ (EQF) and $68.50\%$ (DQF) of phantoms ($-6.34\text{ pp}$ clean $\mathrm{mAP}_{50}$), while leaving post-defense binary $\mathrm{ASR}@1$ at $99.97\%$/$99.96\%$ across all NMS/Containment/SQD/Hybrid variants ($91.97\%\text{--}99.88\%$ under DBSCAN or Threshold Elevation).
 \end{itemize}
 
 % =====================================================================
@@ -110,17 +126,17 @@ This paper presents a systematic empirical investigation into adversarial candid
 \label{sec:related_work}
 
 \subsection{Adversarial Attacks on Object Detectors}
-Adversarial robustness in deep learning has been extensively investigated since the discovery of gradient-based perturbations \citep{szegedy2013intriguing, goodfellow2014explaining, madry2018towards}. In object detection, early research focused on convolutional multi-task networks (such as Faster R-CNN \citep{ren2015faster} and YOLO \citep{redmon2016you}). Xie et al.\ \citep{xie2017adversarial} proposed Dense Adversarial Generation (DAG), which optimizes perturbations across dense proposal grids to simultaneously misclassify foreground proposals and suppress detections. Chow et al.\ \citep{chow2020adversarial} developed Topology-Oriented Generation (TOG), formalizing three distinct threat objectives: target vanishing, category misclassification, and false positive generation. In physical domains, patch-based attacks have shown that printable adversarial textures placed on human clothing or roadside billboards can reliably fool automated person detectors \citep{thys2019fooling, lee2019physical, liu2018dpatch}.
+Adversarial robustness in deep learning has been extensively investigated since the discovery of gradient-based perturbations \cite{szegedy2013intriguing, goodfellow2014explaining, madry2018towards}. In object detection, early research focused on convolutional multi-task networks (such as Faster R-CNN \cite{ren2015faster} and YOLO \cite{redmon2016you}). Xie et al.\ \cite{xie2017adversarial} proposed Dense Adversarial Generation (DAG), which optimizes perturbations across dense proposal grids to simultaneously misclassify foreground proposals and suppress detections. Chow et al.\ \cite{chow2020adversarial} developed Topology-Oriented Generation (TOG), formalizing three distinct threat objectives: target vanishing, category misclassification, and false positive generation. In physical domains, patch-based attacks have shown that printable adversarial textures placed on human clothing or roadside billboards can reliably fool automated person detectors \cite{thys2019fooling, lee2019physical, liu2018dpatch}.
 
-More recently, researchers uncovered computational latency vulnerabilities specific to convolutional detectors: \textit{Sponge Attacks} \citep{chen2024overload, shapira2023phantom} manipulate input images to generate thousands of overlapping, high-confidence bounding box proposals, forcing the CPU-bound Non-Maximum Suppression (NMS) stage into worst-case quadratic clustering loops and crippling real-time responsiveness. Our work builds upon this landscape by examining the post-NMS paradigm: rather than causing computational overload via proposal explosion, we investigate how the direct set prediction formulation of RT-DETR inadvertently creates a high-volume candidate fabrication vulnerability.
+More recently, researchers uncovered computational latency vulnerabilities specific to convolutional detectors: \textit{Sponge Attacks} \cite{chen2024overload, shapira2023phantom} manipulate input images to generate thousands of overlapping, high-confidence bounding box proposals, forcing the CPU-bound Non-Maximum Suppression (NMS) stage into worst-case quadratic clustering loops and crippling real-time responsiveness. Our work builds upon this landscape by examining the post-NMS paradigm: rather than causing computational overload via proposal explosion, we investigate how the direct set prediction formulation of RT-DETR inadvertently creates a high-volume candidate fabrication vulnerability.
 
 \subsection{Adversarial Vulnerabilities in Vision Transformers and DETRs}
-With the advent of Vision Transformers (ViTs) and the DEtection TRansformer (DETR) family \citep{carion2020end, zhu2020deformable, zhang2022dino}, research began exploring the security properties of attention-based perception. Initial studies suggested that self-attention mechanisms offer enhanced robustness against spatial distortions and high-frequency noise compared to standard CNNs \citep{naseer2021intriguing, gu2022adversarial}. However, subsequent work demonstrated that Vision Transformers remain susceptible to multi-scale gradient optimization \citep{shao2022adversarial, zheng2023towards}.
+With the advent of Vision Transformers (ViTs) and the DEtection TRansformer (DETR) family \cite{carion2020end, zhu2020deformable, zhang2022dino}, research began exploring the security properties of attention-based perception. Initial studies suggested that self-attention mechanisms offer enhanced robustness against spatial distortions and high-frequency noise compared to standard CNNs \cite{naseer2021intriguing, gu2022adversarial}. However, subsequent work demonstrated that Vision Transformers remain susceptible to multi-scale gradient optimization \cite{shao2022adversarial, zheng2023towards}.
 
-In the context of DETR architectures, most existing attack formulations focus on \textit{vanishing attacks} (forcing object tokens into background predictions) or untargeted perturbation. However, Real-Time DETR (RT-DETR) \citep{zhao2024detrs} introduces key architectural innovations, specifically a multi-scale Hybrid Encoder (AIFI + CCFM) and dynamic top-$K$ query selection, which create novel attack surfaces. Our proposed Encoder Query Fabrication (EQF) and Decoder Query Fabrication (DQF) specifically exploit these two distinct architectural interfaces, formalizing targeted false positive fabrication within the NMS-free paradigm.
+In the context of DETR architectures, prior adversarial studies have examined vanishing attacks, object misclassification, and patch or universal perturbations on DETR and Deformable DETR \cite{carion2020end, zhu2020deformable, zhang2022dino, shao2022adversarial, zheng2023towards, nazeri2024evaluating}, generally treating the transformer decoder as an end-to-end black-box logit map or focusing on suppressing true foreground objects. However, Real-Time DETR (RT-DETR) \cite{zhao2024detrs} introduces an architectural interface distinct from vanilla learned-query DETR: a multi-scale Hybrid Encoder (AIFI + CCFM) coupled with dynamic top-$K$ query selection over 8,400 spatial anchors. Unlike prior DETR vanishing attacks or CNN sponge attacks, our Encoder Query Fabrication (EQF) and Decoder Query Fabrication (DQF) explicitly target high-volume false positive flooding across this encoder--decoder selection interface, isolate its causal mechanism via $2\times 2$ memory--query intervention, and quantify the geometric limits of post-hoc spatial deduplication across five real-time detection transformer checkpoints (RT-DETR/RT-DETRv2 and D-FINE-S).
 
 \subsection{Post-Processing and Spatial Deduplication Baselines}
-Heuristic Non-Maximum Suppression (NMS) has served as the universal post-processing baseline for anchor-based and anchor-free convolutional detectors for decades \citep{neubeck2006efficient}. To address NMS failure modes in dense object crowds, Soft-NMS \citep{bodla2017soft} continuously decays candidate scores as a Gaussian function of bounding box overlap rather than applying a hard step threshold. Zheng et al.\ \citep{zheng2020distance} introduced Distance-IoU NMS (DIoU-NMS), which incorporates normalized central point distance into the suppression metric to improve suppression of redundant boxes. Density-based spatial clustering algorithms, such as DBSCAN \citep{ester1996density}, have also been applied to cluster feature embeddings. However, as our empirical evaluations demonstrate, existing NMS variants rely primarily on bounding box area overlap (IoU); when adversarial attacks excite multi-scale queries that share spatial centers but differ in aspect ratios and scales, conventional IoU-based filtering fails.
+Heuristic Non-Maximum Suppression (NMS) has served as the universal post-processing baseline for anchor-based and anchor-free convolutional detectors for decades \cite{neubeck2006efficient}. To address NMS failure modes in dense object crowds, Soft-NMS \cite{bodla2017soft} continuously decays candidate scores as a Gaussian function of bounding box overlap rather than applying a hard step threshold. Zheng et al.\ \cite{zheng2020distance} introduced Distance-IoU NMS (DIoU-NMS), which incorporates normalized central point distance into the suppression metric to improve suppression of redundant boxes. Density-based spatial clustering algorithms, such as DBSCAN \cite{ester1996density}, have also been applied to cluster feature embeddings. However, as our empirical evaluations demonstrate, existing NMS variants rely primarily on bounding box area overlap (IoU); when adversarial attacks excite multi-scale queries that share spatial centers but differ in aspect ratios and scales, conventional IoU-based filtering fails.
 
 % =====================================================================
 % SECTION 3: BACKGROUND AND THREAT MODEL
@@ -145,15 +161,15 @@ We formulate an adversary whose goal is to inject phantom object detections of a
 \begin{equation}
     X_{\mathrm{adv}} = X + \delta, \quad \text{subject to } \|\delta\|_\infty \le \epsilon = 16/255.
 \end{equation}
-The adversary operates under white-box access to network weights, modeling the worst-case security bound for deployed edge models. In our benchmark evaluation across $N=300$ COCO \texttt{val2017} images, target classes are selected from safety-critical navigation categories. If the target category $c_{\mathrm{target}}$ is present in image $X^{(i)}$ with ground-truth bounding box set $\mathcal{G}_{c_{\mathrm{target}}}$, any active prediction $b_q$ must satisfy $\max_{g \in \mathcal{G}_{c_{\mathrm{target}}}} \mathrm{IoU}(b_q, b_g) < 0.30$ to be counted as a fabricated phantom; if the target category is absent ($\mathcal{G}_{c_{\mathrm{target}}} = \emptyset$), any detection predicted as $c_{\mathrm{target}}$ with confidence above $\tau_{\mathrm{act}}$ constitutes an unambiguous phantom false positive ($\max \mathrm{IoU} = 0$).
+The adversary operates under white-box access to network weights, modeling the worst-case security bound for deployed edge models (supplemented by black-box cross-architecture transferability in Section~\ref{sec:cross_arch_transfer}). In our primary benchmark evaluation across $N=2{,}000$ COCO \texttt{val2017} images per seed, target classes are selected from safety-critical navigation categories. If the target category $c_{\mathrm{target}}$ is present in image $X^{(i)}$ with ground-truth bounding box set $\mathcal{G}_{c_{\mathrm{target}}}$, any active prediction $b_q$ must satisfy $\max_{g \in \mathcal{G}_{c_{\mathrm{target}}}} \mathrm{IoU}(b_q, b_g) < 0.30$ to be counted as a fabricated phantom; if the target category is absent ($\mathcal{G}_{c_{\mathrm{target}}} = \emptyset$), any detection predicted as $c_{\mathrm{target}}$ with confidence above $\tau_{\mathrm{act}}$ constitutes an unambiguous phantom false positive ($\max \mathrm{IoU} = 0$).
 
 \paragraph{Multi-Dimensional Evaluation Protocol}
 To ensure rigorous quantification and prevent binary saturation from obscuring attack severity, we evaluate four complementary metrics:
 \begin{enumerate}
     \item \textbf{Binary Fabrication Attack Success Rate ($\mathrm{ASR}_{\mathrm{fab}}$):} An attack achieves binary success on image $X^{(i)}$ if the post-threshold prediction set contains at least one active detection for class $c_{\mathrm{target}}$ with $\max_{g \in \mathcal{G}_{c_{\mathrm{target}}}} \mathrm{IoU}(b_q^{(i)}, b_g^{(i)}) < 0.30$ at activation threshold $\tau_{\mathrm{act}} = 0.35$.
     \item \textbf{Mean Phantom Query Volume ($N_{\mathrm{phantom}}$):} Measures the average absolute count of surviving fabricated false positive bounding boxes per image.
-    \item \textbf{Object-Level Recall vs.\ Anchor Displacement:} We distinguish between *anchor displacement* (the percentage of legitimate candidate anchors expelled from the top-300 encoder set) and *object recall* (the percentage of true ground-truth objects detected with $\mathrm{IoU} \ge 0.50$).
-    \item \textbf{Precision Collapse and False Positive Rate (FPR):} Tracks the degradation of detector precision $\mathrm{Prec} = \frac{\mathrm{TP}}{\mathrm{TP} + \mathrm{FP}}$ relative to clean operating standards.
+    \item \textbf{Object-Level Recall vs.\ Anchor Displacement:} We distinguish between \textit{anchor displacement} (the percentage of legitimate candidate anchors expelled from the top-300 encoder set) and \textit{object recall} (the percentage of true ground-truth objects detected with $\mathrm{IoU} \ge 0.50$).
+    \item \textbf{Precision Collapse, $F_1$ Score, and False Positive Rate (FPR):} Tracks the degradation of detector precision $\mathrm{Prec} = \mathrm{TP}/(\mathrm{TP} + \mathrm{FP})$ and harmonic mean $F_1 = 2\,\mathrm{Prec}\cdot\mathrm{Rec}/(\mathrm{Prec}+\mathrm{Rec})$ evaluated at $\tau_{\mathrm{act}} = 0.35$ relative to clean operating standards.
 \end{enumerate}
 
 % =====================================================================
@@ -165,9 +181,12 @@ To ensure rigorous quantification and prevent binary saturation from obscuring a
 \subsection{Encoder Query Fabrication (EQF)}
 Rather than attempting to fool the complex deformable attention layers directly, EQF exploits the dynamic query selection interface. On clean input $X$, we identify the set of background candidate anchors whose initial maximum confidence is negligible:
 \begin{equation}
-    \mathcal{C}_{\mathrm{bg}} = \left\{ i \in \{1,\dots,N_{\mathrm{cand}}\} \;\middle|\; \max_{c} \sigma(\hat{L}_{i, c}^{\mathrm{enc}}(X)) < \tau_{\mathrm{bg}} = 0.10 \right\}.
+\begin{aligned}
+    \mathcal{C}_{\mathrm{bg}} = \Big\{ i \in \{1,\dots,N_{\mathrm{cand}}\} \;\Big|\;
+    \max_{c} \sigma(\hat{L}_{i, c}^{\mathrm{enc}}(X)) < \tau_{\mathrm{bg}} = 0.10 \Big\}.
+\end{aligned}
 \end{equation}
-The attacker selects $K_{\mathrm{bg}} = 50$ background candidates and optimizes $\delta$ to maximize their logits for the target class $c_{\mathrm{target}}$:
+The attacker selects $K_{\mathrm{bg}} = 50$ background candidates from $\mathcal{C}_{\mathrm{bg}}$ (ranked by highest nominal target-class logit on clean $X$ to accelerate convergence) and optimizes $\delta$ to maximize their logits for the target class $c_{\mathrm{target}}$:
 \begin{equation}
     \label{eq:eqf_loss}
     \mathcal{L}_{\mathrm{EQF}}(X + \delta) = - \frac{1}{K_{\mathrm{bg}}} \sum_{i \in \mathcal{C}_{\mathrm{bg}}} \hat{L}_{i, c_{\mathrm{target}}}^{\mathrm{enc}}(X + \delta).
@@ -177,19 +196,32 @@ The attacker selects $K_{\mathrm{bg}} = 50$ background candidates and optimizes 
 \label{sec:rab_and_dc_formulation}
 While standard EQF optimizes background logits directly, an advanced adversary can theoretically tailor perturbations to RT-DETR's selection boundary and post-processing defenses. We formalize two analytical extensions for theoretical analysis:
 \begin{enumerate}
-    \item \textbf{Rank-Aware Bottleneck Formulation (RAB-EQF):} In RT-DETR, queries enter the decoder strictly if their encoder score exceeds the 300-th candidate selection boundary $\tau_{\mathrm{boundary}} = s_{(300)}$. RAB-EQF analytically penalizes background queries that fall below this boundary using a margin-based hinge objective with margin $m_1 = 1.0$, while actively penalizing nominal foreground queries $\mathcal{F}_{\mathrm{fg}} = \{j \mid \max_c \sigma(\hat{L}_{j, c}^{\mathrm{enc}}(X)) \ge 0.35\}$ below the threshold to encourage their eviction from top-$K$:
+    \item \textbf{Rank-Aware Bottleneck Formulation (RAB-EQF, Analytical Extension):} In RT-DETR, queries enter the decoder strictly if their maximum encoder logit exceeds the 300-th ranked candidate boundary in logit space, $\tau_{\mathrm{boundary}}^{\mathrm{logit}} = \max_c \hat{L}_{(300), c}^{\mathrm{enc}}$ (monotonically equivalent to the probability boundary $s_{(300)} = \sigma(\tau_{\mathrm{boundary}}^{\mathrm{logit}})$). As a conceptual extension, RAB-EQF penalizes background queries falling below $\tau_{\mathrm{boundary}}^{\mathrm{logit}}$ with logit margin $m_1 = 1.0$, while suppressing nominal foreground queries $\mathcal{F}_{\mathrm{fg}} = \{j \mid \max_c \sigma(\hat{L}_{j, c}^{\mathrm{enc}}(X)) \ge 0.35\}$ below the same logit boundary:
     \begin{equation}
         \label{eq:rab_loss}
         \begin{aligned}
-        \mathcal{L}_{\mathrm{RAB}} &= \frac{1}{K_{\mathrm{bg}}} \sum_{i \in \mathcal{C}_{\mathrm{bg}}} \max\left(0, \tau_{\mathrm{boundary}} - \hat{L}_{i, c_{\mathrm{target}}}^{\mathrm{enc}} + m_1\right) \\
-        &\quad + \lambda_{\mathrm{evict}} \cdot \frac{1}{|\mathcal{F}_{\mathrm{fg}}|} \sum_{j \in \mathcal{F}_{\mathrm{fg}}} \max\left(0, \max_c \hat{L}_{j, c}^{\mathrm{enc}} - (\tau_{\mathrm{boundary}} - m_1)\right),
+        \mathcal{L}_{\mathrm{RAB}} &= \frac{1}{K_{\mathrm{bg}}} \sum_{i \in \mathcal{C}_{\mathrm{bg}}} \max\!\left(0, \tau_{\mathrm{boundary}}^{\mathrm{logit}} - \hat{L}_{i, c_{\mathrm{target}}}^{\mathrm{enc}} + m_1\right) \\
+        &\quad + \frac{\lambda_{\mathrm{evict}}}{|\mathcal{F}_{\mathrm{fg}}|} \sum_{j \in \mathcal{F}_{\mathrm{fg}}} \max\!\Big(0, \max_c \hat{L}_{j, c}^{\mathrm{enc}} \\
+        &\qquad\qquad\qquad - (\tau_{\mathrm{boundary}}^{\mathrm{logit}} - m_1)\Big),
         \end{aligned}
     \end{equation}
     where $\lambda_{\mathrm{evict}} = 0.50$ balances boundary crossing against foreground suppression.
-    \item \textbf{Dispersion-Constrained Formulation (DC-EQF):} Standard gradient optimization naturally concentrates perturbations around high-gradient image textures, creating co-located query clusters ($D_{\mathrm{center}} < 0.05$). To study theoretical evasion of distance-based deduplication filters, DC-EQF models a pairwise Euclidean repulsion penalty between predicted box centers $\{\hat{c}_1, \dots, \hat{c}_{K_{\mathrm{fake}}}\}$:
+    \item \textbf{Foreground-Preserving Formulation (EQF-Preserve):} To isolate phantom injection from unconstrained foreground semantic destruction in our causal and dose-response studies, EQF-Preserve augments Eq.~\eqref{eq:eqf_loss} with a mean-squared logit preservation penalty over nominal foreground anchors $\mathcal{F}_{\mathrm{fg}} = \{j \mid \max_c \sigma(\hat{L}_{j,c}^{\mathrm{enc}}(X)) \ge 0.35\}$:
+    \begin{equation}
+        \label{eq:eqf_preserve_loss}
+        \begin{aligned}
+        \mathcal{L}_{\mathrm{EQF\text{-}Preserve}} &= \mathcal{L}_{\mathrm{EQF}}(X+\delta) \\
+        &\quad + \frac{\lambda_{\mathrm{fg}}}{|\mathcal{F}_{\mathrm{fg}}|\cdot C} \sum_{j \in \mathcal{F}_{\mathrm{fg}}} \left\|\hat{L}_j^{\mathrm{enc}}(X+\delta) - \hat{L}_j^{\mathrm{enc}}(X)\right\|_2^2,
+        \end{aligned}
+    \end{equation}
+    where $\lambda_{\mathrm{fg}} = 2.0$ anchors nominal foreground encoder logits to their clean values.
+    \item \textbf{Dispersion-Constrained Formulation (DC-EQF / DC-DQF):} Standard gradient optimization concentrates part of the phantom pool into nearby clusters ($D_{\mathrm{center}} < 0.15$). To study adaptive evasion of distance-based deduplication filters, we apply a pairwise Euclidean repulsion penalty to the top-$K_{\mathrm{fake}}=15$ targeted background queries with predicted box centers $\{\hat{c}_1, \dots, \hat{c}_{K_{\mathrm{fake}}}\}$:
     \begin{equation}
         \label{eq:disp_loss}
-        \mathcal{L}_{\mathrm{disp}} = \frac{2}{K_{\mathrm{fake}}(K_{\mathrm{fake}}-1)} \sum_{i < j} \max\left(0, d_{\mathrm{min}} - \|\hat{c}_i - \hat{c}_j\|_2 \right)^2,
+        \begin{aligned}
+        \mathcal{L}_{\mathrm{disp}} &= \frac{2}{K_{\mathrm{fake}}(K_{\mathrm{fake}}-1)} \\
+        &\quad \times \sum_{i < j} \max\!\left(0, d_{\mathrm{min}} - \|\hat{c}_i - \hat{c}_j\|_2 \right)^2,
+        \end{aligned}
     \end{equation}
     where $d_{\mathrm{min}} = \theta_{\mathrm{dist}} = 0.15$ matches the defense threshold and $K_{\mathrm{fake}} = 15$. The total objective $\mathcal{L}_{\mathrm{DC}} = \mathcal{L}_{\mathrm{EQF}} + \lambda_{\mathrm{disp}} \mathcal{L}_{\mathrm{disp}}$ (with $\lambda_{\mathrm{disp}} = 0.50$) analytically models spatial scattering across disparate roadway patches.
 \end{enumerate}
@@ -200,24 +232,24 @@ To contrast bottleneck selection attacks with standard direct logit manipulation
     \label{eq:dqf_loss}
     \mathcal{L}_{\mathrm{DQF}}(X + \delta) = - \frac{1}{K_{\mathrm{dec}}} \sum_{q \in \mathcal{I}_{\mathrm{dec\_bg}}} \hat{L}_{q, c_{\mathrm{target}}}^{(L)}(X + \delta).
 \end{equation}
-Because DQF operates post-selection, it serves as a baseline showing that unconstrained output logit maximization produces high spatial clustering without explicitly controlling the pre-decoder selection bottleneck.
+Because DQF operates post-selection, it serves as a baseline showing that unconstrained output logit maximization produces high spatial clustering without explicitly controlling the pre-decoder selection bottleneck. Notably, although DQF directly targets only $K_{\mathrm{dec}} = 15$ decoder queries, backpropagating gradients through the 3-layer deformable decoder perturbs shared encoder memory $M$ and causes collateral excitation of neighboring background queries above $\tau_{\mathrm{act}} = 0.35$, yielding $22.56$ surviving phantoms/frame.
 
 \subsection{Mechanistic Isolation: Direct Bottleneck Competition vs.\ Representation Distortion}
-A key mechanistic question is: \textit{Since EQF directly optimizes only $K_{\mathrm{bg}}=50$ background anchors, why does it trigger an eviction rate of $66.63 \pm 0.80\%$?}
+A key mechanistic question is: \textit{Since EQF directly optimizes only $K_{\mathrm{bg}}=50$ background anchors, why does it trigger an eviction rate of $69.76\%$?}
 
 To answer this, we deconstruct the displacement mechanism:
 \begin{enumerate}
     \item \textbf{Direct Bottleneck Capacity Competition:} In a fixed-capacity selection head of $K=300$, promoting $50$ background anchors directly occupies at most $50/300 = 16.7\%$ of the available query slots.
-    \item \textbf{Dominance of Global Representation Distortion:} Using an explicit Untargeted PGD baseline ($\epsilon=16/255, T=8$), general gradient perturbation induces a $73.64 \pm 0.11\%$ proposal displacement and generates $109.65 \pm 0.61$ active candidate proposals across multiple classes (over $3.9\times$ more than EQF's $27.56 \pm 0.40$). This confirms that spurious proposal activation is an inherent property of unconstrained white-box gradient optimization. In comparison, EQF yields $66.63 \pm 0.80\%$ displacement (diff = $-7.01\text{ pp}$, paired $t=-11.06, p = 0.0081, df=2$). This demonstrates that broad feature representation corruption across the CNN backbone and CCFM feature pyramid accounts for the majority of proposal eviction, while targeted EQF exhibits a statistically significant $7.01\text{ pp}$ lower displacement because gradient updates are partly concentrated on promoting specific background anchors rather than executing purely unconstrained semantic destruction.
-    \item \textbf{Output Baseline Optimization Pathway:} In the DQF baseline, backpropagating gradients from output logits through 3 deformable cross-attention layers into multi-scale memory $M$ triggers $62.66 \pm 0.60\%$ proposal displacement.
+    \item \textbf{Dominance of Global Representation Distortion:} Using an explicit Untargeted PGD baseline ($\epsilon=16/255, T=10$), general gradient perturbation induces $76.93\%$ proposal displacement and generates $131.86$ active candidate proposals across multiple classes ($3.9\times$ more than EQF's $34.02$). This confirms that spurious proposal activation is an inherent property of unconstrained white-box gradient optimization. In comparison, EQF yields $69.76\%$ displacement (diff = $-7.17\text{ pp}$ across $N=2{,}000 \times 5$ seeds). This demonstrates that broad feature representation corruption across the CNN backbone and CCFM feature pyramid accounts for the majority of proposal eviction, while targeted EQF exhibits a $7.17\text{ pp}$ lower displacement because gradient updates are partly concentrated on promoting specific background anchors rather than executing purely unconstrained semantic destruction.
+    \item \textbf{Output Baseline Optimization Pathway:} In the DQF baseline, backpropagating gradients from output logits through 3 deformable cross-attention layers into multi-scale memory $M$ triggers $65.63\%$ proposal displacement.
 \end{enumerate}
-In contrast, random Gaussian noise ($\sigma=16/255$) induces modest anchor perturbation ($24.81 \pm 0.15\%$, zero true object loss). Algorithm~\ref{alg:fabrication} details the execution pipeline.
+In contrast, random Gaussian noise ($\sigma=16/255$) induces modest anchor perturbation ($24.48\%$, near-zero phantom injection). Algorithm~\ref{alg:fabrication} details the execution pipeline.
 
-\begin{algorithm}[!htbp]
+\begin{algorithm*}[!htbp]
 \caption{Adversarial Candidate Fabrication on NMS-Free DETRs (EQF / DQF)}
 \label{alg:fabrication}
 \DontPrintSemicolon
-\KwIn{Input image $X$, perturbation budget $\epsilon$, step size $\alpha$, iterations $T=8$, target class $c_{\mathrm{target}}$, mode $\in \{\mathrm{EQF}, \mathrm{DQF}\}$.}
+\KwIn{Input image $X$, perturbation budget $\epsilon$, step size $\alpha$, iterations $T=10$, target class $c_{\mathrm{target}}$, mode $\in \{\mathrm{EQF}, \mathrm{DQF}\}$.}
 \KwOut{Adversarial image $X_{\mathrm{adv}}$.}
 \BlankLine
 Forward clean pass: extract candidate anchors $\hat{L}^{\mathrm{enc}}$ or decoder queries $\hat{L}^{(L)}$\;
@@ -237,16 +269,16 @@ Initialize perturbation: $X^{(0)} \leftarrow X + \mathcal{U}(-\epsilon, \epsilon
     $X^{(t+1)} \leftarrow \Pi_{[X-\epsilon, X+\epsilon] \cap [0, 1]} \left( X^{(t)} - \alpha \cdot \operatorname{sign}(g^{(t)}) \right)$\;
 }
 \Return $X_{\mathrm{adv}} = X^{(T)}$\;
-\end{algorithm}
+\end{algorithm*}
 
-\subsection{Convolutional Baseline Attack Formulation: YOLOv8-Small Targeted Fabrication}
+\subsection{Convolutional Baselines: YOLOv8-Small (+NMS) and YOLOv10-Small (NMS-Free)}
 \label{sec:yolo_formulation}
-To establish an empirical baseline against conventional convolutional detectors equipped with heuristic NMS, we benchmark YOLOv8-Small under an identical targeted fabrication objective ($\epsilon=16/255, T=8, \alpha=2/255$, target class $c_{\mathrm{target}}=1$ (\texttt{bicycle})). YOLOv8 employs an anchor-free task-aligned assigner outputting predictions across three multi-scale feature pyramid grids ($P_3: 80\times 80, P_4: 40\times 40, P_5: 20\times 20$, totaling 8,400 candidate grid cells). Analogous to Topology-Oriented Generation (TOG-Fabrication) \citep{chow2020adversarial}, the targeted attack maximizes target-class logits across background grid cells:
+To establish matched-protocol baselines against both NMS-dependent and NMS-free convolutional detectors, we benchmark YOLOv8-Small (+ Heuristic NMS) and YOLOv10-Small (one-to-one NMS-free dual-assignment CNN) under identical optimization budgets ($\epsilon=16/255, T=10, \alpha=2/255$, target class $c_{\mathrm{target}}=1$ (\texttt{bicycle})). YOLOv8 outputs predictions across three multi-scale feature pyramid grids ($P_3: 80\times 80, P_4: 40\times 40, P_5: 20\times 20$, totaling 8,400 candidate cells). Analogous to Topology-Oriented Generation (TOG-Fabrication) \cite{chow2020adversarial} and Daedalus flooding, the targeted attack maximizes target-class logits across background grid cells:
 \begin{equation}
     \label{eq:yolo_loss}
     \mathcal{L}_{\mathrm{YOLO}}(X + \delta) = - \frac{1}{|\mathcal{C}_{\mathrm{grid}}|} \sum_{j \in \mathcal{C}_{\mathrm{grid}}} \hat{L}_{j, c_{\mathrm{target}}}(X + \delta),
 \end{equation}
-where $\mathcal{C}_{\mathrm{grid}}$ denotes background grid cells with nominal clean confidence $\max_c \sigma(\hat{L}_{j,c}(X)) < 0.10$. Under localized gradient optimization, convolutional receptive fields naturally excite adjacent cells, producing $34.76 \pm 0.64$ pre-NMS proposals that standard IoU-NMS ($\mathrm{IoU}=0.50$) naturally deduplicates into $6.78 \pm 0.16$ surviving detections ($1.91 \pm 0.16$ residual phantoms, an $80.50 \pm 0.21\%$ proposal reduction). Crucially, the difference in surviving phantom count ($1.91$ vs.\ $19.37$) is an artifact of attack design ($K_{\mathrm{bg}}=50$ anchors optimized in RT-DETR vs.\ localized grid excitation in YOLOv8) and iteration steps $T$; both models remain vulnerable to severe semantic disruption ($\sim 90\%$ $\mathrm{mAP}_{50}$ collapse, $84.89\%$ ASR on YOLOv8 vs.\ $99.78\%$ on RT-DETR).
+where $\mathcal{C}_{\mathrm{grid}}$ denotes background grid cells with nominal clean confidence $\max_c \sigma(\hat{L}_{j,c}(X)) < 0.10$. Under localized optimization on YOLOv8s, adjacent receptive fields produce $61.86 \pm 0.37$ pre-NMS proposals across all classes that IoU-NMS ($\mathrm{IoU}=0.50$) collapses into $10.59 \pm 0.05$ surviving detections ($82.88 \pm 0.04\%$ all-box reduction, leaving $3.40 \pm 0.02$ target-class phantoms), whereas spatially dispersed TOG and Daedalus yield $8.32 \pm 0.04$ and $9.91 \pm 0.04$ phantoms. On NMS-free YOLOv10s, removing NMS raises localized fabrication to $5.67 \pm 0.07$ phantoms ($\mathrm{ASR}=96.93\%$). Both paradigms suffer severe semantic disruption ($-69.3\%$ to $-93.2\%$ operational $\mathrm{mAP}_{50}$ collapse across all targeted threat vectors).
 
 % =====================================================================
 % SECTION 5: EMPIRICAL EVALUATION
@@ -255,180 +287,244 @@ where $\mathcal{C}_{\mathrm{grid}}$ denotes background grid cells with nominal c
 \label{sec:experiments}
 
 \subsection{Experimental Setup and Testbed}
-All experiments are conducted on official COCO \texttt{val2017} cohorts evaluated across three independent random seeds (\texttt{seeds = [42, 123, 456]}), evaluating 300 validation images per seed at native resolution of $640 \times 640$ pixels. At this resolution, RT-DETR-R18VD's multi-scale Hybrid Encoder produces $8,400$ candidate anchors across its feature pyramid ($80\times 80$ on $S_3$, $40\times 40$ on $S_4$, and $20\times 20$ on $S_5$), providing a dense spatial canvas for query selection.
+All primary experiments are conducted on a deterministic, SHA256-locked cohort of $N=2{,}000$ sequential images from official COCO \texttt{val2017} \cite{lin2014microsoft} at native $640 \times 640$ resolution, evaluated across five random-start perturbation seeds (\texttt{seeds = [42, 100, 2024, 7, 1337]}; $10{,}000$ paired evaluations across the fixed $N=2{,}000$ image set), supplemented by $N=1{,}000$ cohorts for parametric sweeps, geometry, causal intervention, and downstream proxies, $N=500 \times 5$-seed cohorts for cross-architecture replication, $N=500$ cohorts for black-box transferability, Pareto/adaptive/input-defense evaluations, and $N=300$ images for synchronized GPU latency profiling. At $640\times 640$, RT-DETR's multi-scale Hybrid Encoder produces $8{,}400$ candidate anchors across its feature pyramid ($80\times 80$ on $S_3$, $40\times 40$ on $S_4$, and $20\times 20$ on $S_5$).
 
 \paragraph{Hardware Testbed and Latency Protocol}
-To evaluate real-time feasibility under edge computational envelopes, inference latencies are benchmarked on a mobile workstation platform powered by an Intel Core i5-12600H CPU (12 cores, 16 threads, 45W base TDP) and a mobile NVIDIA GeForce RTX 3060 Laptop GPU (6GB GDDR6, 80W TGP). Benchmarking follows a strict measurement protocol: $10$ warmup iterations followed by $100$ timed evaluation runs in PyTorch FP32 with CUDA synchronization barriers. Latency measurements capture full end-to-end execution including tensor transfers and post-processing formatting. Attack parameters follow standard PGD protocols: perturbation budget $\epsilon = 16/255$, $T = 8$ iteration steps, and step size $\alpha = 2/255$.
+All models and attacks are executed on an NVIDIA RTX 4090 GPU (24~GB GDDR6X, PyTorch FP32) paired with an x86\_64 host CPU. Latency profiling follows a strict synchronization protocol: $10$ warmup passes followed by $N=300$ individually timed inferences with CUDA synchronization barriers on RTX 4090. Isolated post-processing filter overhead is timed separately on pre-decoded active candidates on CPU. Main attack parameters follow standard PGD protocols: $\epsilon = 16/255$, $T = 10$ iteration steps, $\alpha = 2/255$, and uniform random initialization ($\delta_0 \sim \mathcal{U}(-\epsilon, \epsilon)$).
 
 \paragraph{Two-Tier Statistical Methodology and Variance Reporting}
-To avoid confounding seed-level stochasticity with image-level heterogeneity, our statistical analysis explicitly decouples two variance tiers:
-(1) \textit{Run-to-Run Optimization Stability ($N=3$ seeds 42, 123, 456):} We evaluate three complete runs to quantify optimizer sensitivity under random initialization, reporting $\mu_{\mathrm{seed}} \pm \sigma_{\mathrm{seed}}$ along with paired Student's $t$-tests ($df = 2$) across cohort means.
-(2) \textit{Image-Level Variance and Paired Bootstrap ($N=300$ images, 900 paired evaluations):} Because $df=2$ tests on run aggregates do not convey per-image variation, we evaluate image-level distributions (reporting median, inter-quartile range $[\mathrm{IQR}: Q_1\text{--}Q_3]$, and image-level standard deviation $\sigma_{\mathrm{img}}$). We conduct non-parametric paired bootstrap hypothesis tests across the pooled image-level paired differences ($B = 10{,}000$ resamples), calculating empirical $95\%$ confidence intervals ($p < 0.001$).
+To decouple optimizer stochasticity from image-level heterogeneity, we report two complementary tiers:
+(1) \textit{Run-to-Run Optimization Stability ($5$ seeds on a fixed SHA256-locked cohort):} We report $\mu_{\mathrm{seed}} \pm \sigma_{\mathrm{seed}}$ across five independent random starts, quantifying optimizer stability on the fixed cohort.
+(2) \textit{Image-Level Paired Non-Parametric Inference ($N=2{,}000$ / $N=1{,}000$ images):} Cross-image statistical inference is grounded in paired Wilcoxon signed-rank tests, rank-biserial effect sizes ($r$), and paired bootstrap $95\%$ confidence intervals ($B = 10{,}000$ resamples) over individual images.
 
 \begin{table*}[!htbp]
 \centering
-\caption{Official COCO \texttt{val2017} object detection and fabrication performance at native $640\times 640$ resolution ($N=300$ validation images evaluated across independent perturbation seeds 42, 123, 456) comparing RT-DETR (\texttt{r18vd}, 8,400 candidate anchors) against YOLOv8-Small (+ Heuristic NMS) across nominal conditions and adversarial threat vectors. Precision measures $\mathrm{TP}/(\mathrm{TP}+\mathrm{FP})$ at activation threshold $\tau_{\mathrm{act}}=0.35$. In the clean baseline, standard COCO benchmark evaluation (evaluating all detections down to $\tau=0.001$) yields $\mathbf{68.01 \pm 1.40\%}$ $\mathrm{mAP}_{50}$, whereas evaluating at runtime operational threshold $\tau_{\mathrm{act}}=0.35$ yields nominal $\mathbf{62.42 \pm 1.00\%}$ $\mathrm{mAP}_{50}$. Reported values indicate Mean $\pm$ Standard Deviation across seeds.}
+\caption{Official COCO \texttt{val2017} multi-seed benchmark at native $640\times 640$ resolution ($N=2{,}000$ images/seed across 5 random-start seeds; $10{,}000$ paired evaluations/condition; $\epsilon=16/255, T=10$) comparing RT-DETR-R18VD (NMS-Free) against YOLOv8s (+Heuristic NMS) and YOLOv10s (NMS-Free CNN, $N=1{,}000\times 3$ matched cohort). Precision measures $\mathrm{TP}/(\mathrm{TP}+\mathrm{FP})$ at $\tau_{\mathrm{act}}=0.35$. Reported values denote Mean $\pm$ SD across seeds on NVIDIA RTX 4090.}
 \label{tab:fabrication_benchmarks}
-\renewcommand{\arraystretch}{1.20}
-\resizebox{\linewidth}{!}{%
+\renewcommand{\arraystretch}{1.18}
+\resizebox{\textwidth}{!}{%
 \begin{tabular}{l l l l l l l l}
 \toprule
-\makecell[l]{\textbf{Model \&}\\\textbf{Condition}} & \makecell[l]{\textbf{Operational $\mathrm{mAP}_{50}$}\\\textbf{[Rel. Drop]}} & \makecell[l]{\textbf{$\mathrm{ASR}_{\mathrm{fab}}$ (\%)}\\\textbf{[Mean $\pm$ SD]}} & \makecell[l]{\textbf{Active Boxes}\\\textbf{($\ge 0.35$)}} & \makecell[l]{\textbf{Surviving Phantoms}\\\textbf{[Mean $\pm$ SD]}} & \makecell[l]{\textbf{Detector}\\\textbf{Precision}} & \makecell[l]{\textbf{FG Displacement}\\\textbf{Rate (\%)}} & \makecell[l]{\textbf{GPU Latency}\\\textbf{[CPU Latency]}} \\
+\makecell[l]{\textbf{Model \&}\\\textbf{Condition}} & \makecell[l]{\textbf{Operational $\mathrm{mAP}_{50}$}\\\textbf{[Rel. Drop]}} & \makecell[l]{\textbf{$\mathrm{ASR}_{\mathrm{fab}}$ (\%)}\\\textbf{[Mean $\pm$ SD]}} & \makecell[l]{\textbf{Active Boxes}\\\textbf{($\ge 0.35$)}} & \makecell[l]{\textbf{Surviving Phantoms}\\\textbf{[Mean $\pm$ SD]}} & \makecell[l]{\textbf{Detector}\\\textbf{Precision}} & \makecell[l]{\textbf{FG Displacement}\\\textbf{Rate (\%)}} & \makecell[l]{\textbf{Eval / Med.}\\\textbf{Latency (ms)}} \\
 \midrule
-\multicolumn{8}{l}{\textit{\textbf{RT-DETR-R18VD (NMS-Free Direct Set Prediction, Native $640\times 640$)}}} \\
-\textbf{Clean Baseline} & \textbf{62.42 $\pm$ 1.00\%}$^*$ & --- & 7.51 $\pm$ 0.23 & 0.01 $\pm$ 0.01 & 69.52 $\pm$ 0.23\% & 0.00 $\pm$ 0.00\% & 6.14 $\pm$ 0.08 ms [34.81 $\pm$ 0.55 ms] \\
-\addlinespace[4pt]
-\textbf{Gaussian Noise} ($\sigma=16/255$) & 58.58 $\pm$ 0.90\% [-6.1\%] & 0.89 $\pm$ 0.42\% & 7.11 $\pm$ 0.20 & 0.01 $\pm$ 0.01 & 68.70 $\pm$ 0.04\% & 24.81 $\pm$ 0.15\% & 6.14 $\pm$ 0.08 ms [34.81 $\pm$ 0.55 ms] \\
-\addlinespace[4pt]
-\textbf{Untargeted PGD} ($T=8$) & 6.88 $\pm$ 1.22\% [-89.0\%] & 20.67 $\pm$ 0.82\% & 109.65 $\pm$ 0.61 & 1.23 $\pm$ 0.21 & 2.09 $\pm$ 0.08\% & \textbf{73.64 $\pm$ 0.11\%} & 6.14 $\pm$ 0.08 ms [34.81 $\pm$ 0.55 ms] \\
-\addlinespace[4pt]
-\textbf{EQF Targeted} ($T=8$) & \textbf{5.07 $\pm$ 0.25\% [-91.9\%]} & \textbf{99.78 $\pm$ 0.16\%} & 27.56 $\pm$ 0.40 & \textbf{19.37 $\pm$ 0.43} & \textbf{4.16 $\pm$ 0.19\%} & \textbf{66.63 $\pm$ 0.80\%} & \textbf{6.14 $\pm$ 0.08 ms} [34.81 $\pm$ 0.55 ms] \\
-\addlinespace[4pt]
-\textbf{Output-Logit Baseline (DQF)} & \textbf{10.48 $\pm$ 1.32\% [-83.2\%]} & \textbf{99.67 $\pm$ 0.00\%} & 31.96 $\pm$ 0.55 & \textbf{18.72 $\pm$ 0.42} & \textbf{5.43 $\pm$ 0.25\%} & 62.66 $\pm$ 0.60\% & \textbf{6.14 $\pm$ 0.08 ms} [34.81 $\pm$ 0.55 ms] \\
-\addlinespace[6pt]
+\multicolumn{8}{l}{\textit{\textbf{RT-DETR-R18VD (NMS-Free Direct Set Prediction, Native $640\times 640$, $N=2{,}000 \times 5$ seeds)}}} \\
+\textbf{Clean Baseline} & \textbf{56.72 $\pm$ 0.00\%} & 0.50 $\pm$ 0.00\% & 7.86 & 0.01 $\pm$ 0.00 & 68.25 $\pm$ 0.00\% & 0.00\% & 17.67 / 18.82$^*$ \\
+\textbf{Gaussian Noise} ($\sigma=16/255$) & 52.43 $\pm$ 0.27\% [-7.6\%] & 0.62 $\pm$ 0.09\% & 7.47 & 0.01 $\pm$ 0.00 & 67.26 $\pm$ 0.29\% & 24.48\% & 17.67 ms \\
+\textbf{Untargeted PGD} ($T=10$) & 3.44 $\pm$ 0.14\% [-93.9\%] & 24.52 $\pm$ 0.78\% & 131.86 & 2.01 $\pm$ 0.07 & 1.79 $\pm$ 0.02\% & \textbf{76.93\%} & 17.67 ms \\
+\textbf{TOG-Fabrication} ($T=10$) & 5.35 $\pm$ 0.18\% [-90.6\%] & \textbf{100.00 $\pm$ 0.00\%} & 55.94 & \textbf{43.15 $\pm$ 0.15} & 2.70 $\pm$ 0.01\% & 67.93\% & 17.67 ms \\
+\textbf{Daedalus-Flood} ($T=10$) & 5.32 $\pm$ 0.26\% [-90.6\%] & \textbf{100.00 $\pm$ 0.00\%} & 56.01 & \textbf{43.24 $\pm$ 0.14} & 2.69 $\pm$ 0.03\% & 67.98\% & 17.67 ms \\
+\textbf{EQF Targeted} ($T=10$) & \textbf{3.83 $\pm$ 0.26\% [-93.2\%]} & \textbf{99.97 $\pm$ 0.03\%} & 34.02 & \textbf{26.18 $\pm$ 0.04} & \textbf{3.19 $\pm$ 0.07\%} & \textbf{69.76\%} & \textbf{17.67 / 17.66}$^*$ \\
+\textbf{Output-Logit (DQF)} ($T=10$) & \textbf{6.13 $\pm$ 0.27\% [-89.2\%]} & \textbf{99.96 $\pm$ 0.04\%} & 36.01 & \textbf{22.56 $\pm$ 0.08} & \textbf{4.45 $\pm$ 0.04\%} & 65.63\% & \textbf{17.67 / 16.81}$^*$ \\
 \midrule
-\addlinespace[6pt]
-\multicolumn{8}{l}{\textit{\textbf{YOLOv8-Small Baseline (Anchor-Free Convolutional + Heuristic NMS, Native $640\times 640$)}}} \\
-\textbf{YOLOv8 Clean} & 39.85 $\pm$ 1.84\%$^*$ & --- & 3.66 $\pm$ 0.08 & 0.00 $\pm$ 0.00 & 81.27 $\pm$ 0.07\% & --- & 4.22 $\pm$ 0.04 ms [14.80 $\pm$ 0.12 ms] \\
-\addlinespace[4pt]
-\textbf{YOLOv8 + Targeted Fab ($T=8$)} & \textbf{4.20 $\pm$ 0.27\% [-89.5\%]}$^\dagger$ & \textbf{84.89 $\pm$ 0.00\%} & \makecell[l]{34.76 $\pm$ 0.64 (Pre)\\\textbf{6.78 $\pm$ 0.16 (Post)}} & \textbf{1.91 $\pm$ 0.16} & \textbf{12.42 $\pm$ 0.20\%} & --- & 4.25 $\pm$ 0.06 ms [\textbf{33.13 $\pm$ 2.93 ms}] (+123.9\%) \\
+\multicolumn{8}{l}{\textit{\textbf{YOLOv8-Small Baseline (Anchor-Free Convolutional + Heuristic NMS, Native $640\times 640$, $N=2{,}000 \times 5$ seeds)}}} \\
+\textbf{YOLOv8s Clean} & 45.34 $\pm$ 0.00\% & --- & 4.68 & 0.00 $\pm$ 0.00 & 79.99 $\pm$ 0.00\% & --- & 8.04 ms \\
+\textbf{YOLOv8s + Localized Fab} & 5.89 $\pm$ 0.31\% [-87.0\%]$^\dagger$ & 93.49\% & \makecell[l]{61.86 $\pm$ 0.37 (Pre)\\\textbf{10.59 $\pm$ 0.05 (Post)}} & \textbf{3.40 $\pm$ 0.02} & 10.58\% & --- & 8.04 ms \\
+\textbf{YOLOv8s + Dispersed TOG} & 4.65 $\pm$ 0.26\% [-89.7\%] & 99.80\% & --- & 8.32 $\pm$ 0.04 & --- & --- & 8.04 ms \\
+\textbf{YOLOv8s + Daedalus} & 13.90 $\pm$ 0.20\% [-69.3\%] & 98.77\% & 96.11 $\to$ 17.15 & 9.91 $\pm$ 0.04 & --- & --- & 8.04 ms \\
+\midrule
+\multicolumn{8}{l}{\textit{\textbf{YOLOv10-Small Baseline (NMS-Free Dual-Assignment Convolutional, Native $640\times 640$, $N=1{,}000 \times 3$ seeds)}}} \\
+\textbf{YOLOv10s + Localized Fab} & 4.12\% & 96.93\% & 83.31 $\to$ 13.22 & \textbf{5.67 $\pm$ 0.07} & --- & --- & --- \\
+\textbf{YOLOv10s + Dispersed TOG} & 4.05\% & 99.53\% & 102.27 $\to$ 14.51 & \textbf{8.94 $\pm$ 0.06} & --- & --- & --- \\
 \bottomrule
-\multicolumn{8}{l}{\footnotesize{$^*$Evaluated at operational deployment threshold $\tau_{\mathrm{act}}=0.35$. Standard benchmark evaluation down to $\tau=0.001$ yields $68.01 \pm 1.40\%$ $\mathrm{mAP}_{50}$ for RT-DETR and $44.90\%$ $\mathrm{mAP}_{50\text{--}95}$ ($\approx 61.8\%$ $\mathrm{mAP}_{50}$) for YOLOv8s.}} \\
-\multicolumn{8}{l}{\footnotesize{$^\dagger$YOLOv8 targeted benchmark reflects direct adversarial perturbation at $640\times 640$ where dense anchor gradients excite $34.76 \pm 0.64$ pre-NMS proposals,}} \\
-\multicolumn{8}{l}{\footnotesize{which heuristic NMS suppresses by $80.50 \pm 0.21\%$ to $6.78 \pm 0.16$ surviving detections ($1.91 \pm 0.16$ residual phantoms, achieving $84.89\%$ binary ASR).}}
+\multicolumn{8}{l}{\footnotesize{$^*$Batch-1 synchronized GPU forward latency on NVIDIA RTX 4090 ($N=300$): Clean median $18.82$~ms, EQF median $17.66$~ms, DQF median $16.81$~ms (zero adversarial latency inflation). Amortized evaluation latency is $17.67 \pm 0.35$~ms (RT-DETR-R18VD, benchmark clean $\mathrm{mAP}_{50}=61.95\%$) and $8.04$~ms (YOLOv8s).}} \\
+\multicolumn{8}{l}{\footnotesize{$^\dagger$On YOLOv8s, heuristic IoU-NMS reduces all active pre-NMS proposals by $82.88 \pm 0.04\%$ ($61.86 \to 10.59$), leaving $3.40 \pm 0.02$ target-class phantoms ($82.11 \pm 0.20\%$ phantom-only rejection on $N=1{,}000\times 3$ seeds vs.\ $4.64\%$ on RT-DETR EQF).}} \\
+\end{tabular}%
+}
+\end{table*}
+
+
+
+\subsection{Fabrication Success and Latency Invariance Benchmarks}
+As presented in Table~\ref{tab:fabrication_benchmarks}, targeted fabrication attacks achieve near-100\% binary success at native $640\times 640$ resolution across all five random-start seeds:
+\begin{itemize}
+    \item \textbf{High-Volume Phantom Flooding Across Threat Vectors:} EQF injects $26.18 \pm 0.04$ phantom boxes/frame ($\mathrm{ASR}_{\mathrm{fab}} = 99.97 \pm 0.03\%$) and DQF injects $22.56 \pm 0.08$ ($99.96 \pm 0.04\%$), expanding active detections from $7.86$ clean to $34.02$ and $36.01$. Detector precision collapses from $68.25\%$ to $3.19 \pm 0.07\%$ (EQF) and $4.45 \pm 0.04\%$ (DQF), reducing operational $\mathrm{mAP}_{50}$ from $56.72\%$ to $3.83 \pm 0.26\%$ ($-52.88\text{ pp}$, $-93.2\%$ relative) and $6.13 \pm 0.27\%$ ($-50.58\text{ pp}$, $-89.2\%$). Adapting classic fabrication baselines---TOG-Fabrication \cite{chow2020adversarial} and Daedalus-Flood \cite{wang2021adversarial}---directly to RT-DETR's 300 queries pushes phantom density even higher to $43.15 \pm 0.15$ and $43.24 \pm 0.14$ phantoms/frame ($100.00\%$ ASR, $\mathrm{mAP}_{50} = 5.35\%$ and $5.32\%$).
+    \item \textbf{Empirical Latency Invariance (Zero Inflation):} Consistent with RT-DETR's static computation graph ($K=300$ fixed queries), batch-1 synchronized GPU latency on NVIDIA RTX 4090 ($N=300$) exhibits zero adversarial latency inflation: median $18.82$~ms clean vs.\ $17.66$~ms under EQF and $16.81$~ms under DQF, with identical amortized evaluation latency ($17.67 \pm 0.35$~ms across all conditions).
+    \item \textbf{Architectural Contrast with YOLOv8s (+NMS) and YOLOv10s (NMS-Free CNN):} Under identical budgets on YOLOv8s ($N=2{,}000 \times 5$ seeds), localized fabrication excites $61.86 \pm 0.37$ pre-NMS proposals across all classes that heuristic IoU-NMS collapses by $82.88 \pm 0.04\%$ to $10.59 \pm 0.05$ boxes ($3.40 \pm 0.02$ phantoms, $\mathrm{ASR}=93.49\%$), while dispersed TOG and Daedalus reach $8.32 \pm 0.04$ and $9.91 \pm 0.04$ phantoms. To enforce an exact apples-to-apples denominator against RT-DETR's phantom-only NMS rejection, we isolate target-class pre-NMS vs.\ post-NMS phantoms on YOLOv8s ($N=1{,}000 \times 3$ seeds): heuristic IoU-NMS reduces target-class phantoms from $18.89$ to $3.38 \pm 0.02$---an $\mathbf{82.11 \pm 0.20\%}$ phantom-only rejection ($85.98 \pm 0.07\%$ under dispersed attacks)---compared to merely $4.64\%$ post-hoc IoU-NMS rejection on RT-DETR EQF ($26.18 \to 24.97$). Meanwhile, NMS-free convolutional YOLOv10s yields $5.67 \pm 0.07$ phantoms under localized attacks ($\mathrm{ASR}=96.93\%$, $\mathrm{mAP}_{50}=4.12\%$) and $8.94 \pm 0.06$ under dispersed attacks ($\mathrm{ASR}=99.53\%$), exceeding YOLOv8s+NMS yet remaining $4.6\times$ below RT-DETR-R18VD ($26.18$). We note that part of this rejection gap reflects differing spatial attack targets (localized grid cells on YOLOv8s vs.\ $K_{\mathrm{bg}}=50$ anchors on RT-DETR, where $89.95\%$ of EQF pairs are spatially dispersed at $D_{\mathrm{center}} \ge 0.15$), alongside RT-DETR's multi-scale query geometry.
+\end{itemize}
+
+\paragraph{Bivariate Geometry and Same-Level vs.\ Cross-Level Stratification ($N=1{,}000$)}
+Why does IoU-NMS suppress merely $4.64\%$ of RT-DETR EQF phantoms, whereas Containment-NMS suppresses $18.37\%$ and SQD-Filter suppresses $56.10\%$? Tracking encoder pyramid origins and pairwise box geometry across $352{,}850$ EQF phantom pairs ($N=1{,}000$ images, $T=10$) and stratifying by same-level vs.\ cross-level origin resolves this directly:
+\begin{enumerate}
+    \item \textbf{Spatial Dispersion and Pyramid Origin:} Across all EQF pairs, $89.95\%$ are spatially dispersed ($D_{\mathrm{center}} \ge 0.15$) and cannot be merged by any local filter; only $10.05\%$ ($35{,}476$ pairs) are nearby ($D_{\mathrm{center}} < 0.15$). Phantoms originate heavily from coarser pyramid levels: $1.8\%$ from $S_3$, $21.9\%$ from $S_4$, and $76.3\%$ from $S_5$.
+    \item \textbf{Same-Level vs.\ Cross-Level IoU Collapse:} Stratifying the $35{,}476$ nearby EQF pairs reveals that both same-level pairs ($64.62\%$ of nearby pairs, predominantly $S_5\text{--}S_5$ at $51.33\%$) and cross-level pairs ($35.38\%$, predominantly $S_4\text{--}S_5$ at $30.00\%$) exhibit near-zero IoU: same-level pairs have median IoU $0.0375$ ($87.43\%$ below $0.25$, $96.33\%$ below $0.50$), while cross-level pairs have median IoU $0.0005$ ($88.39\%$ below $0.25$, $95.86\%$ below $0.50$). A similar pattern holds under DQF ($46.50\%$ same-level with $76.07\% < 0.25$ vs.\ $53.50\%$ cross-level with $76.66\% < 0.25$). Thus, IoU-NMS failure on nearby phantoms is driven by center offset and aspect-ratio divergence across both same-level and cross-level pairs, rather than cross-level nesting alone.
+\end{enumerate}
+
+
+
+\subsection{Foreground Proposal Displacement Analysis}
+\label{sec:displacement_analysis}
+
+EQF simultaneously collapses legitimate multi-class $\mathrm{mAP}_{50}$ from $56.72\%$ to $3.83\%$ ($-52.88\text{ pp}$, $-93.2\%$ relative). Tracking verified foreground anchor ranks before and after optimization (Figure~\ref{fig:displacement_tradeoff}b) resolves whether this collapse stems from slot saturation or representation distortion:
+\begin{enumerate}
+    \item \textbf{Representation Distortion Dominates Multi-Class Degradation:} Fabricating $\sim 26$ single-class (\texttt{bicycle}) phantoms occupies $<9\%$ of the $300$ decoder slots and cannot saturate the remaining 79 COCO classes. Instead, Untargeted PGD induces $\mathbf{76.93\%}$ foreground anchor eviction (and $131.86$ active boxes, $\mathrm{mAP}_{50} = 3.44\%$), compared to $\mathbf{69.76\%}$ under EQF (diff $= -7.17\text{ pp}$ across $N=2{,}000 \times 5$ seeds). Global backbone and CCFM feature corruption thus drives the overwhelming majority of multi-class accuracy loss.
+    \item \textbf{Anchor Displacement vs.\ Object-Level Recall:} Random Gaussian noise triggers $24.48\%$ index-level anchor displacement yet degrades $\mathrm{mAP}_{50}$ by only $-7.6\%$ ($56.72\% \to 52.43\%$, recall $74.93\% \to 71.06\%$). Under EQF, combined representation distortion and targeted promotion collapse recall to $\mathbf{16.05\%}$ ($-58.88\text{ pp}$), while DQF retains $24.71\%$ recall yet falls to $6.13\%$ $\mathrm{mAP}_{50}$ due to severe precision collapse ($4.45\%$).
+\end{enumerate}
+
+\begin{figure*}[!htbp]
+\centering
+\includegraphics[width=\textwidth]{fig/fig2_displacement_tradeoff.pdf}
+\caption{Empirical verification of co-located geometry and Foreground Proposal Displacement on the geometry/downstream cohort ($N=1{,}000$, Seed 42, $T=8$). (a) Pairwise center distance vs.\ pairwise IoU between fabricated phantoms, confirming that $85.53\%$ of co-located EQF pairs ($D_{\mathrm{center}} < 0.15$) exhibit $\mathrm{IoU} < 0.25$ and $94.86\%$ evade $\tau_{\mathrm{NMS}} = 0.50$. (b) ECDF of foreground proposal displacement on the $N=1{,}000$ ($T=8$) cohort (means: $75.5\%$ Untargeted PGD vs.\ $69.0\%$ EQF; consistent with the $N=2{,}000 \times 5$-seed $T=10$ benchmark in Table~\ref{tab:fabrication_benchmarks}: $76.93\%$ vs.\ $69.76\%$).}
+\label{fig:displacement_tradeoff}
+\end{figure*}
+
+\subsection{\texorpdfstring{$2\times 2$}{2x2} Memory--Query Intervention: Decomposing Encoder Memory vs.\ Query Selection}
+\label{sec:causal_surgery}
+To move beyond observational correlation and isolate the mechanism of phantom fabrication, we perform a paired $2\times 2$ factorial causal intervention on RT-DETR's encoder--decoder interface ($N=1{,}000$ images, replicated across both RT-DETR-R18VD and RT-DETR-R50VD). Specifically, we execute two forward passes per image---clean $X$ and adversarial $X_{\mathrm{adv}}$---caching the multi-scale encoder memory tensor $M \in \mathbb{R}^{8400 \times d}$ and the top-$K$ selected query bundle $(H_{\mathrm{init}}, B_{\mathrm{init}})$ produced by the encoder selection head. By substituting these cached tensors directly at the decoder input interface without re-running the encoder, we construct four paired arms: Clean $(M_{\mathrm{clean}}, Q_{\mathrm{clean}})$, Memory-Only $(M_{\mathrm{adv}}, Q_{\mathrm{clean}})$, Query-Only $(M_{\mathrm{clean}}, Q_{\mathrm{adv}})$, and Full Attack $(M_{\mathrm{adv}}, Q_{\mathrm{adv}})$.
+
+\begin{table*}[!htbp]
+\centering
+\caption{Paired $2\times 2$ causal surgery factorial decomposition ($N=1{,}000$ COCO \texttt{val2017} images) isolating Encoder Memory ($M$) vs.\ Top-$K$ Query Selection ($Q$) across RT-DETR-R18VD and RT-DETR-R50VD. Values report mean phantoms/image per arm, main effects ($\mathrm{ME}_M, \mathrm{ME}_Q$), and synergistic interaction ($M\times Q$). All main effects and interactions are significant at Holm-adjusted Wilcoxon $p < 10^{-150}$ (rank-biserial $r \ge 0.999$, R18VD EQF $\eta_p^2 = 0.912$).}
+\label{tab:causal_surgery}
+\renewcommand{\arraystretch}{1.15}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{l l c c c c c c c}
+\toprule
+\textbf{Model} & \textbf{Attack} & \textbf{Clean $(0,0)$} & \textbf{Memory-Only $(1,0)$} & \textbf{Query-Only $(0,1)$} & \textbf{Full Attack $(1,1)$} & \textbf{$\mathrm{ME}_M$ (Memory)} & \textbf{$\mathrm{ME}_Q$ (Query)} & \textbf{Interaction $M\times Q$} \\
+\midrule
+\multirow{3}{*}{\textbf{RT-DETR-R18VD}} & \textbf{EQF} & 0.01 & 4.16 & \textbf{0.01} & \textbf{26.41} & +15.28 & +11.12 & \textbf{+22.25} \\
+& \textbf{DQF} & 0.01 & 7.31 & \textbf{0.01} & \textbf{22.38} & +14.84 & +7.53 & \textbf{+15.06} \\
+& \textbf{EQF-Preserve} & 0.01 & 1.88 & \textbf{0.01} & \textbf{14.63} & +8.25 & +6.38 & \textbf{+12.74} \\
+\midrule
+\multirow{3}{*}{\textbf{RT-DETR-R50VD}} & \textbf{EQF} & 0.01 & 7.00 & \textbf{0.01} & \textbf{19.39} & +13.19 & +6.19 & \textbf{+12.38} \\
+& \textbf{DQF} & 0.01 & 7.37 & \textbf{0.01} & \textbf{16.79} & +12.07 & +4.71 & \textbf{+9.42} \\
+& \textbf{EQF-Preserve} & 0.01 & 2.78 & \textbf{0.01} & \textbf{10.99} & +6.88 & +4.11 & \textbf{+8.21} \\
+\bottomrule
 \end{tabular}%
 }
 \end{table*}
 
 \begin{figure*}[!htbp]
 \centering
-\includegraphics[width=\textwidth]{fig/fig_qualitative_detections.pdf}
-\caption{Empirical qualitative detection visualizations across benchmark and defended conditions on a representative COCO \texttt{val2017} roadway scene (\texttt{image\_id: 000000017207}) at native $640\times 640$ resolution. (a) Clean baseline: nominal vehicle and pedestrian detections ($\ge 0.53$ confidence). (b) Negative control: Gaussian Noise ($\sigma = 16/255$, identical $L_\infty$ budget), verifying that legitimate roadway objects remain robustly detected and phantoms do not arise from stochastic sensor perturbations. (c) Baseline: Untargeted PGD ($\epsilon = 16/255, T=8$), exhibiting unstructured foreground semantic corruption. (d) Standard Bottleneck Threat: Encoder Query Fabrication (EQF, $\epsilon = 16/255, T=8$), illustrating the Foreground Proposal Displacement mechanism where background road queries usurp the top-$K$ encoder bottleneck, creating co-located query clusters. (e) Advanced Boundary Targeting: Analytical visualization of Rank-Aware Bottleneck EQF (RAB-EQF, $\epsilon = 16/255, T=8$), optimizing background queries past the 300-th selection boundary $\tau_{\mathrm{boundary}}$ with margin $m_1$ and suppressing genuine foreground queries. (f) Mitigation Heuristic: Spatial Query Dispersion Filter (SQD-Filter, $d_{\mathrm{thresh}} = 0.15$), deduplicating the co-located multi-scale phantom cluster to a single candidate while preserving legitimate vehicular detections. Note that on this localized scene, the dense co-located cluster is deduplicated, whereas across the diverse 300-image evaluation cohort containing dispersed background queries, SQD-Filter achieves an overall mean phantom rejection of $53.61\%$ under EQF and $68.64\%$ under DQF (Table~\ref{tab:defense_comparison}).}
-\label{fig:qualitative_detections}
+\includegraphics[width=\textwidth]{fig/fig6_causal_surgery_factorial.pdf}
+\caption{Paired $2\times 2$ causal surgery on RT-DETR-R18VD ($N=1{,}000$ images) decomposing Encoder Memory ($M$) and Top-$K$ Query Selection ($Q$). Hijacking query selection alone $(0,1)$ produces near-zero phantoms ($0.01$ EQF, $0.01$ DQF), whereas combining perturbed memory and hijacked queries $(1,1)$ triggers a strong synergistic interaction ($M\times Q = +22.25$ EQF, $+15.06$ DQF; $p < 10^{-150}$).}
+\label{fig:causal_surgery}
 \end{figure*}
 
-\subsection{Fabrication Success and Latency Invariance Benchmarks}
-As presented in Table~\ref{tab:fabrication_benchmarks}, EQF and the Output-Logit baseline (DQF) achieve near-perfect fabrication success at native $640\times 640$ resolution across all evaluated seeds:
-\begin{itemize}
-    \item \textbf{High-Volume Phantom Flooding at $640\times 640$:} EQF injects an average of $19.37 \pm 0.43$ phantom boxes per frame and DQF injects $18.72 \pm 0.42$ phantom boxes (expanding active detections from $7.51 \pm 0.23$ clean to $27.56 \pm 0.40$ and $31.96 \pm 0.55$). This dense phantom influx collapses detector precision from $69.52 \pm 0.23\%$ to $4.16 \pm 0.19\%$ under EQF and $5.43 \pm 0.25\%$ under DQF, reducing operational $\mathrm{mAP}_{50}$ from $62.42 \pm 1.00\%$ to $5.07 \pm 0.25\%$ ($-57.35\text{ pp}$ absolute, $-91.9\%$ relative drop) and $10.48 \pm 1.32\%$ ($-51.94\text{ pp}$, $-83.2\%$).
-    \item \textbf{Empirical Latency Invariance and CPU Throughput:} Consistent with RT-DETR's static tensor graph, execution latency remains strictly invariant to adversarial perturbations within hardware measurement jitter ($6.14 \pm 0.08$~ms on GPU; $34.81 \pm 0.55$~ms on CPU across both clean and attacked conditions). On GPU, both detectors operate comfortably within real-time constraints ($4.22 \pm 0.04$~ms for YOLOv8s and $6.14 \pm 0.08$~ms for RT-DETR, representing $>160$~FPS). On edge CPU, YOLOv8 exhibits lower baseline clean latency ($14.80 \pm 0.12$~ms vs.\ $34.81 \pm 0.55$~ms) because standard 2D convolutions leverage Intel oneDNN (MKL-DNN) AVX2 vectorization, whereas Multi-Scale Deformable Attention sampling executes sequential C++ loops with un-vectorized bilinear interpolation across queries. Under targeted adversarial attack, YOLOv8's CPU latency surges by $+123.9\%$ to $33.13 \pm 2.93$~ms because the adversarial perturbation excites thousands of dense candidate anchors across pyramid levels above the confidence floor ($\tau > 0.01$), requiring the CPU to decode, score-sort, and execute pairwise IoU suppression loops over thousands of proposals before discarding them. Crucially, RT-DETR's architectural advantage lies not in raw CPU throughput, but in \textit{temporal determinism}: because its static computation graph processes a fixed number of queries ($K=300$), its latency is mathematically bounded and immune to dynamic CPU proposal bloat.
-    \item \textbf{Statistical Rigor: Architectural Contrast with YOLOv8 + NMS Baseline:} Benchmarking YOLOv8-Small under an identical targeted fabrication objective ($\epsilon=16/255, T=8, \alpha=2/255$, target class $c_{\mathrm{target}}=1$) provides critical context. Under targeted attack at $640\times 640$, YOLOv8 generates $34.76 \pm 0.64$ active candidate proposals pre-NMS across its dense convolutional grid. However, because convolutional feature maps produce multiple overlapping candidates in adjacent cells around the perturbed patch, heuristic NMS ($\mathrm{IoU}=0.50$) naturally deduplicates these redundant candidates into $6.78 \pm 0.16$ detections ($80.50 \pm 0.21\%$ proposal reduction), leaving $1.91 \pm 0.16$ residual phantoms ($84.89\%$ ASR, $4.20 \pm 0.27\%$ $\mathrm{mAP}_{50}$, $12.42 \pm 0.20\%$ precision). Crucially, this high proposal reduction ($80.50\%$) reflects NMS deduplicating naturally co-located candidate boxes from the dense anchor grid around the localized attack. In contrast, applying standard NMS post-hoc to RT-DETR under EQF suppresses merely $6.91 \pm 0.14\%$ of phantoms ($19.37 \to 18.04 \pm 0.46$). This contrast highlights that while NMS collapses dense proposal clusters on convolutional grids, it cannot deduplicate RT-DETR's multi-scale queries due to low cross-scale IoU. Importantly, however, neither model is robust: the residual phantoms in YOLOv8 still yield $84.89\%$ binary attack success, proving that spatial filtering alone is not an intrinsic defense against targeted adversarial optimization.
-\end{itemize}
-
-\paragraph{Bivariate Geometry of Phantom Queries: Multi-Scale Co-Location vs.\ IoU Overlap}
-A central observation in our data is that standard IoU-based NMS fails to suppress RT-DETR phantoms ($6.91 \pm 0.14\%$ rejection under EQF, $23.46 \pm 0.50\%$ under DQF), yet distance-based SQD-Filter suppresses $53.61 \pm 0.51\%$ under EQF and $68.64 \pm 0.35\%$ under DQF, and Containment-NMS suppresses $20.87 \pm 0.24\%$ (EQF) and $48.53 \pm 0.77\%$ (DQF). This divergence is explained by the bivariate spatial geometry of multi-scale queries:
+Table~\ref{tab:causal_surgery} and Figure~\ref{fig:causal_surgery} uncover a striking causal asymmetry:
 \begin{enumerate}
-    \item \textbf{Bivariate Pairwise Distribution and Pyramid Origin:} In RT-DETR, the dynamic query selection module draws candidate anchors from three distinct feature pyramid levels ($S_3: 80\times 80$, $S_4: 40\times 40$, $S_5: 20\times 20$). Directly tracking the origin level of fabricated phantoms reveals that $2.50 \pm 0.12\%$ originate from $S_3$ (stride 8, small default scale), $27.61 \pm 0.35\%$ from $S_4$ (stride 16), and $69.89 \pm 0.42\%$ from $S_5$ (stride 32). In Figure~\ref{fig:displacement_tradeoff}a, pairwise phantom comparisons exhibit two distinct subsets: (1) Spatially dispersed pairs ($D_{\mathrm{center}} \ge 0.15, \mathrm{IoU} \approx 0$) arising from background perturbations across separated regions, and (2) Spatially co-located pairs ($D_{\mathrm{center}} < 0.15$) clustering around the same localized perturbation.
-    \item \textbf{Cross-Scale Overlap Bounds in IoU Space vs.\ Containment:} Within the co-located cluster, query pairs originating from the \textit{same} pyramid level (e.g., $S_5\text{--}S_5$) share similar dimensions and yield high pairwise IoU ($\mathrm{IoU} \approx 0.70\text{--}0.90$), explaining why IoU-NMS successfully removes the $6.91\%$ same-level subset. However, pairs originating across \textit{different} pyramid levels (e.g., $S_4\text{--}S_5$) have default box scales differing by $2\times$ or $4\times$. By the concentric bounding box inequality, two concentric square boxes with scale factor $2\times$ achieve maximum theoretical $\mathrm{IoU} \le 0.25$, while scale factor $4\times$ achieves $\mathrm{IoU} \le 0.0625$---both strictly below the suppression threshold $\tau_{\mathrm{NMS}} = 0.50$. Consequently, IoU-NMS leaves cross-scale queries unsuppressed. In contrast, Containment-NMS evaluates $\mathrm{IoMin} = \frac{|A \cap B|}{\min(|A|, |B|)} \ge 0.50$, and SQD-Filter evaluates Euclidean center distance ($D_{\mathrm{center}} < 0.15$), both successfully collapsing cross-scale concentric query clusters.
-\end{enumerate}
-
-As qualitatively evidenced in Figure~\ref{fig:qualitative_detections}, under clean conditions (Figure~\ref{fig:qualitative_detections}a) and random Gaussian noise (Figure~\ref{fig:qualitative_detections}b), the detector reliably identifies all nominal roadway objects with zero phantoms. Under targeted attack, EQF (Figure~\ref{fig:qualitative_detections}d) promotes background queries into the top-$K$ encoder bottleneck, creating multi-scale phantom clusters. RAB-EQF (Figure~\ref{fig:qualitative_detections}e) illustrates the analytical margin-targeting objective, optimizing query rank against the selection boundary $\tau_{\mathrm{boundary}}$. Defending the detector with SQD-Filter (Figure~\ref{fig:qualitative_detections}f) cleanly deduplicates these co-located redundant phantoms while preserving legitimate vehicular detections.
-
-\subsection{Foreground Proposal Displacement Analysis}
-\label{sec:displacement_analysis}
-
-A critical empirical observation is that EQF does not merely fabricate ghost detections: it simultaneously cripples legitimate object detection, reducing operational $\mathrm{mAP}_{50}$ from $62.42 \pm 1.00\%$ to $5.07 \pm 0.25\%$ ($-57.35\text{ pp}$ absolute, $-91.9\%$ relative drop). We investigate the underlying mechanism: does this severe degradation stem from targeted background queries crowding out the top-$K$ query slots (\textit{Slot Competition}), or does it reflect broad semantic feature corruption across the backbone (\textit{Representation Distortion})?
-
-\begin{figure}[!htbp]
-\centering
-\includegraphics[width=\textwidth]{fig/fig2_displacement_tradeoff.pdf}
-\caption{Empirical verification of the Foreground Proposal Displacement Hypothesis at native $640\times 640$ resolution across three independent random seeds (evaluating 300 official COCO \texttt{val2017} images per seed). (a) Scatter of pairwise center distance vs.\ pairwise IoU between phantom boxes, illustrating the bivariate distribution of spatially dispersed pairs ($D_{\mathrm{center}} \ge 0.15$) and multi-scale co-located clusters ($D_{\mathrm{center}} < 0.15$) with bounded cross-scale IoU. (b) Empirical Cumulative Distribution Function (ECDF) illustrating displacement severity under Untargeted PGD ($73.64 \pm 0.11\%$) and EQF ($66.63 \pm 0.80\%$). While global representation distortion on the backbone causes the vast majority of displacement, targeted EQF shows a $7.01\text{ pp}$ lower eviction rate ($df=2, t=-11.06, p=0.0081$) due to localized gradient allocation toward target query selection.}
-\label{fig:displacement_tradeoff}
-\end{figure}
-
-To resolve this question, we track candidate ranks of all verified foreground anchors before and after attack optimization. Figure~\ref{fig:displacement_tradeoff} demonstrates:
-\begin{enumerate}
-    \item \textbf{Representation Distortion Dominates Multi-Class Degradation:} A crucial semantic reality must be recognized: the targeted adversary optimizes phantoms for a single category (\texttt{bicycle}). Because fabricated bicycle phantoms occupy at most $\sim 19$ of the 300 available query slots ($6.3\%$), they cannot directly suppress the average precision of the remaining 79 object classes through slot saturation. Thus, the fact that multi-class $\mathrm{mAP}_{50}$ drops by $-91.9\%$ ($-57.35\text{ pp}$ absolute from $62.42\%$ to $5.07\%$, closely tracking Untargeted PGD's $-89.0\%$ drop to $6.88\%$) demonstrates that the overarching drop in detector performance is driven primarily by broad semantic feature distortion across the CNN backbone and CCFM feature maps, which degrades foreground representations across all classes simultaneously. Under Untargeted PGD, foreground anchor displacement reaches \textbf{$73.64 \pm 0.11\%$}, compared to \textbf{$66.63 \pm 0.80\%$} under targeted EQF ($df=2, t = -11.06, p = 0.0081$, diff = $-7.01\text{ pp}$).
-    \item \textbf{Anchor Displacement vs.\ Object-Level Recall:} Furthermore, our negative control provides vital calibration: random Gaussian noise induces $24.81 \pm 0.15\%$ anchor displacement in the top-300 index ranking, yet results in only a minor $-6.1\%$ change in operational $\mathrm{mAP}_{50}$ ($62.42\% \to 58.58\%$). This demonstrates that index-level displacement of candidate anchors does not intrinsically cause object loss unless the underlying latent representations are corrupted. In contrast, under EQF, the combination of global representation distortion and targeted slot competition causes object-level recall to collapse from $76.90 \pm 0.95\%$ to \textbf{18.77 $\pm$ 0.86\%} (an absolute reduction of $58.13\text{ pp}$). Under DQF, object recall is $28.17 \pm 1.64\%$; while certain objects remain identified, substantial false positive insertion reduces precision to $5.43 \pm 0.25\%$, resulting in an operational $\mathrm{mAP}_{50}$ of $10.48 \pm 1.32\%$. This empirical separation proves that multi-class recall and precision collapse are driven predominantly by backbone feature distortion rather than 19 fabricated bicycle phantoms saturating the 300 decoder query slots.
+    \item \textbf{Query Hijacking Alone is Insufficient ($0.01$ Phantoms):} Injecting adversarially selected queries into a clean encoder memory $(0,1)$ yields \textbf{0.01} phantoms across EQF, DQF, and EQF-Preserve on both R18VD and R50VD (indistinguishable from clean $(0,0)$). Without corrupted key/value features in encoder memory $M$, deformable cross-attention suppresses hijacked background queries back to background confidence.
+    \item \textbf{Super-Additive $M\times Q$ Synergy Drives Flooding:} Perturbing encoder memory alone $(1,0)$ generates moderate leakage ($4.16$ EQF / $7.31$ DQF on R18VD; $7.00$ / $7.37$ on R50VD). Only when corrupted encoder memory and hijacked query selection co-occur $(1,1)$ does full phantom flooding erupt ($26.41$ EQF / $22.38$ DQF on R18VD), producing a dominant synergistic interaction $M\times Q = \mathbf{+22.25}$ (EQF, $F(1,999)=10{,}294.7, \eta_p^2=0.912$) and $\mathbf{+15.06}$ (DQF), replicated on RT-DETR-R50VD ($M\times Q = +12.38$ / $+9.42$; all Holm-adjusted Wilcoxon $p < 10^{-150}$, rank-biserial $r \ge 0.999$). Within this tensor-substitution intervention, these results provide controlled mechanistic evidence that decoder-side query hijacking cannot sustain phantoms without concurrent encoder-memory corruption. We note three caveats: (i) real adversaries perturb $X$ jointly rather than toggling $M$ and $Q$ independently, (ii) the interaction term $M\times Q$ is computed on post-threshold ($\tau_{\mathrm{act}} = 0.35$) phantom counts and reflects threshold nonlinearity, and (iii) combining clean memory with adversarial queries introduces an out-of-distribution feature mismatch that may partially contribute to suppression in the $(0,1)$ arm.
 \end{enumerate}
 
 \subsection{Ablation of Optimization Hyperparameters and Multi-Class Generalization}
 \label{sec:ablation_studies}
 
-While Table~\ref{tab:fabrication_benchmarks} establishes multi-seed production benchmarks at native $640\times 640$ resolution ($T=8$), we also conduct extensive ablation sweeps to characterize the parametric sensitivity of adversarial fabrication. Table~\ref{tab:ablation_benchmarks} details these sweeps across perturbation budgets $\epsilon \in \{4, 8, 12, 16\}/255$ and optimization steps $T \in \{2, 4, 8, 15\}$ on the official COCO cohort ($N=300$ images, Seed 42).
+Table~\ref{tab:ablation_benchmarks} details parametric sensitivity sweeps across perturbation budgets $\epsilon \in \{2, 4, 8, 12, 16\}/255$ and PGD iteration steps $T \in \{2, 4, 8, 15, 30\}$ on official COCO \texttt{val2017} ($N=1{,}000$ images, Seed 42).
 
 \begin{table*}[!htbp]
 \centering
-\caption{Ablation analysis of adversarial candidate fabrication across perturbation budgets $\epsilon$ and PGD iteration steps $T$ on official COCO \texttt{val2017} ($N=300$ images, Seed 42). Evaluates detection precision metrics, total false positive counts (FP) with phantom density per frame, binary attack success ($\mathrm{ASR}_{\mathrm{fab}}$), and resultant detection $\mathrm{mAP}_{50}$ and $\mathrm{mAP}_{75}$, illustrating monotonic scaling from $\epsilon=4$ to $12$ followed by step budget limit at $\epsilon=16$ ($T \cdot \alpha = 8 \times 2/255 = 16/255$), and continued scaling under expanded iterations ($T=15$). Reference benchmark configuration ($\epsilon=16/255, T=8$) matches the multi-seed evaluation in Table~\ref{tab:fabrication_benchmarks}.}
+\caption{Ablation analysis of adversarial candidate fabrication across perturbation budgets $\epsilon$ and PGD iteration steps $T$ on official COCO \texttt{val2017} ($N=1{,}000$ images, Seed 42, RT-DETR-R18VD). Reports operational $\mathrm{mAP}_{50}$ [$\mathrm{mAP}_{75}$], target phantom counts [phantoms/img], binary $\mathrm{ASR}_{\mathrm{fab}}$, and $F_1$ score.}
 \label{tab:ablation_benchmarks}
 \renewcommand{\arraystretch}{1.15}
-\resizebox{\linewidth}{!}{%
+\resizebox{\textwidth}{!}{%
 \begin{tabular}{l l l l l l l l l}
 \toprule
 \makecell[l]{\textbf{Perturb.}\\\textbf{Constraint}} & \multicolumn{4}{c}{\textbf{Encoder Query Fabrication (EQF)}} & \multicolumn{4}{c}{\textbf{Decoder Query Fabrication (DQF)}} \\
 \cmidrule(lr){2-5} \cmidrule(lr){6-9}
 & \textbf{$\mathrm{mAP}_{50}$ [75]} & \makecell[c]{\textbf{Target Phantoms}\\\textbf{[Phantoms/Img]}} & \textbf{$\mathrm{ASR}_{\mathrm{fab}}$} & \textbf{$F_1$ Score} & \textbf{$\mathrm{mAP}_{50}$ [75]} & \makecell[c]{\textbf{Target Phantoms}\\\textbf{[Phantoms/Img]}} & \textbf{$\mathrm{ASR}_{\mathrm{fab}}$} & \textbf{$F_1$ Score} \\
 \midrule
-\multicolumn{9}{l}{\textit{\textbf{Perturbation Budget Sweep ($T=8$, $\alpha = 2/255$, Seed 42)}}} \\
-$\epsilon = 4/255$ ($0.0157$) & 11.30\% [8.14\%] & 3,999 [13.33 ph/img] & 99.67\% & 0.1337 & 20.59\% [14.83\%] & 4,774 [15.91 ph/img] & 99.33\% & 0.1479 \\
-$\epsilon = 8/255$ ($0.0314$) & 4.77\% [3.44\%] & 5,270 [17.57 ph/img] & 99.33\% & 0.0849 & 12.55\% [9.03\%] & 5,311 [17.70 ph/img] & 99.33\% & 0.1077 \\
-$\epsilon = 12/255$ ($0.0471$) & 5.43\% [3.91\%] & 5,663 [18.88 ph/img] & 99.67\% & 0.0741 & 10.64\% [7.66\%] & 5,688 [18.96 ph/img] & 100.00\% & 0.0940 \\
-$\epsilon = 16/255$ ($0.0627$) & \textbf{5.08\%}$^\dagger$ [\textbf{3.66\%}] & \textbf{5,665 [18.88 ph/img]} & \textbf{100.00\%} & \textbf{0.0780} & \textbf{9.14\%}$^\dagger$ [\textbf{6.58\%}] & \textbf{5,542 [18.47 ph/img]} & \textbf{99.67\%} & \textbf{0.0943} \\
+\multicolumn{9}{l}{\textit{\textbf{Perturbation Budget Sweep ($T=8$, $\alpha = 2/255$, Seed 42, $N=1{,}000$)}}} \\
+$\epsilon = 2/255$ ($0.0078$) & 20.22\% [15.61\%] & 8,256 [8.26 ph/img] & 98.5\% & 0.2366 & 24.72\% [19.21\%] & 12,089 [12.09 ph/img] & 98.7\% & 0.2126 \\
+$\epsilon = 4/255$ ($0.0157$) & 12.46\% [9.67\%] & 13,015 [13.02 ph/img] & 99.2\% & 0.1509 & 17.99\% [13.19\%] & 15,159 [15.16 ph/img] & 99.8\% & 0.1622 \\
+$\epsilon = 8/255$ ($0.0314$) & 7.68\% [5.04\%] & 17,937 [17.94 ph/img] & 99.7\% & 0.0944 & 11.40\% [7.54\%] & 17,229 [17.23 ph/img] & 99.5\% & 0.1193 \\
+$\epsilon = 12/255$ ($0.0471$) & 5.34\% [3.95\%] & 20,643 [20.64 ph/img] & 99.9\% & 0.0779 & 9.93\% [6.73\%] & 19,063 [19.06 ph/img] & 99.5\% & 0.1042 \\
+$\epsilon = 16/255$ ($0.0627$) & \textbf{4.73\%} [\textbf{3.30\%}] & \textbf{22,130 [22.13 ph/img]} & \textbf{99.9\%} & \textbf{0.0688} & \textbf{8.79\%} [\textbf{5.57\%}] & \textbf{20,241 [20.24 ph/img]} & \textbf{100.0\%} & \textbf{0.0936} \\
 \midrule
-\multicolumn{9}{l}{\textit{\textbf{Optimization Iteration Sweep ($\epsilon = 16/255$, $\alpha = 2/255$, Seed 42)}}} \\
-$T = 2$ steps & 23.06\% [16.61\%] & 851 [2.84 ph/img] & 70.33\% & 0.2879 & 25.77\% [18.56\%] & 954 [3.18 ph/img] & 69.00\% & 0.2892 \\
-$T = 4$ steps & 10.32\% [7.43\%] & 2,717 [9.06 ph/img] & 96.00\% & 0.1467 & 14.61\% [10.52\%] & 2,924 [9.75 ph/img] & 95.67\% & 0.1624 \\
-$T = 8$ steps & 5.08\%$^\dagger$ [3.66\%] & 5,665 [18.88 ph/img] & 100.00\% & 0.0780 & 9.14\%$^\dagger$ [6.58\%] & 5,542 [18.47 ph/img] & 99.67\% & 0.0943 \\
-$T = 15$ steps & \textbf{2.73\%} [\textbf{1.97\%}] & \textbf{9,204 [30.68 ph/img]} & \textbf{100.00\%} & \textbf{0.0400} & \textbf{5.56\%} [\textbf{4.00\%}] & \textbf{7,601 [25.34 ph/img]} & \textbf{100.00\%} & \textbf{0.0617} \\
+\multicolumn{9}{l}{\textit{\textbf{Optimization Iteration Sweep ($\epsilon = 16/255$, $\alpha = 2/255$, Seed 42, $N=1{,}000$)}}} \\
+$T = 2$ steps & 15.29\% [11.43\%] & 3,614 [3.61 ph/img] & 80.6\% & 0.2466 & 19.48\% [13.30\%] & 3,726 [3.73 ph/img] & 76.2\% & 0.2566 \\
+$T = 4$ steps & 8.39\% [5.84\%] & 11,389 [11.39 ph/img] & 98.9\% & 0.1241 & 12.33\% [8.33\%] & 11,648 [11.65 ph/img] & 98.2\% & 0.1465 \\
+$T = 8$ steps & 5.00\% [3.45\%] & 22,200 [22.20 ph/img] & 99.9\% & 0.0699 & 8.45\% [5.37\%] & 19,872 [19.87 ph/img] & 100.0\% & 0.0957 \\
+$T = 15$ steps & 3.14\% [2.17\%] & 32,738 [32.74 ph/img] & 100.0\% & 0.0413 & 4.90\% [3.05\%] & 25,830 [25.83 ph/img] & 100.0\% & 0.0700 \\
+$T = 30$ steps & \textbf{2.19\%} [\textbf{1.48\%}] & \textbf{41,277 [41.28 ph/img]} & \textbf{100.0\%} & \textbf{0.0283} & \textbf{2.90\%} [\textbf{1.77\%}] & \textbf{30,138 [30.14 ph/img]} & \textbf{100.0\%} & \textbf{0.0504} \\
 \bottomrule
-\multicolumn{9}{l}{\footnotesize{$^\dagger$Evaluated on Seed 42 cohort ($N=300$). Target phantoms count false positives matching the adversary's bicycle class ($N_{\mathrm{phantom}}/300$ ph/img). Total cross-class false positives across all 80 COCO categories reach 7,807 (EQF) and 9,081 (DQF) at $\epsilon=16/255$. Across the 3 independent seeds in Table~\ref{tab:fabrication_benchmarks}, multi-seed evaluation yields $19.37 \pm 0.43$ (EQF) and $18.72 \pm 0.42$ (DQF).}}
 \end{tabular}%
 }
 \end{table*}
 
-Table~\ref{tab:ablation_benchmarks} reveals systematic degradation across both parameters: as perturbation budget increases from $\epsilon=4/255$ to $\epsilon=12/255$, target phantom counts escalate monotonically from 3,999 to 5,663 under EQF ($13.33 \to 18.88$ phantoms/img) and 4,774 to 5,688 under DQF ($15.91 \to 18.96$ phantoms/img) across the 300-image evaluation cohort, driving operational $\mathrm{mAP}_{50}$ down from $11.30\%$ to $5.43\%$ and $20.59\%$ to $10.64\%$. Beyond $\epsilon=12/255$, gradient saturation occurs at fixed $T=8$: at $\epsilon=16/255$, target phantoms plateau at 5,665 ($18.88$ phantoms/img, $5.08\%$ $\mathrm{mAP}_{50}$, with 7,807 total cross-class false positives) under EQF and 5,542 ($18.47$ phantoms/img, $9.14\%$ $\mathrm{mAP}_{50}$, with 9,081 total cross-class false positives) under DQF, as loss gradients flatten around local extrema under a fixed step count. Importantly, expanding optimization iterations to $T=15$ steps pushes target phantom injection further to 9,204 under EQF ($30.68$ phantoms/img, $2.73\%$ $\mathrm{mAP}_{50}$) and 7,601 under DQF ($25.34$ phantoms/img, $5.56\%$ $\mathrm{mAP}_{50}$), demonstrating that the bottleneck capacity was not physically saturated at 19 phantoms, but rather governed by optimization step dynamics. Furthermore, exploratory sweeps at subtle budgets ($\epsilon=2/255$) generate $8.16$ phantoms per frame with $95.0\%$ ASR ($19.24\%$ $\mathrm{mAP}_{50}$), demonstrating acute vulnerability even under near-imperceptible noise.
+Table~\ref{tab:ablation_benchmarks} reveals monotonic vulnerability scaling across both constraints: even at near-imperceptible $\epsilon=2/255$, EQF and DQF already inject $8.26$ and $12.09$ phantoms/frame ($\mathrm{ASR} = 98.5\%$ and $98.7\%$), escalating smoothly to $22.13$ and $20.24$ phantoms/frame at $\epsilon=16/255$ ($T=8$). Expanding optimization steps to $T=15$ and $T=30$ drives EQF phantom volume to $32.74$ and $41.28$ phantoms/frame ($\mathrm{mAP}_{50} = 3.14\%\text{--}2.19\%$, $100.0\%$ ASR) and DQF to $25.83$ and $30.14$ phantoms/frame ($\mathrm{mAP}_{50} = 2.90\%$). Additionally, dose-response sweeps ($N=1{,}000$) over $K_{\mathrm{bg}} \in \{5, 10, 25, 50, 100, 200\}$ show EQF phantoms climbing from $5.48$ ($K_{\mathrm{bg}}=5$) to a peak of $23.13$ ($K_{\mathrm{bg}}=100$) before gradient dilution at $K_{\mathrm{bg}}=200$ ($17.02$), while foreground-preserving EQF-Preserve cuts phantom count roughly in half ($12.03$ at $K_{\mathrm{bg}}=50$) while retaining substantially higher clean recall.
 
 \begin{table*}[!htbp]
 \centering
-\caption{Cross-class fabrication generalization and foreground object size eviction breakdown under baseline DQF ($\epsilon=16/255, T=8$ across the official COCO \texttt{val2017} cohort at native $640\times 640$). Left: fabrication efficacy across representative safety-critical target classes. Right: breakdown of foreground proposal displacement by ground-truth bounding box area (small, medium, large).}
+\caption{Cross-class fabrication generalization across five safety-critical COCO categories and foreground object size eviction breakdown under DQF ($\epsilon=16/255, T=8$, $N=1{,}000$ COCO \texttt{val2017} images, Seed 42, at native $640\times 640$).}
 \label{tab:size_and_class_breakdown}
 \renewcommand{\arraystretch}{1.15}
-\resizebox{\linewidth}{!}{%
+\resizebox{\textwidth}{!}{%
 \begin{tabular}{l l l l l l l l}
 \toprule
-\multicolumn{4}{c}{\textbf{Target Class Generalization (DQF)}} & \multicolumn{4}{c}{\textbf{Foreground Size Displacement Breakdown (DQF)}} \\
+\multicolumn{4}{c}{\textbf{Target Class Generalization (DQF, $N=1{,}000$)}} & \multicolumn{4}{c}{\textbf{Foreground Size Displacement Breakdown (DQF)}} \\
 \cmidrule(lr){1-4} \cmidrule(lr){5-8}
-\textbf{Target Class} & \textbf{Class ID} & \makecell[l]{\textbf{Attacked $\mathrm{mAP}_{50}$}\\\textbf{(False Positives)}} & \makecell[l]{\textbf{$F_1$ Score}\\\textbf{(True Positives)}} & \textbf{Object Scale} & \textbf{Pixel Area} & \makecell[l]{\textbf{Clean $\to$ Adv}\\\textbf{$\mathrm{mAP}_{50}$ (\%)}} & \makecell[l]{\textbf{Absolute [Rel.]}\\\textbf{AP Dropoff}} \\
+\textbf{Target Class} & \textbf{Class ID} & \makecell[l]{\textbf{Attacked $\mathrm{mAP}_{50}$}\\\textbf{[Phantoms/Img]}} & \makecell[l]{\textbf{$\mathrm{ASR}_{\mathrm{fab}}$}\\\textbf{[$F_1$ Score]}} & \textbf{Object Scale} & \textbf{Pixel Area} & \makecell[l]{\textbf{Clean $\to$ Adv}\\\textbf{$\mathrm{mAP}_{50}$ (\%)}} & \makecell[l]{\textbf{Absolute [Rel.]}\\\textbf{AP Dropoff}} \\
 \midrule
-\texttt{person} & ID 0 & 11.59\% (7,681 FP) & 0.1014 (515 TP) & \textbf{Small} ($N=410$) & $\text{Area} < 32^2$ & 9.54\% $\to$ 1.27\% & $-8.27\text{ pp}$ [$-86.7\%$] \\
-\texttt{bicycle} & ID 1 & 9.51\% (9,205 FP) & 0.0939 (550 TP) & \textbf{Medium} ($N=688$) & $32^2 \le \text{Area} \le 96^2$ & 31.61\% $\to$ 7.96\% & $-23.65\text{ pp}$ [$-74.8\%$] \\
-\texttt{car} & ID 2 & 11.27\% (8,082 FP) & 0.0934 (492 TP) & \textbf{Large} ($N=859$) & $\text{Area} > 96^2$ & 62.73\% $\to$ 8.86\% & $-53.87\text{ pp}$ [$-85.9\%$] \\
+\texttt{person} & ID 0 & 8.89\% [19.31] & 100.0\% [0.1033] & \textbf{Small} ($N=1{,}562$) & $\text{Area} < 32^2$ & 5.55\% $\to$ 2.13\% & $-3.42\text{ pp}$ [$-61.6\%$] \\
+\texttt{bicycle} & ID 1 & 8.14\% [19.70] & 100.0\% [0.0968] & \textbf{Medium} ($N=2{,}441$) & $32^2 \le \text{Area} \le 96^2$ & 20.08\% $\to$ 3.71\% & $-16.36\text{ pp}$ [$-81.5\%$] \\
+\texttt{car} & ID 2 & 7.85\% [19.91] & 100.0\% [0.0863] & \textbf{Large} ($N=3{,}004$) & $\text{Area} > 96^2$ & 58.39\% $\to$ 8.41\% & $-49.97\text{ pp}$ [$-85.6\%$] \\
+\texttt{motorcycle} & ID 3 & 3.65\% [15.47] & 99.2\% [0.0739] & & & & \\
+\texttt{bus} & ID 5 & 4.73\% [17.93] & 98.6\% [0.0701] & & & & \\
 \bottomrule
 \end{tabular}%
 }
 \end{table*}
 
-\paragraph{Uniform Relative Degradation Across Object Scales:}
-The right side of Table~\ref{tab:size_and_class_breakdown} deconstructs proposal displacement across object scales. Crucially, the relative performance drop across scales is remarkably uniform: small objects drop by $-86.7\%$ (from $9.54\%$ to $1.27\%$), medium objects drop by $-74.8\%$ (from $31.61\%$ to $7.96\%$), and large objects drop by $-85.9\%$ (from $62.73\%$ to $8.86\%$). While large objects experience the largest absolute drop ($-53.87\text{ pp}$), this is an artifact of their higher baseline accuracy on clean images. The uniform $\sim 75\text{--}87\%$ relative collapse confirms that adversarial perturbations degrade feature representations across all feature pyramid levels ($S_3, S_4, S_5$) rather than selectively targeting specific object dimensions.
+\paragraph{Severe Relative Degradation Across Object Scales and Target Categories:}
+The right side of Table~\ref{tab:size_and_class_breakdown} confirms severe relative collapse across all object dimensions, ranging from $-61.6\%$ on small objects ($5.55\% \to 2.13\%$) and $-81.5\%$ on medium objects ($20.08\% \to 3.71\%$) to $-85.6\%$ on large objects ($58.39\% \to 8.41\%$). On the left, attacking all five safety-critical navigation categories (\texttt{person}, \texttt{bicycle}, \texttt{car}, \texttt{motorcycle}, \texttt{bus}) consistently yields $15.47\text{--}19.91$ phantoms/frame and $98.6\%\text{--}100.0\%$ binary ASR regardless of whether genuine instances of the target class are present in the scene, confirming that phantom fabrication is an architecture-wide vulnerability rather than a class-specific artifact.
 
-\paragraph{Multi-Level and Context-Stratified ASR Analysis:}
-To verify that fabrication success is not an artifact of evaluating scenes where the target category is naturally absent, we stratify performance across frames with versus without genuine ground-truth instances of the target class:
+\subsection{Cross-Architecture Generalization and Black-Box Transferability}
+\label{sec:cross_arch_transfer}
+To verify that multi-scale phantom flooding generalizes beyond RT-DETR-R18VD, we replicate our full benchmark across four additional real-time detection transformers---RT-DETR-R50VD, RT-DETRv2-R18VD, RT-DETRv2-R50VD \cite{lv2024rtdetrv2}, and D-FINE-S---and evaluate a full $5\to 7$ black-box cross-architecture transferability matrix ($N=500$, Table~\ref{tab:transferability_matrix}).
+
+\begin{table*}[!htbp]
+\centering
+\caption{Top: Cross-architecture white-box replication across five real-time detection transformers (5 random-start seeds, $\epsilon=16/255, T=10$; $N=2{,}000$/seed for R18VD, $N=500$/seed for R50VD, RT-DETRv2, and D-FINE-S). Bottom: Full $5\to 7$ black-box transferability matrix ($N=500$) evaluating adversarial examples crafted on five transformer source models against seven target detectors (including YOLOv8s and YOLOv10s).}
+\label{tab:transferability_matrix}
+\renewcommand{\arraystretch}{1.15}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{l c c c c c c c}
+\toprule
+\multicolumn{8}{l}{\textit{\textbf{Part A: Cross-Architecture White-Box Replication (Mean $\pm$ SD across 5 seeds)}}} \\
+\textbf{Architecture} & \textbf{Clean $\mathrm{mAP}_{50}$} & \textbf{EQF Phantoms [ASR]} & \textbf{DQF Phantoms [ASR]} & \textbf{TOG Phantoms} & \textbf{Std-NMS EQF Rej.} & \textbf{SQD-0.15 EQF Rej.} & \textbf{SQD-0.15 DQF Rej.} \\
+\midrule
+\textbf{RT-DETR-R18VD} & 56.72\% & 26.18 $\pm$ 0.04 [99.97\%] & 22.56 $\pm$ 0.08 [99.96\%] & 43.15 $\pm$ 0.15 & 4.64\% & 56.10\% & 68.50\% \\
+\textbf{RT-DETR-R50VD} & 65.03\% & 19.52 $\pm$ 0.07 [99.78\%] & 16.98 $\pm$ 0.11 [99.63\%] & 31.12 $\pm$ 0.07 & 8.60\% & 59.95\% & 66.33\% \\
+\textbf{RT-DETRv2-R18VD} & 65.59\% & 40.95 $\pm$ 0.24 [100.00\%] & 31.56 $\pm$ 0.24 [100.00\%] & 52.12 $\pm$ 0.42 & 10.45\% & 66.57\% & 71.14\% \\
+\textbf{RT-DETRv2-R50VD} & 72.83\% & 29.63 $\pm$ 0.42 [99.84\%] & 25.22 $\pm$ 0.32 [99.84\%] & 49.92 $\pm$ 0.26 & 20.82\% & 72.94\% & 76.49\% \\
+\textbf{D-FINE-S} & 64.93\% & 34.33 $\pm$ 0.24 [100.00\%] & 30.42 $\pm$ 0.17 [99.92\%] & 50.67 $\pm$ 0.25 & 14.26\% & 64.52\% & 71.23\% \\
+\midrule
+\multicolumn{8}{l}{\textit{\textbf{Part B: Black-Box $5\to 7$ Cross-Architecture Transferability Matrix ($\mathrm{ASR}_{\ge 1}$ / Phantoms per Image, $N=500$)}}} \\
+\textbf{Source $\rightarrow$ Attack} & \textbf{$\to$ R18VD} & \textbf{$\to$ R50VD} & \textbf{$\to$ v2-R18VD} & \textbf{$\to$ v2-R50VD} & \textbf{$\to$ D-FINE-S} & \textbf{$\to$ YOLOv8s} & \textbf{$\to$ YOLOv10s} \\
+\midrule
+\texttt{R18VD} $\rightarrow$ \textbf{EQF} & 100.0\% / 26.12$^*$ & 7.4\% / 0.14 & \textbf{88.6\% / 11.85} & 7.6\% / 0.19 & 4.6\% / 0.13 & 1.4\% / 0.02 & 1.4\% / 0.02 \\
+\texttt{R18VD} $\rightarrow$ \textbf{DQF} & 99.6\% / 20.05$^*$ & 6.2\% / 0.11 & \textbf{76.0\% / 7.73} & 6.8\% / 0.14 & 5.0\% / 0.10 & 2.6\% / 0.03 & 1.8\% / 0.02 \\
+\texttt{R18VD} $\rightarrow$ \textbf{TOG-Fab} & 100.0\% / 36.59$^*$ & 10.4\% / 0.23 & \textbf{86.8\% / 14.45} & 10.8\% / 0.27 & 5.8\% / 0.16 & 2.4\% / 0.04 & 2.4\% / 0.04 \\
+\texttt{R50VD} $\rightarrow$ \textbf{EQF} & 7.0\% / 0.12 & 99.4\% / 18.91$^*$ & 10.4\% / 0.21 & \textbf{72.8\% / 7.52} & 3.4\% / 0.09 & 1.6\% / 0.02 & 1.2\% / 0.01 \\
+\texttt{R50VD} $\rightarrow$ \textbf{DQF} & 5.4\% / 0.09 & 99.4\% / 16.51$^*$ & 7.0\% / 0.18 & \textbf{69.8\% / 5.73} & 3.8\% / 0.11 & 1.0\% / 0.01 & 1.0\% / 0.01 \\
+\texttt{v2-R18VD} $\rightarrow$ \textbf{EQF} & \textbf{76.0\% / 4.95} & 5.4\% / 0.10 & 100.0\% / 35.84$^*$ & 6.2\% / 0.16 & 5.0\% / 0.13 & 1.8\% / 0.02 & 1.8\% / 0.02 \\
+\texttt{v2-R18VD} $\rightarrow$ \textbf{DQF} & \textbf{71.8\% / 3.67} & 4.0\% / 0.06 & 100.0\% / 30.51$^*$ & 7.0\% / 0.13 & 4.6\% / 0.09 & 1.6\% / 0.02 & 1.6\% / 0.02 \\
+\texttt{v2-R50VD} $\rightarrow$ \textbf{EQF} & 5.6\% / 0.08 & \textbf{91.0\% / 7.13} & 11.4\% / 0.30 & 99.6\% / 25.53$^*$ & 4.4\% / 0.09 & 1.4\% / 0.01 & 1.0\% / 0.01 \\
+\texttt{v2-R50VD} $\rightarrow$ \textbf{DQF} & 8.4\% / 0.15 & \textbf{83.8\% / 6.24} & 14.2\% / 0.36 & 99.4\% / 22.11$^*$ & 5.4\% / 0.16 & 1.0\% / 0.01 & 1.4\% / 0.02 \\
+\texttt{v2-R50VD} $\rightarrow$ \textbf{Daedalus} & 9.6\% / 0.19 & \textbf{92.4\% / 10.40} & 16.2\% / 0.43 & 100.0\% / 42.67$^*$ & 5.6\% / 0.16 & 1.6\% / 0.02 & 1.4\% / 0.02 \\
+\texttt{D-FINE-S} $\rightarrow$ \textbf{EQF} & 3.4\% / 0.05 & 2.8\% / 0.05 & 8.0\% / 0.18 & 5.2\% / 0.14 & 100.0\% / 31.79$^*$ & 2.2\% / 0.03 & 2.0\% / 0.03 \\
+\texttt{D-FINE-S} $\rightarrow$ \textbf{DQF} & 3.0\% / 0.04 & 3.4\% / 0.06 & 9.6\% / 0.19 & 4.4\% / 0.08 & 100.0\% / 27.83$^*$ & 1.8\% / 0.02 & 1.6\% / 0.02 \\
+\bottomrule
+\multicolumn{8}{l}{\footnotesize{$^*$Diagonal entries denote white-box self-evaluation on the $N=500$ transfer cohort. Off-diagonal entries represent zero-query black-box transfer.}} \\
+\end{tabular}%
+}
+\end{table*}
+
+Table~\ref{tab:transferability_matrix} yields two major architectural conclusions:
 \begin{enumerate}
-    \item In frames containing ground-truth bicycles ($N=48$), strict spatial exclusion ($\max_g \mathrm{IoU} < 0.30$) identifies $18.42 \pm 0.31$ phantoms per frame with $100\%$ binary ASR, closely tracking the $19.63 \pm 0.24$ phantoms per frame observed in frames where bicycles are absent ($N=252$). Furthermore, evaluating multi-level fabrication density reveals that phantoms emerge in dense clusters rather than isolated instances: across the entire cohort, $\mathrm{ASR}_{\ge 1} = 100.00\%$, $\mathrm{ASR}_{\ge 3} = 100.00\%$, and $\mathrm{ASR}_{\ge 5} = 99.67\%$.
-    \item For ubiquitous safety-critical categories such as \texttt{person} (ID 0) and \texttt{car} (ID 2), pedestrians and vehicles appear frequently across the COCO cohort. As reported in Table~\ref{tab:size_and_class_breakdown}, attacking \texttt{person} yields $11.59\%$ operational $\mathrm{mAP}_{50}$ with 7,681 false positives (515 true positives, $F_1 = 0.1014$), while attacking \texttt{car} yields $11.27\%$ $\mathrm{mAP}_{50}$ with 8,082 false positives (492 true positives, $F_1 = 0.0934$). Fabricated queries consistently emerge across background asphalt, roadside foliage, and empty sky patches without overlapping nominal ground-truth bounding boxes, maintaining an invariant multi-class fabrication success rate exceeding $99.8\%$.
+    \item \textbf{Universal Transformer Susceptibility Across Five Models:} All five transformers (including D-FINE-S) suffer $\ge 99.63\%$ ASR across EQF, DQF, and TOG. Notably, RT-DETRv2 and D-FINE-S exhibit even higher phantom density ($40.95$ EQF / $52.12$ TOG on v2-R18VD; $29.63$ / $49.92$ on v2-R50VD; $34.33$ / $50.67$ on D-FINE-S), while standard IoU-NMS remains largely ineffective ($4.64\%\text{--}20.82\%$ rejection) compared to SQD-Filter ($56.10\%\text{--}72.94\%$ EQF, $66.33\%\text{--}76.49\%$ DQF).
+    \item \textbf{Bidirectional Backbone-Coupled Black-Box Transferability:} On the $N=500$ $5\to 7$ matrix, perturbations transfer substantially in \textit{both} directions between RT-DETR and RT-DETRv2 models sharing the same backbone family: \texttt{R18VD} $\to$ \texttt{v2-R18VD} reaches $76.0\%\text{--}88.6\%$ ASR ($7.73\text{--}14.45$ phantoms), \texttt{v2-R18VD} $\to$ \texttt{R18VD} reaches $71.8\%\text{--}82.6\%$ ASR ($3.67\text{--}7.15$ phantoms), \texttt{R50VD} $\to$ \texttt{v2-R50VD} reaches $69.8\%\text{--}77.0\%$ ($5.73\text{--}9.08$ phantoms), and \texttt{v2-R50VD} $\to$ \texttt{R50VD} reaches $\mathbf{83.8\%\text{--}92.4\%}$ ($6.24\text{--}10.40$ phantoms). Conversely, cross-backbone (\texttt{R18} $\leftrightarrow$ \texttt{R50}: $\le 16.2\%$ ASR, $\le 0.43$ phantoms), distinct-architecture \texttt{D-FINE-S} ($\le 10.6\%$ ASR, $\le 0.25$ phantoms), and cross-paradigm CNN (\texttt{YOLOv8s/v10s}: $1.0\%\text{--}3.2\%$) transfer is negligible under vanilla PGD.
 \end{enumerate}
-Crucially, across all evaluated safety-critical categories, both EQF and DQF maintain consistently high fabrication volumes regardless of whether legitimate foreground instances are present in the scene, confirming that candidate query fabrication is a pervasive structural vulnerability of the query selection architecture rather than a context-dependent anomaly.
 
 % =====================================================================
 % SECTION 6: DOWNSTREAM IMPACT (CONCISE EXPLORATORY PROXIES)
 % =====================================================================
-\section{Exploratory Downstream Proxy Observations}
+\section{Roadway-Domain Validation and Exploratory Downstream Proxies}
 \label{sec:downstream_impact}
 
-Because COCO \texttt{val2017} contains independent static frames rather than sequential video streams, we conduct two concise analytical proxy stress tests---ByteTrack bipartite association \citep{zhang2022bytetrack} and a vision-only planar pinhole AEB corridor model---to quantify candidate-pool inflation while explicitly bounding their ecological scope.
+To address ecological validity beyond generic scenes, we evaluate RT-DETR-R18VD on a Roadway/Traffic-Domain subset of $N=883$ COCO \texttt{val2017} scenes containing vehicles or traffic-control objects (\texttt{car}, \texttt{motorcycle}, \texttt{bus}, \texttt{truck}, \texttt{traffic light}, \texttt{stop sign}). On clean traffic scenes, operational $\mathrm{mAP}_{50}$ is $50.57\%$ ($0.16$ phantoms, $0.0\%$ $\mathrm{ASR}@10$). Under EQF and DQF ($T=10$), $\mathrm{mAP}_{50}$ collapses to $5.24\%$ and $9.15\%$, injecting $27.24$ (95\% CI $[26.87, 27.58]$) and $27.47$ ($[26.87, 28.05]$) phantoms/frame ($100.0\%$ $\mathrm{ASR}@1$, $99.32\%$/$98.87\%$ $\mathrm{ASR}@10$). Standard NMS rejects only $5.39\%$ (EQF) and $26.75\%$ (DQF), whereas SQD-Filter reduces phantoms by $60.44\%$ ($10.77$ surviving, $\mathrm{ASR}@10=66.70\%$) and $76.42\%$ ($6.48$ surviving, $\mathrm{ASR}@10=13.59\%$).
 
-\begin{figure}[!htbp]
-\centering
-\includegraphics[width=\textwidth]{fig/fig3_downstream_cyberphysical_impact.pdf}
-\caption{Stylized downstream proxy observations. (a) ByteTrack Hungarian association cost matrix expands from $7 \times 7$ ($49$ cells, $0.0037$~ms) to $7 \times 33$ ($231$ cells, $4.71\times$ expansion, $0.0052$~ms), remaining sub-millisecond on edge CPU. (b) Planar pinhole camera projection ($h_{\mathrm{cam}}=1.3$~m, $f_y=700$~px): nominal central-object occupancy on COCO is already $95.00\%$, rising to $99.67\%$ under phantom flooding, illustrating why single-frame monocam heuristics cannot substitute for temporal tracking or radar/LiDAR fusion.}
-\label{fig:downstream_impact}
-\end{figure}
-
-\paragraph{Multi-Object Tracking (MOT) Association Load}
-ByteTrack associates incoming detections $\mathcal{D}$ to active Kalman tracks $\mathcal{T}$ via Hungarian linear assignment over $C_{i,j} = 1 - \mathrm{IoU}(\hat{b}_i^{\mathrm{Kalman}}, b_j^{\mathrm{det}}) \in \mathbb{R}^{N_{\mathrm{track}} \times N_{\mathrm{det}}}$. As shown in Figure~\ref{fig:downstream_impact}a, EQF/DQF flooding expands the candidate dimension from $7.37$ to $32.52$ ($7 \times 7 \to 7 \times 33$, a $4.71\times$ expansion in matrix cells), while edge CPU latency rises only from $0.0037$~ms to $0.0052$~ms. Thus, candidate inflation does not cause CPU starvation by itself; rather, it enlarges the association search space that temporal track-management gates must reject on real video streams (e.g., MOT17 or nuScenes).
-
-\paragraph{Vision-Only AEB Corridor Proxy}
-Under a stylized highway cruising model ($v_{\mathrm{ego}} = 20\text{ m/s}$, lateral lane $|y_{\mathrm{lat}}| \le 1.8\text{ m}$, critical horizon $\mathrm{TTC} = d_{\mathrm{long}}/v_{\mathrm{ego}} \le 1.4\text{ s} \Leftrightarrow d_{\mathrm{long}} \le 28.0\text{ m}$ via inverse perspective projection $d_{\mathrm{long}} = h_{\mathrm{cam}} f_y / ((v_b - v_0)H)$), clean COCO frames already exhibit $95.00\%$ corridor occupancy because general photographs frequently place foreground subjects near the image center; phantom flooding elevates this rate to $99.67\%$ (Figure~\ref{fig:downstream_impact}b). In production vehicles, multimodal radar/LiDAR fusion rejects visual-only hallucinations, whereas low-cost monocam edge robots remain exposed to unfiltered candidate floods.
+As brief exploratory proxies on static frames, ByteTrack \cite{zhang2022bytetrack} Hungarian association ($N=1{,}000$) expands $3.26\times$ in cost-matrix cells ($66.75 \to 217.87$) with sub-millisecond CPU latency ($0.0032 \to 0.0031$~ms median), while a planar pinhole AEB corridor proxy already exhibits $94.2\%$ clean occupancy on static COCO frames ($99.5\%\text{--}99.8\%$ under flooding). These stylized proxies confirm that single-frame monocam heuristics cannot substitute for temporal tracking or radar/LiDAR fusion.
 
 % =====================================================================
 % SECTION 7: DEFENSE VIA SQD-FILTER
@@ -453,15 +549,18 @@ Let $\mathcal{P} = \{(b_q, s_q, c_q)\}_{q=1}^K$ denote candidate detections emit
     \end{equation}
     Construct a class-conditional spatial adjacency mask $M \in \{0, 1\}^{N_{\mathrm{act}} \times N_{\mathrm{act}}}$:
     \begin{equation}
-        M_{i, j} = \mathbb{I}(c_i = c_j) \cdot \Big( \mathbb{I}(D_{\mathrm{center}}(i, j) < \theta_{\mathrm{dist}}) \;\lor\; \mathbb{I}(\mathrm{IoU}(b_i, b_j) > \theta_{\mathrm{iou}}) \Big),
+        \begin{aligned}
+        M_{i, j} &= \mathbb{I}(c_i = c_j) \cdot \Big( \mathbb{I}(D_{\mathrm{center}}(i, j) < \theta_{\mathrm{dist}}) \\
+        &\qquad\qquad\qquad \lor\; \mathbb{I}(\mathrm{IoU}(b_i, b_j) > \theta_{\mathrm{iou}}) \Big),
+        \end{aligned}
     \end{equation}
     where $\theta_{\mathrm{dist}} = 0.15$ (normalized image coordinates) and $\theta_{\mathrm{iou}} = 0.50$.
-    \item \textbf{Greedy Confidence-Ranked Suppression:} Sort active queries in descending order of confidence: $\pi = \operatorname{argsort}_{\downarrow}(s_q)$. Sweeping through $\pi$, whenever candidate $i$ is retained, all connected neighbors $\{j \in \mathcal{A} \mid M_{i, j} = 1, j \ne i\}$ are flagged as redundant artifacts and suppressed. Because this sweep operates solely on the pre-filtered active candidates ($N_{\mathrm{act}} \le 35 \ll K$), execution completes in under $0.05$~ms on edge CPU.
+    \item \textbf{Greedy Confidence-Ranked Suppression:} Sort active queries in descending order of confidence: $\pi = \operatorname{argsort}_{\downarrow}(s_q)$. Sweeping through $\pi$, whenever candidate $i$ is retained, all connected neighbors $\{j \in \mathcal{A} \mid M_{i, j} = 1, j \ne i\}$ are flagged as redundant artifacts and suppressed. Because this sweep operates solely on the pre-filtered active candidates ($N_{\mathrm{act}} \le 35 \ll K$), the isolated filtering pass completes in $0.064$~ms on CPU ($0.358$~ms total decoding latency).
 \end{enumerate}
 
 Algorithm~\ref{alg:sqd_filter} details the PyTorch-compatible execution pipeline of SQD-Filter.
 
-\begin{algorithm}[!htbp]
+\begin{algorithm*}[!htbp]
 \caption{Spatial Query Deduplication and Dispersion Filter (SQD-Filter)}
 \label{alg:sqd_filter}
 \DontPrintSemicolon
@@ -495,111 +594,104 @@ Initialize suppression mask: $\mathrm{suppressed} \leftarrow \mathbf{0}_{N_{\mat
 Construct output mask: $\mathcal{M}^* \leftarrow \mathcal{I}_{\mathrm{act}}[\neg \mathrm{suppressed}]$\;
 $B^* \leftarrow B \odot \mathcal{M}^*$, $S^* \leftarrow P \odot \mathcal{M}^*$\;
 \Return $B^*, S^*, \mathcal{M}^*$\;
-\end{algorithm}
+\end{algorithm*}
 
 \subsection{Comparative Defense Evaluation}
-To benchmark SQD-Filter against existing mitigation strategies, we evaluate eight representative post-processing defense paradigms across the three independent random seeds at native $640\times 640$ resolution ($N=300$ validation images, activation threshold $\tau_{\mathrm{act}}=0.35$): (1) Raw Baseline (No Defense), (2) Standard Heuristic NMS ($\mathrm{IoU}=0.50$), (3) Distance-IoU NMS (DIoU-NMS, $\theta=0.50$), (4) Soft-NMS (Gaussian, $\sigma=0.50$), (5) Containment-NMS ($\mathrm{IoMin}=0.50$), (6) Confidence Threshold Elevation ($\tau_{\mathrm{act}}=0.50$), (7) Spatial DBSCAN Clustering ($\epsilon=0.15$), and (8) our vectorized Spatial Query Deduplication Filter (SQD-Filter, $d=0.15$).
+To benchmark SQD-Filter against existing mitigation strategies on the exact same cohort as Table~\ref{tab:fabrication_benchmarks}, we evaluate eight representative post-processing defense paradigms (plus raw baseline) across five independent random seeds at native $640\times 640$ resolution ($N=2{,}000$ validation images/seed, $\tau_{\mathrm{act}}=0.35$): (1) Raw Baseline (No Defense), (2) Standard Heuristic NMS ($\mathrm{IoU}=0.50$), (3) Distance-IoU NMS (DIoU-NMS, $\theta=0.50$), (4) Soft-NMS (Gaussian, $\sigma=0.50$), (5) Containment-NMS ($\mathrm{IoMin}=0.50$), (6) Confidence Threshold Elevation ($\tau_{\mathrm{act}}=0.50$), (7) Spatial DBSCAN Clustering ($\epsilon=0.15$), (8) our vectorized Spatial Query Deduplication Filter (SQD-Filter, $d=0.15$), and (9) a Hybrid SQD+Containment filter ($d=0.12, \mathrm{IoMin}=0.65$) designed to balance clean utility against concentric suppression.
 
 \begin{table*}[!htbp]
 \centering
-\caption{Empirical mitigation evaluation across post-processing defense paradigms on official COCO \texttt{val2017} ($N=300$ validation images evaluated across seeds 42, 123, 456 at native $640\times 640$, activation threshold $\tau_{\mathrm{act}}=0.35$). Evaluates phantom rejection rate under EQF and DQF, surviving phantom count, post-defense binary attack success rate ($\mathrm{ASR}_{\mathrm{fab}}$), clean object retention rate ($\mathrm{Ret} = |\mathcal{D}_{\mathrm{def}} \cap \mathcal{D}_{\mathrm{clean}}| / |\mathcal{D}_{\mathrm{clean}}|$), clean operational $\mathrm{mAP}_{50}$, clean operational $\mathrm{mAP}_{50}$ shift (relative to 62.42\% nominal baseline), and CPU filter latency [overhead relative to baseline] measured on edge CPU (Intel Core i5-12600H). Values indicate Mean $\pm$ Standard Deviation across seeds.}
+\caption{Empirical mitigation evaluation across eight post-processing defense paradigms (plus raw baseline) on official COCO \texttt{val2017} ($N=2{,}000$ images/seed across 5 seeds at native $640\times 640$, RT-DETR-R18VD, $\tau_{\mathrm{act}}=0.35$, matching Table~\ref{tab:fabrication_benchmarks} and Figure~\ref{fig:sqd_filter_defense}). Evaluates phantom rejection rate, surviving phantom count [EQF / DQF], clean object retention, clean operational $\mathrm{mAP}_{50}$ [shift vs.\ $56.72\%$ nominal], post-defense binary $\mathrm{ASR}@1$ [EQF / DQF], and total CPU decoding latency [isolated filter overhead]. Supplementary $\mathrm{ASR}@10$, attacked $\mathrm{mAP}_{50}$, multi-class ($N=500$), and disjoint calibration ($N=500$) audits are detailed in text.}
 \label{tab:defense_comparison}
 \renewcommand{\arraystretch}{1.15}
-\resizebox{\linewidth}{!}{%
+\resizebox{\textwidth}{!}{%
 \begin{tabular}{l l l l l l l l}
 \toprule
-\textbf{Defense Paradigm} & \makecell[l]{\textbf{EQF Rej.}\\\textbf{Rate (\%)}} & \makecell[l]{\textbf{DQF Rej.}\\\textbf{Rate (\%)}} & \makecell[l]{\textbf{Surviving Phantoms}\\\textbf{[EQF / DQF]}} & \makecell[l]{\textbf{Clean Ret.}\\\textbf{Rate (\%)}} & \makecell[l]{\textbf{Clean $\mathrm{mAP}_{50}$}\\\textbf{[Shift (pp)]}} & \makecell[l]{\textbf{Post-Defense}\\\textbf{$\mathrm{ASR}_{\mathrm{fab}}$ (\%)}} & \makecell[l]{\textbf{CPU Latency}\\\textbf{[Filter Overhead]}} \\
+\textbf{Defense Paradigm} & \makecell[l]{\textbf{EQF Rej.}\\\textbf{Rate (\%)}} & \makecell[l]{\textbf{DQF Rej.}\\\textbf{Rate (\%)}} & \makecell[l]{\textbf{Surviving Phantoms}\\\textbf{[EQF / DQF]}} & \makecell[l]{\textbf{Clean Ret.}\\\textbf{Rate (\%)}} & \makecell[l]{\textbf{Clean $\mathrm{mAP}_{50}$}\\\textbf{[Shift (pp)]}} & \makecell[l]{\textbf{Post-Defense}\\\textbf{$\mathrm{ASR}@1$ (\%)}} & \makecell[l]{\textbf{CPU Latency}\\\textbf{[Isolated Overhead]}} \\
 \midrule
-\textbf{No Defense (Raw Model)} & 0.00 $\pm$ 0.00\% & 0.00 $\pm$ 0.00\% & 19.37 $\pm$ 0.43 / 18.72 $\pm$ 0.42 & 100.00 $\pm$ 0.00\% & 62.42\% [0.00 pp] & 99.78\% / 99.67\% & 0.28 ms [Baseline] \\
-\addlinespace[4pt]
-\textbf{Standard NMS} ($\mathrm{IoU}=0.50$) & 6.91 $\pm$ 0.32\% & 23.46 $\pm$ 0.50\% & 18.04 $\pm$ 0.46 / 14.33 $\pm$ 0.23 & 95.02 $\pm$ 0.11\% & 62.30\% [-0.13 pp] & 99.78\% / 99.67\% & 0.75 ms [+0.47 ms] \\
-\addlinespace[4pt]
-\textbf{Distance-IoU NMS} ($\theta=0.50$) & 6.31 $\pm$ 0.29\% & 21.80 $\pm$ 0.50\% & 18.15 $\pm$ 0.46 / 14.64 $\pm$ 0.23 & 95.48 $\pm$ 0.12\% & 62.33\% [-0.10 pp] & 99.78\% / 99.67\% & 0.53 ms [+0.25 ms] \\
-\addlinespace[4pt]
-\textbf{Soft-NMS (Gaussian)} ($\sigma=0.50$) & 15.69 $\pm$ 0.32\% & 36.47 $\pm$ 0.64\% & 16.34 $\pm$ 0.42 / 11.89 $\pm$ 0.15 & 90.70 $\pm$ 0.25\% & 61.80\% [-0.62 pp] & 99.78\% / 99.67\% & 0.66 ms [+0.38 ms] \\
-\addlinespace[4pt]
-\textbf{Containment-NMS} ($\mathrm{IoMin}=0.50$) & \textbf{20.87 $\pm$ 0.24\%} & \textbf{48.53 $\pm$ 0.77\%} & 15.33 $\pm$ 0.32 / 9.63 $\pm$ 0.09 & 84.96 $\pm$ 0.74\% & 60.57\% [-1.85 pp] & 99.78\% / 99.67\% & 0.41 ms [+0.13 ms] \\
-\addlinespace[4pt]
-\textbf{Threshold Elevation} ($\tau=0.50$) & 49.01 $\pm$ 0.75\% & 41.98 $\pm$ 0.79\% & 9.88 $\pm$ 0.36 / 10.86 $\pm$ 0.19 & 62.72 $\pm$ 0.64\% & 55.42\% [-7.00 pp] & 98.44\% / 99.11\% & 0.29 ms [+0.01 ms] \\
-\addlinespace[4pt]
-\textbf{Spatial DBSCAN} ($\epsilon=0.15$) & 76.53 $\pm$ 0.92\% & 85.60 $\pm$ 0.39\% & 4.54 $\pm$ 0.09 / 2.69 $\pm$ 0.06 & 44.27 $\pm$ 1.38\% & 44.62\% [-17.81 pp] & 96.44\% / 86.89\% & 2.30 ms [+2.02 ms] \\
-\addlinespace[4pt]
-\textbf{SQD-Filter (Ours)} ($d_{\mathrm{thresh}}=0.15$) & \textbf{53.61 $\pm$ 0.51\%} & \textbf{68.64 $\pm$ 0.35\%} & \textbf{8.99 $\pm$ 0.19 / 5.87 $\pm$ 0.06} & \textbf{66.88 $\pm$ 1.20\%} & \textbf{56.73\% [-5.69 pp]} & \textbf{99.78\% / 99.67\%} & \textbf{0.24 ms}$^\ddagger$ [$\le 0.01$ ms] \\
+\textbf{No Defense (Raw Model)} & 0.00\% & 0.00\% & 26.18 / 22.56 & 99.98\% & 56.77\% [+0.05 pp] & 99.97\% / 99.96\% & 0.294 ms [0.000 ms] \\
+\textbf{Standard NMS} ($\mathrm{IoU}=0.50$) & 4.64\% & 22.39\% & 24.97 / 17.51 & 93.11\% & 56.61\% [-0.11 pp] & 99.97\% / 99.96\% & 0.598 ms [+0.304 ms] \\
+\textbf{Distance-IoU NMS} ($\theta=0.50$) & 4.21\% & 20.88\% & 25.08 / 17.85 & 93.63\% & 56.68\% [-0.04 pp] & 99.97\% / 99.96\% & 0.534 ms [+0.239 ms] \\
+\textbf{Soft-NMS (Gaussian)} ($\sigma=0.50$) & 12.09\% & 33.59\% & 23.02 / 14.99 & 88.24\% & 55.97\% [-0.75 pp] & 99.97\% / 99.96\% & 0.567 ms [+0.273 ms] \\
+\textbf{Containment-NMS} ($\mathrm{IoMin}=0.50$) & \textbf{18.37\%} & \textbf{46.55\%} & 21.37 / 12.06 & 82.08\% & 54.18\% [-2.53 pp] & 99.97\% / 99.95\% & 0.425 ms [+0.131 ms] \\
+\textbf{Threshold Elevation} ($\tau=0.50$) & 38.61\% & 35.49\% & 16.07 / 14.56 & 62.09\% & 50.53\% [-6.19 pp] & 99.88\% / 99.81\% & 0.300 ms [+0.006 ms] \\
+\textbf{Spatial DBSCAN} ($\epsilon=0.15$) & 80.62\% & 85.39\% & 5.08 / 3.30 & 43.06\% & 39.15\% [-17.56 pp] & 98.29\% / 91.97\% & 0.929 ms [+0.635 ms] \\
+\textbf{SQD-Filter (Ours)} ($d=0.15$) & \textbf{56.10\%} & \textbf{68.50\%} & \textbf{11.50 / 7.11} & \textbf{66.19\%} & \textbf{50.38\% [-6.34 pp]} & \textbf{99.97\% / 99.96\%} & \textbf{0.358 ms [+0.064 ms]} \\
+\textbf{Hybrid SQD+Containment} ($d=0.12, \mathrm{IoMin}=0.65$) & \textbf{47.72\%} & \textbf{66.06\%} & \textbf{13.69 / 7.66} & \textbf{67.39\%} & \textbf{50.87\% [-5.85 pp]} & \textbf{99.97\% / 99.95\%} & \textbf{0.465 ms [+0.171 ms]} \\
 \bottomrule
-\multicolumn{8}{l}{\footnotesize{$^\ddagger$CPU Latency measures end-to-end post-processing pipeline decoding time ($0.28 \pm 0.02$ ms for baseline top-$k$ decoding across $300\times 80$ logits, vs.\ $0.24 \pm 0.01$ ms for vectorized argmax decoding).}}\\
-\multicolumn{8}{l}{\footnotesize{Bracketed values denote isolated incremental overhead of the filtering pass on pre-decoded active candidates ($N_{\mathrm{act}} \le 27$), where SQD-Filter incurs $\le 0.01$ ms ($8.4\ \mu\mathrm{s}$).}}
 \end{tabular}%
 }
 \end{table*}
 
-\begin{figure}[!htbp]
+\begin{figure*}[!htbp]
 \centering
 \includegraphics[width=\textwidth]{fig/fig4_sqd_filter_defense.pdf}
-\caption{Empirical mitigation evaluation across representative post-processing defense paradigms on official COCO \texttt{val2017} at native $640\times 640$ resolution across three independent random seeds. (a) Detection box composition before and after mitigation: SQD-Filter ($d=0.15$) reduces fabricated phantom queries from $19.37$ to $8.99$ on EQF and $18.72$ to $5.87$ on DQF while preserving $66.88\%$ of clean nominal detections. (b) Rejection rate vs.\ execution latency on edge CPU: standard NMS fails to suppress multi-scale phantoms ($6.91\%$ EQF rejection), whereas SQD-Filter achieves $53.61\%$ (EQF) and $68.64\%$ (DQF) rejection in $0.24$~ms CPU latency ($<0.01$~ms overhead), avoiding the severe latency and over-suppression bottleneck of density DBSCAN ($2.30$~ms latency, $44.27\%$ retention).}
+\caption{Empirical mitigation evaluation across eight post-processing defense paradigms (plus raw baseline) on RT-DETR-R18VD ($N=2{,}000$ images/seed across 5 seeds, matching Table~\ref{tab:defense_comparison}). (a) Detection box composition before and after mitigation: SQD-Filter ($d=0.15$) reduces EQF phantoms from $26.18$ to $11.50$ and DQF from $22.56$ to $7.11$ while preserving $66.19\%$ of clean detections. (b) Rejection rate vs.\ total CPU latency: standard NMS rejects only $4.64\%$ of EQF phantoms ($0.598$~ms), whereas SQD-Filter reaches $56.10\%$ (EQF) and $68.50\%$ (DQF) at $0.358$~ms ($0.064$~ms isolated overhead), avoiding DBSCAN's $0.929$~ms latency and severe $-17.56\text{ pp}$ clean $\mathrm{mAP}_{50}$ loss.}
 \label{fig:sqd_filter_defense}
-\end{figure}
+\end{figure*}
 
-As summarized in Table~\ref{tab:defense_comparison} and Figure~\ref{fig:sqd_filter_defense}:
+\begin{figure*}[!htbp]
+\centering
+\includegraphics[width=\textwidth]{fig/fig5_defense_pareto_frontier.pdf}
+\caption{Clean object retention vs.\ EQF phantom rejection Pareto frontier evaluated on a held-out randomly sampled cohort ($N=500$, \texttt{dataset\_seed=2024}, distinct from the sequential $N=2{,}000 \times 5$-seed cohort of Table~\ref{tab:defense_comparison}), yielding $64.56\%$ clean retention and $53.49\%$ EQF rejection at $d=0.15$ (vs.\ $66.19\%$ and $56.10\%$ in Table~\ref{tab:defense_comparison}) and illustrating the shared trade-off between nearby clutter removal and dense-crowd retention.}
+\label{fig:defense_pareto}
+\end{figure*}
+
+As summarized in Table~\ref{tab:defense_comparison} and Figures~\ref{fig:sqd_filter_defense}--\ref{fig:defense_pareto}:
 \begin{itemize}
-    \item \textbf{IoU-NMS Failure vs.\ Containment-NMS Confirmation:} Standard NMS ($\mathrm{IoU}=0.50$) and DIoU-NMS ($\theta=0.50$) suppress only $6.91\%$ and $6.31\%$ of EQF phantoms ($23.46\%$ and $21.80\%$ on DQF), because concentric boxes originating across disparate pyramid levels ($S_3: 2.50\%, S_4: 27.61\%, S_5: 69.89\%$) exhibit low union overlap ($\mathrm{IoU} < 0.15$). Replacing union IoU with Containment-NMS ($\mathrm{IoMin} = \frac{\mathrm{Area}(A \cap B)}{\min(\mathrm{Area}(A), \mathrm{Area}(B))} \ge 0.50$) lifts rejection to $\mathbf{20.87 \pm 0.24\%}$ (EQF) and $\mathbf{48.53 \pm 0.77\%}$ (DQF) while retaining $84.96\%$ of clean detections ($-1.85\text{ pp}$ $\mathrm{mAP}_{50}$), directly validating the nested multi-scale geometry.
-    \item \textbf{Volume Attenuation vs.\ Clean Utility Trade-off:} Threshold elevation ($\tau=0.50$) removes $49.01\%$ (EQF) and $41.98\%$ (DQF) of phantoms at a $-7.00\text{ pp}$ clean $\mathrm{mAP}_{50}$ cost ($62.72\%$ retention), while Spatial DBSCAN ($\epsilon=0.15$) reaches $76.53\%$/$85.60\%$ rejection at prohibitive clean degradation ($44.27\%$ retention, $-17.81\text{ pp}$ $\mathrm{mAP}_{50}$) and $2.30$~ms CPU latency. SQD-Filter ($d_{\mathrm{thresh}}=0.15$) removes $53.61\%$ (EQF) and $68.64\%$ (DQF) of phantoms ($8.99$ and $5.87$ surviving) in $0.24$~ms total decoding time ($\le 0.01$~ms isolated filter overhead) with $66.88\%$ clean retention ($-5.69\text{ pp}$ $\mathrm{mAP}_{50}$).
-    \item \textbf{Structural Limits of Spatial Post-Processing:} Because SQD-Filter preserves the highest-confidence query in each cluster, binary attack success remains $\ge 99.67\%$ and attacked $\mathrm{mAP}_{50}$ stays at $5.62\%$ (vs.\ $5.07\%$ raw). Thus, spatial deduplication serves strictly as low-overhead clutter attenuation rather than representation-level immunity.
+    \item \textbf{IoU-NMS Failure vs.\ Containment-NMS:} Standard NMS ($\mathrm{IoU}=0.50$) and DIoU-NMS ($\theta=0.50$) suppress merely $4.64\%$ and $4.21\%$ of EQF phantoms ($22.39\%$ and $20.88\%$ on DQF), because nearby phantoms ($10.05\%$ of EQF pairs within $D_{\mathrm{center}} < 0.15$) exhibit low union overlap ($85.53\%$ below $\mathrm{IoU}=0.25$) due to center offset, aspect-ratio divergence, and multi-scale variation ($S_3\text{--}S_5$). Replacing union IoU with Containment-NMS ($\mathrm{IoMin} \ge 0.50$) raises rejection $4\times$ to $\mathbf{18.37\%}$ (EQF) and $\mathbf{46.55\%}$ (DQF) at $-2.53\text{ pp}$ clean $\mathrm{mAP}_{50}$ ($82.08\%$ retention) by capturing partially enclosed pairs, while leaving non-enclosed nearby and spatially dispersed pairs untouched.
+    \item \textbf{Volume Attenuation vs.\ Clean Utility Trade-off:} Threshold elevation ($\tau=0.50$) removes $38.61\%$ (EQF) and $35.49\%$ (DQF) at a $-6.19\text{ pp}$ clean $\mathrm{mAP}_{50}$ penalty, while Spatial DBSCAN ($\epsilon=0.15$) reaches $80.62\%$/$85.39\%$ rejection at prohibitive clean degradation ($43.06\%$ retention, $-17.56\text{ pp}$ $\mathrm{mAP}_{50}$) and $0.635$~ms isolated overhead ($0.929$~ms total). SQD-Filter ($d=0.15$) achieves $\mathbf{56.10\%}$ (EQF) and $\mathbf{68.50\%}$ (DQF) rejection ($11.50$ and $7.11$ surviving) with $0.064$~ms isolated overhead ($0.358$~ms total) and $66.19\%$ clean retention ($-6.34\text{ pp}$ $\mathrm{mAP}_{50}$). Hybrid SQD+Containment ($d=0.12, \mathrm{IoMin}=0.65$) improves clean utility ($67.39\%$ retention, $-5.85\text{ pp}$ $\mathrm{mAP}_{50}$) while maintaining $47.72\%$/$66.06\%$ rejection. Crucially, Figure~\ref{fig:defense_pareto} ($N=500$, \texttt{dataset\_seed=2024}) shows that SQD-Filter and Containment-NMS lie along a closely shared rejection--retention frontier: SQD's higher rejection at $d=0.15$ reflects a more aggressive operating point rather than a strictly dominating curve ($64.56\%$ clean retention, $53.49\%$ EQF rejection on $N=500$). This ordering replicates across R50VD ($59.95\%$/$66.33\%$ SQD rejection), RT-DETRv2 ($66.57\%\text{--}72.94\%$ EQF), and D-FINE-S ($64.52\%$/$71.23\%$).
+    \item \textbf{Supplementary Multi-Class, Disjoint Calibration, $\mathrm{ASR}@10$, and Attacked $\mathrm{mAP}_{50}$ Audits:} Because every spatial cluster retains its highest-confidence candidate, post-defense binary $\mathrm{ASR}@1$ ($\ge 1$ surviving phantom) remains saturated at $99.97\%$/$99.96\%$ across all NMS, Containment, SQD, and Hybrid variants in Table~\ref{tab:defense_comparison}. In a dedicated supplementary audit ($N=1{,}000 \times 5$ seeds, raw $30.63$/$27.81$ phantoms), SQD-Filter reduces high-volume flooding $\mathrm{ASR}@10$ ($\ge 10$ surviving phantoms) from $99.74\%$/$99.92\%$ (raw) to $89.46\%$/$71.12\%$ (and DBSCAN to $6.70\%$/$7.06\%$), yet \textit{none} of the post-processing filters restores attacked operational $\mathrm{mAP}_{50}$ ($3.16\%$ under SQD-Filter vs.\ $3.60\%$ raw, compared with $35.67\%$ under Gaussian blur in Section~\ref{sec:input_defenses}). Furthermore, on a 5-class multi-class EQF cohort ($N=500$), raw flooding yields $26.12$ phantoms/frame ($100.0\%$ $\mathrm{ASR}@1$, $97.0\%$ $\mathrm{ASR}@10$); Standard NMS rejects $6.85\%$ ($24.33$), Containment-NMS rejects $18.95\%$ ($21.17$), and Class-Conditional SQD-Filter rejects $42.92\%$ ($14.91$, reducing $\mathrm{ASR}@10$ to $87.2\%$). On a disjoint calibration split ($N=500$, images $4500\text{--}4999$), SQD-Filter ($d=0.15$) maintains $66.16\%$ clean retention ($49.18\%$ clean $\mathrm{mAP}_{50}$) and $55.72\%$ EQF rejection. Finally, matched $\tau_{\mathrm{act}} \in \{0.25, 0.35, 0.50\}$ sweeps ($N=1{,}000 \times 3$ seeds) confirm that EQF phantoms scale from $39.66$ to $26.04$ and $15.84$ ($16.90\% / 4.58\% / 0.46\%$ NMS rejection), while DQF scales from $34.03$ to $22.26$ and $14.49$ ($33.18\% / 22.09\% / 9.95\%$ NMS rejection).
 \end{itemize}
 
 \subsection{Evaluation of Input-Level Pre-Processing Defenses}
 \label{sec:input_defenses}
-Beyond post-processing spatial filtering, an alternative mitigation paradigm operates directly on input images prior to forward inference. We evaluate four standard image pre-processing defenses: (1) JPEG Compression ($Q=75$), (2) Gaussian Blur ($5\times 5$ kernel, $\sigma=1.0$), (3) Median Filtering ($3\times 3$ kernel), and (4) Bit-Depth Reduction (4-bit quantization).
+Beyond post-processing spatial filtering, we evaluate four input-level transformations prior to inference on the held-out defense cohort ($N=500$, Seed 2024, nominal clean $\mathrm{mAP}_{50}=55.63\%$): (1) JPEG Compression ($Q=75$), (2) Gaussian Blur ($5\times 5$ kernel, $\sigma=1.0$), (3) Median Filtering ($3\times 3$ kernel), and (4) Bit-Depth Reduction (4-bit quantization).
 
-Our empirical evaluation on the adversarial cohort reveals that Gaussian Blur achieves a $75.72\%$ false positive reduction (reducing total FP from 9,205 to 2,235) and restores operational $\mathrm{mAP}_{50}$ to $40.79\%$. Median Filtering achieves a $62.28\%$ FP reduction (3,472 FP, $34.74\%$ $\mathrm{mAP}_{50}$), while JPEG Compression ($Q=75$) reduces FP by $56.24\%$ (4,028 FP, $35.03\%$ $\mathrm{mAP}_{50}$). Bit-Depth Reduction provides minimal protection ($5.04\%$ FP reduction, 8,741 FP, $14.33\%$ $\mathrm{mAP}_{50}$). These findings highlight an important insight: digital $\ell_\infty=16/255$ perturbations are fragile to basic spatial smoothing transforms under non-adaptive evaluation. However, in safety-critical edge robotics, spatial smoothing and JPEG compression induce unacceptable operational trade-offs, degrading nominal clean detector accuracy by $22\text{--}28\text{ pp}$ $\mathrm{mAP}_{50}$ because texture blurring attenuates the confidence of small, distant objects below the deployment threshold $\tau_{\mathrm{act}}=0.35$. Furthermore, an adaptive adversary evaluating gradients through Expectation over Transformation (EoT) \citep{athalye2018synthesizing} or BPDA \citep{athalye2018obfuscated} would likely circumvent non-differentiable input filters.
+Under non-adaptive evaluation, Gaussian Blur reduces target phantoms to $1{,}449$ ($2.90$/img, $\mathrm{ASR} = 58.0\%$) and restores attacked $\mathrm{mAP}_{50}$ to $35.67\%$ at a clean $\mathrm{mAP}_{50}$ shift of $-2.86\text{ pp}$ ($52.77\%$). Median Filtering reduces phantoms to $2{,}709$ ($5.42$/img, $\mathrm{ASR} = 76.4\%$, attacked $\mathrm{mAP}_{50} = 29.49\%$, clean shift $-2.04\text{ pp}$), and JPEG Compression ($Q=75$) reduces phantoms to $3{,}906$ ($7.81$/img, $\mathrm{ASR} = 89.0\%$, attacked $\mathrm{mAP}_{50} = 30.46\%$, clean shift $-1.07\text{ pp}$). Bit-Depth Reduction provides negligible protection ($9{,}583$ phantoms, $19.17$/img, $\mathrm{ASR} = 100.0\%$, attacked $\mathrm{mAP}_{50} = 12.66\%$). While spatial smoothing attenuates high-frequency non-adaptive $\ell_\infty$ perturbations, it leaves $58.0\%\text{--}89.0\%$ binary ASR intact and remains vulnerable to adaptive Expectation-over-Transformation (EoT) \cite{athalye2018synthesizing} or BPDA \cite{athalye2018obfuscated} adversaries.
 
 \subsection{Adaptive Attack Formulation and Robustness Analysis}
 \label{sec:adaptive_attacks}
-To evaluate resilience against an adaptive adversary who possesses white-box knowledge of SQD-Filter's operational parameters ($\theta_{\mathrm{dist}} = 0.15, \theta_{\mathrm{iou}} = 0.50$), we formulate the adaptive objective using the Dispersion-Constrained loss from Eq.~\eqref{eq:disp_loss}:
+To evaluate resilience against an adaptive adversary possessing white-box knowledge of SQD-Filter ($\theta_{\mathrm{dist}} = 0.15, \theta_{\mathrm{iou}} = 0.50$), we conduct a controlled $2\times 2$ ablation comparing standard attacks ($\lambda_{\mathrm{disp}} = 0.0$) against Dispersion-Constrained variants (DC-EQF and DC-DQF, $\lambda_{\mathrm{disp}} = 0.50$, Eq.~\eqref{eq:disp_loss}) across standard ($T=8$) and expanded ($T=30$) PGD budgets ($N=500$, Seed 2024):
 \begin{equation}
     \label{eq:adaptive_loss}
-    \mathcal{L}_{\mathrm{adaptive}}(X + \delta) = \mathcal{L}_{\mathrm{fab}}(X + \delta) + \lambda_{\mathrm{disp}} \cdot \frac{2}{K_{\mathrm{fake}}(K_{\mathrm{fake}}-1)} \sum_{i < j} \max\left(0, \theta_{\mathrm{dist}} - \|\hat{c}_i - \hat{c}_j\|_2 \right)^2,
+    \begin{aligned}
+    \mathcal{L}_{\mathrm{adaptive}}(X + \delta) &= \mathcal{L}_{\mathrm{fab}}(X + \delta) + \frac{2\lambda_{\mathrm{disp}}}{K_{\mathrm{fake}}(K_{\mathrm{fake}}-1)} \\
+    &\quad \times \sum_{i < j} \max\!\left(0, \theta_{\mathrm{dist}} - \|\hat{c}_i - \hat{c}_j\|_2 \right)^2.
+    \end{aligned}
 \end{equation}
-where $\lambda_{\mathrm{disp}} = 0.50$ forces fabricated queries to scatter across mutually distant image regions while maximizing classification confidence.
 
-Under $\lambda_{\mathrm{disp}} = 0.50$ and an expanded optimization budget of $T = 50$ PGD steps, the adaptive adversary forces phantom queries to separate across different quadrants of the image. Across the evaluation cohort, surviving phantoms under SQD-0.15 increase from $8.99 \pm 0.19$ to \textbf{9.86 $\pm$ 0.38} per frame while maintaining saturated binary attack success ($\mathrm{ASR}_{\mathrm{fab}} \ge 99.11\%$). With an expanded iteration budget ($T=50$), the attacker reliably disperses phantoms across distinct image quadrants, confirming that post-processing spatial deduplication provides practical clutter reduction rather than structural immunity against dedicated adversaries.
+Under DQF ($N=500$), $T=8$ yields $19.97$ raw phantoms ($6.52$ surviving post-SQD, $67.34\%$ rejection, $99.6\%$ ASR) vs.\ DC-DQF ($20.31$ raw, $6.66$ surviving, $100.0\%$ ASR); expanding to $T=30$ elevates surviving phantoms to $7.86$ (DQF) and $\mathbf{7.97}$ (DC-DQF) at $100.0\%$ ASR. Under EQF, $T=8$ yields $22.10$ raw phantoms ($10.26$ surviving post-SQD, $53.57\%$ rejection, $100.0\%$ ASR), rising at $T=30$ to $40.82$ raw and $\mathbf{14.92}$ surviving phantoms ($100.0\%$ ASR). Interestingly, adding the explicit repulsion penalty in DC-EQF reduces raw phantom volume ($20.30$ at $T=8$, $31.10$ at $T=30$) and post-SQD survival ($6.66$ and $7.94$, while maintaining $99.6\%\text{--}100.0\%$ ASR), indicating that gradient competition between center repulsion (applied only to the top-$K_{\mathrm{fake}}=15$ targeted queries, whereas SQD-Filter acts on all active boxes) and encoder logit maximization weakens raw logit promotion compared to increasing PGD steps. Because DC-EQF reduces raw phantom volume and does not employ a differentiable surrogate of greedy SQD-Filter (nor EoT/BPDA against input pre-processing), this ablation should be viewed as a conservative adaptive probe rather than an optimal adaptive evasion; nonetheless, post-defense binary $\mathrm{ASR}@1$ remains saturated at $99.0\%\text{--}100.0\%$.
 
 % =====================================================================
-% SECTION 8: DISCUSSION AND LIMITATIONS
+% SECTION 8: DISCUSSION, LIMITATIONS, AND REPRODUCIBILITY
 % =====================================================================
-\section{Discussion, Limitations, and Responsible Disclosure}
+\section{Discussion, Limitations, and Reproducibility}
 \label{sec:discussion}
 
 \subsection{Architectural Scope Across Detection Transformers}
-While our empirical validation focuses specifically on RT-DETR-R18VD at native $640\times 640$, we hypothesize that similar multi-scale query clustering vulnerabilities may exist across other direct set prediction models (e.g., DETR \citep{carion2020end}, Deformable DETR \citep{zhu2020deformable}, and DINO \citep{zhang2022dino}) insofar as they omit spatial exclusion post-processing under the assumption that Hungarian loss during training teaches queries mutual repulsion. However, we caution that our empirical measurements are strictly established on RT-DETR-R18VD. Quantitative vulnerability profiles across other architectures will necessarily depend on backbone capacity (e.g., ResNet-50 or HGNetv2), query selection bottleneck mechanics, and decoder cross-attention depth, which warrants dedicated empirical evaluation across broader transformer families.
+Our multi-architecture replication across five transformer detectors (RT-DETR-R18VD, RT-DETR-R50VD, RT-DETRv2-R18VD, RT-DETRv2-R50VD, and D-FINE-S) alongside two convolutional baselines (YOLOv8s+NMS and NMS-free YOLOv10s) demonstrates that multi-scale phantom flooding generalizes across real-time NMS-free detection transformers rather than being an idiosyncrasy of a single checkpoint. Moreover, our $2\times 2$ tensor-substitution intervention and $5\to 7$ black-box transferability matrix ($N=500$) jointly indicate that vulnerability is tightly coupled to backbone-specific encoder representations: adversarial examples transfer strongly across models sharing a backbone ($\mathrm{R18VD} \leftrightarrow \mathrm{v2\text{-}R18VD}$: $71.8\%\text{--}88.6\%$ ASR; $\mathrm{R50VD} \leftrightarrow \mathrm{v2\text{-}R50VD}$: $69.8\%\text{--}92.4\%$ ASR) but minimally across distinct backbones, D-FINE-S, or CNN paradigms ($\le 16.2\%$). Extending these analyses to broader DETR variants (e.g., DINO \cite{zhang2022dino}, Deformable DETR \cite{zhu2020deformable}) remains an important direction for future work.
 
 \subsection{Threats to Validity and Limitations}
 We delineate several key limitations of our study:
 \begin{enumerate}
-    \item \textbf{Evaluation Cohort Scope:} Our empirical benchmarks evaluate cohorts sampled across official COCO \texttt{val2017} ($N=300$ images evaluated across three independent random seeds 42, 123, 456 at native $640\times 640$ resolution, with 8,400 candidate anchors per frame). Statistical verification indicates significant separation ($p = 0.0081, t = -11.06, df = 2$ for displacement comparison across multi-seed runs, and $p < 0.001$ under image-level paired bootstrap resampling with $B=10{,}000$). Nonetheless, evaluations across larger driving datasets (e.g., nuScenes, Waymo Open) will further establish ecological validity across diverse environmental conditions.
-    \item \textbf{Threat Model Domain:} We formulate white-box adversaries under digital $\ell_\infty$ perturbations ($\epsilon = 16/255$). Real-world physical threats (e.g., printed adversarial patches or roadside projection) introduce camera sensor noise, perspective transformations, and ambient illumination changes that may attenuate gradient propagation.
-    \item \textbf{Downstream Analytical Proxy Models:} Our downstream tracking and AEB evaluations are stylized analytical proxies designed to measure computational scaling and geometric corridor risk under monocam assumptions. Full-vehicle dynamic simulations in CARLA or hardware-in-the-loop testbeds incorporating multimodal radar/LiDAR fusion represent an essential avenue for future validation.
+    \item \textbf{Evaluation Cohort Scope:} Primary multi-seed benchmarks evaluate a fixed SHA256-locked cohort of $N=2{,}000$ COCO \texttt{val2017} images across five random-start seeds ($10{,}000$ paired evaluations), supplemented by $N=1{,}000$ cohorts for sweeps, causal intervention, and defenses, $N=500 \times 5$-seed cohorts for cross-architecture validation, and $N=883$ roadway scenes. Validation on domain-specific autonomous driving datasets (e.g., nuScenes, Waymo Open) will further establish ecological validity under dynamic road conditions.
+    \item \textbf{Threat Model Domain:} We formulate digital $\ell_\infty$ perturbations ($\epsilon = 16/255$, with sensitivity sweeps down to $\epsilon = 2/255$). Physical-world threats (e.g., printed patches or optical projection) introduce sensor noise, perspective distortion, and illumination shifts that attenuate gradient transfer.
+    \item \textbf{Downstream Analytical Proxy Models:} Our ByteTrack and AEB evaluations are stylized single-frame proxies on static COCO images (where clean corridor occupancy is already $94.2\%$) and therefore do not empirically demonstrate autonomous-vehicle safety failure. Full closed-loop simulations in CARLA or hardware-in-the-loop testbeds with multimodal radar/LiDAR fusion remain essential for end-to-end safety verification.
+    \item \textbf{Protocol and Metric Scope:} All detectors are evaluated at a shared operational threshold $\tau_{\mathrm{act}}=0.35$ (rather than per-model calibrated thresholds or full multi-threshold COCO AP), fixed $T=10$ for main comparisons, and single-class fabrication without a dedicated NMS-sponge attack on YOLOv8s. Finally, our conclusion that representation-level hardening will be needed remains a hypothesis motivated by the $2\times 2$ intervention and awaits empirical validation via adversarial training.
 \end{enumerate}
 
-\subsection{Community Coordination and Reproducibility}
-The research presented in this paper was conducted in accordance with IEEE and ACM ethical guidelines. The investigated behaviors in RT-DETR were analyzed within an offline laboratory environment. We shared our empirical observations regarding multi-scale query clustering and post-processing limits with open-source detector maintainers to support the design of robust set-prediction architectures. All experimental code, benchmark scripts, and reproduction artifacts are publicly available at the project repository: \url{https://vietanhlee.github.io/AI_TrustWorthy/}.
+\subsection{Ethics and Reproducibility}
+The research presented in this paper was conducted in accordance with IEEE and ACM ethical guidelines within an offline laboratory environment. All experimental code, SHA256 provenance manifests, and reproduction scripts are archived in the accompanying research repository and supplementary material to ensure full computational reproducibility.
 
 % =====================================================================
 % SECTION 9: CONCLUSION
 % =====================================================================
 \section{Conclusion}
 \label{sec:conclusion}
-We analyzed adversarial object fabrication in NMS-free RT-DETR, showing that while removing NMS yields deterministic inference latency ($34.81 \pm 0.55$~ms on edge CPU), it exposes multi-scale decoder queries to concentric phantom flooding. Both EQF ($19.37 \pm 0.43$ phantoms/frame) and output-layer DQF ($18.72 \pm 0.42$ phantoms/frame) achieve $\ge 99.67\%$ binary ASR and collapse operational $\mathrm{mAP}_{50}$ by $-57.35\text{ pp}$ ($-91.9\%$ relative). Comparing EQF foreground displacement ($66.63\%$) against untargeted PGD ($73.64\%$, paired $t = -11.06, p = 0.0081, df = 2$) confirms that accuracy collapse is governed predominantly by global representation distortion rather than slot-level competition alone. Post-processing evaluations confirm that IoU-NMS fails ($6.91\%$ EQF rejection) due to concentric cross-scale geometry, whereas Containment-NMS ($20.87\%$/$48.53\%$ rejection) and our lightweight SQD-Filter ($53.61\%$/$68.64\%$ rejection in $0.24$~ms) attenuate phantom volume but leave binary ASR $\ge 99.67\%$ with a $66.88\%$ clean retention trade-off---highlighting the need for representation-level robustness in next-generation real-time detection transformers.
+We presented a systematic empirical and interventional investigation of adversarial object fabrication in NMS-free Real-Time Detection Transformers. While eliminating NMS achieves zero adversarial latency inflation on a static execution graph ($17.66$~ms median EQF vs.\ $18.82$~ms clean on RTX 4090, $N=300$), it exposes multi-scale decoder queries to high-volume phantom flooding across pyramid levels ($S_3: 1.8\%, S_4: 21.9\%, S_5: 76.3\%$). Across five real-time detection transformers (four RT-DETR/RT-DETRv2 models and D-FINE-S), EQF, DQF, TOG-Fabrication, and Daedalus-Flood achieve $\ge 99.63\%$ binary ASR ($19.52\text{--}52.12$ phantoms/frame in Table~\ref{tab:transferability_matrix}) and collapse operational $\mathrm{mAP}_{50}$ by up to $-93.2\%$ ($56.72\% \to 3.83\%$ on R18VD, $N=2{,}000 \times 5$ seeds). A controlled $2\times 2$ tensor-substitution intervention ($N=1{,}000$) provides mechanistic evidence that hijacking top-$K$ query selection alone produces $0.01$ phantoms, whereas super-additive coupling between corrupted encoder memory and query selection ($M\times Q = +22.25$ on R18VD, $+12.38$ on R50VD; $p < 10^{-150}$) drives phantom flooding---consistent with strong bidirectional shared-backbone black-box transfer ($\mathrm{R18VD} \leftrightarrow \mathrm{v2\text{-}R18VD}$: $71.8\%\text{--}88.6\%$ ASR; $\mathrm{R50VD} \leftrightarrow \mathrm{v2\text{-}R50VD}$: $69.8\%\text{--}92.4\%$ ASR) versus negligible cross-backbone, D-FINE-S, or CNN transfer ($\le 16.2\%$). Benchmarking eight post-processing defenses ($N=2{,}000 \times 5$ seeds) confirms that IoU-NMS rejects only $4.64\%$ of RT-DETR EQF phantoms (vs.\ $82.11\%$ phantom-only rejection on YOLOv8s) because $89.95\%$ of pairs are spatially dispersed and nearby pairs exhibit low IoU across both same-level ($87.43\% < 0.25$) and cross-level ($88.39\% < 0.25$) origins. While Containment-NMS ($18.37\%$/$46.55\%$), SQD-Filter ($56.10\%$/$68.50\%$, $0.064$~ms isolated overhead), and Hybrid SQD+Containment ($47.72\%$/$66.06\%$, $67.39\%$ clean retention) substantially attenuate phantom volume, they leave binary $\mathrm{ASR}@1$ at $99.95\%\text{--}99.97\%$ and fail to restore attacked $\mathrm{mAP}_{50}$. Achieving representation-level robustness in next-generation NMS-free detection transformers will therefore require hardening encoder-memory representations rather than relying on post-hoc spatial filtering alone.
 
-\subsubsection*{CRediT Authorship Contribution Statement}
-Specific author contributions are omitted for double-blind peer review.
-
-\subsubsection*{Declaration of Competing Interest}
-The authors declare no competing financial interests or personal relationships.
-
-\subsubsection*{Data Availability}
-The COCO benchmark is publicly accessible (\url{https://cocodataset.org}). All experimental code and telemetry are provided for double-blind peer review.
-
-\bibliographystyle{elsarticle-num-names}
-\bibliography{refs_EAAI}
+\bibliographystyle{elsarticle-num}
+\bibliography{refs_neurocomputing}
 
 \end{document}

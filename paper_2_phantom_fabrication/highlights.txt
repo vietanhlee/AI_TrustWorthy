@@ -1,0 +1,6 @@
+Highlights:
+- RT-DETR maintains invariant latency (TOST p=0.0023) yet suffers phantom flooding.
+- EQF/DQF inject 25.76/21.80 phantoms/frame across four RT-DETR/v2 models (>=99.67%).
+- 2x2 causal intervention shows query hijacking alone yields <=0.01 phantoms.
+- Shared-backbone black-box transfer reaches 64.5-90.5% ASR vs <=12.5% cross-backbone.
+- SQD-Filter cuts DQF ASR@10 from 96.92% to 18.08% (0.104 ms), yet ASR@1 stays 99.92%.

@@ -1,0 +1,408 @@
+{
+  "schema_version": "3.0",
+  "paper": "paper_2_phantom_fabrication",
+  "generated_at_utc": "2026-12-05T18:48:45.527603+00:00",
+  "outputs_dir": "/root/paper2/results_q1_vast4090/outputs_cross/model_dfine_small_coco",
+  "core_telemetry": {
+    "paper2_complete_telemetry.json": {
+      "path": "/root/paper2/results_q1_vast4090/outputs_cross/model_dfine_small_coco/paper2_complete_telemetry.json",
+      "relative_path": "paper2_complete_telemetry.json",
+      "exists": true,
+      "size_bytes": 1085380,
+      "sha256": "6611648ecb2d72cc6ba87a45b4c1ad14e327c34d40e95a1414e6bab290e66d48"
+    },
+    "stage1_benchmark_telemetry.json": {
+      "path": "/root/paper2/results_q1_vast4090/outputs_cross/model_dfine_small_coco/stage1_benchmark_telemetry.json",
+      "relative_path": "stage1_benchmark_telemetry.json",
+      "exists": true,
+      "size_bytes": 473225,
+      "sha256": "ba26df142af4ba7ab6ed454ad39ff234a91be1d3237e4108e4437116b1a132c1"
+    },
+    "stage1_defense_telemetry.json": {
+      "path": "/root/paper2/results_q1_vast4090/outputs_cross/model_dfine_small_coco/stage1_defense_telemetry.json",
+      "relative_path": "stage1_defense_telemetry.json",
+      "exists": true,
+      "size_bytes": 17288,
+      "sha256": "51ffddcdbd9165f1a5ddca0c2815068d170d1cac5aeafda7d2fd32c1546287d8"
+    },
+    "stage6_latency_telemetry.json": {
+      "path": "/root/paper2/results_q1_vast4090/outputs_cross/model_dfine_small_coco/stage6_latency_telemetry.json",
+      "relative_path": "stage6_latency_telemetry.json",
+      "exists": true,
+      "size_bytes": 7195,
+      "sha256": "b18a3698c5fe745be8d64d18e8097c6fd46e488d73307c3e22ed03a100e0c2b2"
+    },
+    "cohort_image_ids.json": {
+      "path": "/root/paper2/results_q1_vast4090/outputs_cross/model_dfine_small_coco/cohort_image_ids.json",
+      "relative_path": "cohort_image_ids.json",
+      "exists": true,
+      "size_bytes": 6314,
+      "sha256": "f0e3494bc3932d73da0ce69921548200e19129b7c74acbaca355b64878b8ce62"
+    }
+  },
+  "summary_json_artifacts": {
+    "nonparametric_statistics_summary.json": {
+      "path": "/root/paper2/results_q1_vast4090/outputs_cross/model_dfine_small_coco/summary_json/nonparametric_statistics_summary.json",
+      "relative_path": "summary_json/nonparametric_statistics_summary.json",
+      "exists": true,
+      "size_bytes": 44156,
+      "sha256": "08da9393ea781db2daad8b380173605585cab502a3b38d7cb49e84b69e11bf8e"
+    },
+    "table1_multiseed_benchmark.json": {
+      "path": "/root/paper2/results_q1_vast4090/outputs_cross/model_dfine_small_coco/summary_json/table1_multiseed_benchmark.json",
+      "relative_path": "summary_json/table1_multiseed_benchmark.json",
+      "exists": true,
+      "size_bytes": 473225,
+      "sha256": "ba26df142af4ba7ab6ed454ad39ff234a91be1d3237e4108e4437116b1a132c1"
+    },
+    "table4_defense_evaluation.json": {
+      "path": "/root/paper2/results_q1_vast4090/outputs_cross/model_dfine_small_coco/summary_json/table4_defense_evaluation.json",
+      "relative_path": "summary_json/table4_defense_evaluation.json",
+      "exists": true,
+      "size_bytes": 17288,
+      "sha256": "51ffddcdbd9165f1a5ddca0c2815068d170d1cac5aeafda7d2fd32c1546287d8"
+    },
+    "table6_latency_profile.json": {
+      "path": "/root/paper2/results_q1_vast4090/outputs_cross/model_dfine_small_coco/summary_json/table6_latency_profile.json",
+      "relative_path": "summary_json/table6_latency_profile.json",
+      "exists": true,
+      "size_bytes": 7195,
+      "sha256": "b18a3698c5fe745be8d64d18e8097c6fd46e488d73307c3e22ed03a100e0c2b2"
+    }
+  },
+  "raw_csv_artifacts": {
+    "latency_profiler_raw.csv": {
+      "path": "/root/paper2/results_q1_vast4090/outputs_cross/model_dfine_small_coco/raw_csv/latency_profiler_raw.csv",
+      "relative_path": "raw_csv/latency_profiler_raw.csv",
+      "exists": true,
+      "size_bytes": 38200,
+      "sha256": "a751045aa7e72b99d5b0400d818088a0da193c167774e7da94c643ca0cb01391"
+    },
+    "stage1_multiseed_per_image.csv": {
+      "path": "/root/paper2/results_q1_vast4090/outputs_cross/model_dfine_small_coco/raw_csv/stage1_multiseed_per_image.csv",
+      "relative_path": "raw_csv/stage1_multiseed_per_image.csv",
+      "exists": true,
+      "size_bytes": 1390341,
+      "sha256": "2788006587db712710c3e8f42a90e373c5d6020d282ef536f0ade3afaf1f2280"
+    },
+    "stage1_multiseed_per_image_dfine_small_coco.csv": {
+      "path": "/root/paper2/results_q1_vast4090/outputs_cross/model_dfine_small_coco/raw_csv/stage1_multiseed_per_image_dfine_small_coco.csv",
+      "relative_path": "raw_csv/stage1_multiseed_per_image_dfine_small_coco.csv",
+      "exists": true,
+      "size_bytes": 1390341,
+      "sha256": "2788006587db712710c3e8f42a90e373c5d6020d282ef536f0ade3afaf1f2280"
+    },
+    "stage4_defense_summary.csv": {
+      "path": "/root/paper2/results_q1_vast4090/outputs_cross/model_dfine_small_coco/raw_csv/stage4_defense_summary.csv",
+      "relative_path": "raw_csv/stage4_defense_summary.csv",
+      "exists": true,
+      "size_bytes": 3178,
+      "sha256": "5f020f7de6ba01d0d650053a850339ab354e0b72b3bd06d382e2a6531b0957b5"
+    }
+  },
+  "publication_tables": {
+    "all_tables.md": {
+      "path": "/root/paper2/results_q1_vast4090/outputs_cross/model_dfine_small_coco/tables/all_tables.md",
+      "relative_path": "tables/all_tables.md",
+      "exists": true,
+      "size_bytes": 2642,
+      "sha256": "2df3c942c4f03cfcfe6450a11b301089a949f17dee021f3b2546a64a3600fda0"
+    },
+    "all_tables.tex": {
+      "path": "/root/paper2/results_q1_vast4090/outputs_cross/model_dfine_small_coco/tables/all_tables.tex",
+      "relative_path": "tables/all_tables.tex",
+      "exists": true,
+      "size_bytes": 3223,
+      "sha256": "40fdae2963fcf2ee7f81c5fda779daf1f9203f639aed9e062925ad29a43f14e2"
+    },
+    "table1_multiseed_benchmark.csv": {
+      "path": "/root/paper2/results_q1_vast4090/outputs_cross/model_dfine_small_coco/tables/table1_multiseed_benchmark.csv",
+      "relative_path": "tables/table1_multiseed_benchmark.csv",
+      "exists": true,
+      "size_bytes": 941,
+      "sha256": "34a031be3aa2599d21c7612de71bc07a22074ca81d134b9dca423adf3b5fda5e"
+    },
+    "table1_multiseed_benchmark.tex": {
+      "path": "/root/paper2/results_q1_vast4090/outputs_cross/model_dfine_small_coco/tables/table1_multiseed_benchmark.tex",
+      "relative_path": "tables/table1_multiseed_benchmark.tex",
+      "exists": true,
+      "size_bytes": 1458,
+      "sha256": "cc55d3efc95533dd3a66958b34cc925340d865559d7d508386ccbfcfb4fefbf9"
+    },
+    "table4_defense_mitigation.csv": {
+      "path": "/root/paper2/results_q1_vast4090/outputs_cross/model_dfine_small_coco/tables/table4_defense_mitigation.csv",
+      "relative_path": "tables/table4_defense_mitigation.csv",
+      "exists": true,
+      "size_bytes": 773,
+      "sha256": "b11109240a7c4e09edad1bb54f2198e3ab0dc3c8b2b3c58e4a825287f70ce2b8"
+    },
+    "table4_defense_mitigation.tex": {
+      "path": "/root/paper2/results_q1_vast4090/outputs_cross/model_dfine_small_coco/tables/table4_defense_mitigation.tex",
+      "relative_path": "tables/table4_defense_mitigation.tex",
+      "exists": true,
+      "size_bytes": 1186,
+      "sha256": "b11ff07105fe6612be679c3c86d716345326b003fc350f3e1f60541186a6ff46"
+    },
+    "table6_latency_profile.csv": {
+      "path": "/root/paper2/results_q1_vast4090/outputs_cross/model_dfine_small_coco/tables/table6_latency_profile.csv",
+      "relative_path": "tables/table6_latency_profile.csv",
+      "exists": true,
+      "size_bytes": 183,
+      "sha256": "a4a2814242b441859811fe52e3b9a9061b21c06b9eebf705978206118ff89163"
+    },
+    "table6_latency_profile.tex": {
+      "path": "/root/paper2/results_q1_vast4090/outputs_cross/model_dfine_small_coco/tables/table6_latency_profile.tex",
+      "relative_path": "tables/table6_latency_profile.tex",
+      "exists": true,
+      "size_bytes": 475,
+      "sha256": "af366ff4281bf4569313010f8f950ab8a222e3944f695495558040b65518d827"
+    }
+  },
+  "figures_pdf": {
+    "fig1_nms_free_paradox.pdf": {
+      "path": "/root/paper2/AI_TrustWorthy/paper_2_phantom_fabrication/fig/fig1_nms_free_paradox.pdf",
+      "relative_path": "fig/fig1_nms_free_paradox.pdf",
+      "exists": true,
+      "size_bytes": 36629,
+      "sha256": "66785d41088e873ed5236438aeaa5374850ffea9be20bbaa1afa4e5c1c84ee0f"
+    },
+    "fig2_displacement_tradeoff.pdf": {
+      "path": "/root/paper2/AI_TrustWorthy/paper_2_phantom_fabrication/fig/fig2_displacement_tradeoff.pdf",
+      "relative_path": "fig/fig2_displacement_tradeoff.pdf",
+      "exists": true,
+      "size_bytes": 72161,
+      "sha256": "db165505dddc63471c37b20f77e0bd81fed0233a16d6fd200e2c891599ed0919"
+    },
+    "fig3_downstream_cyberphysical_impact.pdf": {
+      "path": "/root/paper2/AI_TrustWorthy/paper_2_phantom_fabrication/fig/fig3_downstream_cyberphysical_impact.pdf",
+      "relative_path": "fig/fig3_downstream_cyberphysical_impact.pdf",
+      "exists": true,
+      "size_bytes": 43825,
+      "sha256": "bed84ca4335d3ca08ab1275bc5b87d3c9360fbe1a45492ab64ccf715330a6c16"
+    },
+    "fig4_sqd_filter_defense.pdf": {
+      "path": "/root/paper2/AI_TrustWorthy/paper_2_phantom_fabrication/fig/fig4_sqd_filter_defense.pdf",
+      "relative_path": "fig/fig4_sqd_filter_defense.pdf",
+      "exists": true,
+      "size_bytes": 40491,
+      "sha256": "4fd6f5a7da85b30c65be4a6469228c01bd85e4869ece7a13889294fb72245c18"
+    },
+    "fig_qualitative_detections.pdf": {
+      "path": "/root/paper2/AI_TrustWorthy/paper_2_phantom_fabrication/fig/fig_qualitative_detections.pdf",
+      "relative_path": "fig/fig_qualitative_detections.pdf",
+      "exists": true,
+      "size_bytes": 7053358,
+      "sha256": "c99340b727ae0e60c36ce258df5bf3d366271583620cd46059570f0591b5c944"
+    }
+  },
+  "table_lineage": {
+    "Table_1_MultiSeed_Benchmark": {
+      "summary_json": {
+        "path": "/root/paper2/results_q1_vast4090/outputs_cross/model_dfine_small_coco/summary_json/table1_multiseed_benchmark.json",
+        "relative_path": "summary_json/table1_multiseed_benchmark.json",
+        "exists": true,
+        "size_bytes": 473225,
+        "sha256": "ba26df142af4ba7ab6ed454ad39ff234a91be1d3237e4108e4437116b1a132c1"
+      },
+      "fallback_telemetry": {
+        "path": "/root/paper2/results_q1_vast4090/outputs_cross/model_dfine_small_coco/paper2_complete_telemetry.json",
+        "relative_path": "paper2_complete_telemetry.json",
+        "exists": true,
+        "size_bytes": 1085380,
+        "sha256": "6611648ecb2d72cc6ba87a45b4c1ad14e327c34d40e95a1414e6bab290e66d48"
+      },
+      "raw_csv": {
+        "path": "/root/paper2/results_q1_vast4090/outputs_cross/model_dfine_small_coco/raw_csv/stage1_multiseed_per_image.csv",
+        "relative_path": "raw_csv/stage1_multiseed_per_image.csv",
+        "exists": true,
+        "size_bytes": 1390341,
+        "sha256": "2788006587db712710c3e8f42a90e373c5d6020d282ef536f0ade3afaf1f2280"
+      },
+      "table_tex": {
+        "path": "/root/paper2/results_q1_vast4090/outputs_cross/model_dfine_small_coco/tables/table1_multiseed_benchmark.tex",
+        "relative_path": "tables/table1_multiseed_benchmark.tex",
+        "exists": true,
+        "size_bytes": 1458,
+        "sha256": "cc55d3efc95533dd3a66958b34cc925340d865559d7d508386ccbfcfb4fefbf9"
+      },
+      "table_csv": {
+        "path": "/root/paper2/results_q1_vast4090/outputs_cross/model_dfine_small_coco/tables/table1_multiseed_benchmark.csv",
+        "relative_path": "tables/table1_multiseed_benchmark.csv",
+        "exists": true,
+        "size_bytes": 941,
+        "sha256": "34a031be3aa2599d21c7612de71bc07a22074ca81d134b9dca423adf3b5fda5e"
+      }
+    },
+    "Table_2_Sensitivity_Sweeps": {
+      "summary_json": {
+        "path": "/root/paper2/results_q1_vast4090/outputs_cross/model_dfine_small_coco/summary_json/table2_sensitivity_sweeps.json",
+        "relative_path": "/root/paper2/results_q1_vast4090/outputs_cross/model_dfine_small_coco/summary_json/table2_sensitivity_sweeps.json",
+        "exists": false,
+        "size_bytes": 0,
+        "sha256": null
+      },
+      "fallback_telemetry": {
+        "path": "/root/paper2/results_q1_vast4090/outputs_cross/model_dfine_small_coco/paper2_complete_telemetry.json",
+        "relative_path": "paper2_complete_telemetry.json",
+        "exists": true,
+        "size_bytes": 1085380,
+        "sha256": "6611648ecb2d72cc6ba87a45b4c1ad14e327c34d40e95a1414e6bab290e66d48"
+      },
+      "raw_csv": {
+        "path": "/root/paper2/results_q1_vast4090/outputs_cross/model_dfine_small_coco/raw_csv/stage2_sensitivity_per_image.csv",
+        "relative_path": "/root/paper2/results_q1_vast4090/outputs_cross/model_dfine_small_coco/raw_csv/stage2_sensitivity_per_image.csv",
+        "exists": false,
+        "size_bytes": 0,
+        "sha256": null
+      },
+      "table_tex": {
+        "path": "/root/paper2/results_q1_vast4090/outputs_cross/model_dfine_small_coco/tables/table2_sensitivity_sweeps.tex",
+        "relative_path": "/root/paper2/results_q1_vast4090/outputs_cross/model_dfine_small_coco/tables/table2_sensitivity_sweeps.tex",
+        "exists": false,
+        "size_bytes": 0,
+        "sha256": null
+      },
+      "table_csv": {
+        "path": "/root/paper2/results_q1_vast4090/outputs_cross/model_dfine_small_coco/tables/table2_sensitivity_sweeps.csv",
+        "relative_path": "/root/paper2/results_q1_vast4090/outputs_cross/model_dfine_small_coco/tables/table2_sensitivity_sweeps.csv",
+        "exists": false,
+        "size_bytes": 0,
+        "sha256": null
+      }
+    },
+    "Table_3_Downstream_CrossClass": {
+      "summary_json": {
+        "path": "/root/paper2/results_q1_vast4090/outputs_cross/model_dfine_small_coco/summary_json/table3_downstream_impact.json",
+        "relative_path": "/root/paper2/results_q1_vast4090/outputs_cross/model_dfine_small_coco/summary_json/table3_downstream_impact.json",
+        "exists": false,
+        "size_bytes": 0,
+        "sha256": null
+      },
+      "fallback_telemetry": {
+        "path": "/root/paper2/results_q1_vast4090/outputs_cross/model_dfine_small_coco/paper2_complete_telemetry.json",
+        "relative_path": "paper2_complete_telemetry.json",
+        "exists": true,
+        "size_bytes": 1085380,
+        "sha256": "6611648ecb2d72cc6ba87a45b4c1ad14e327c34d40e95a1414e6bab290e66d48"
+      },
+      "raw_csv": {
+        "path": "/root/paper2/results_q1_vast4090/outputs_cross/model_dfine_small_coco/raw_csv/stage3_downstream_per_image.csv",
+        "relative_path": "/root/paper2/results_q1_vast4090/outputs_cross/model_dfine_small_coco/raw_csv/stage3_downstream_per_image.csv",
+        "exists": false,
+        "size_bytes": 0,
+        "sha256": null
+      },
+      "table_tex": {
+        "path": "/root/paper2/results_q1_vast4090/outputs_cross/model_dfine_small_coco/tables/table3_downstream_crossclass.tex",
+        "relative_path": "/root/paper2/results_q1_vast4090/outputs_cross/model_dfine_small_coco/tables/table3_downstream_crossclass.tex",
+        "exists": false,
+        "size_bytes": 0,
+        "sha256": null
+      },
+      "table_csv": {
+        "path": "/root/paper2/results_q1_vast4090/outputs_cross/model_dfine_small_coco/tables/table3_downstream_crossclass.csv",
+        "relative_path": "/root/paper2/results_q1_vast4090/outputs_cross/model_dfine_small_coco/tables/table3_downstream_crossclass.csv",
+        "exists": false,
+        "size_bytes": 0,
+        "sha256": null
+      }
+    },
+    "Table_4_Defense_Mitigation": {
+      "summary_json": {
+        "path": "/root/paper2/results_q1_vast4090/outputs_cross/model_dfine_small_coco/summary_json/table4_defense_evaluation.json",
+        "relative_path": "summary_json/table4_defense_evaluation.json",
+        "exists": true,
+        "size_bytes": 17288,
+        "sha256": "51ffddcdbd9165f1a5ddca0c2815068d170d1cac5aeafda7d2fd32c1546287d8"
+      },
+      "fallback_telemetry": {
+        "path": "/root/paper2/results_q1_vast4090/outputs_cross/model_dfine_small_coco/paper2_complete_telemetry.json",
+        "relative_path": "paper2_complete_telemetry.json",
+        "exists": true,
+        "size_bytes": 1085380,
+        "sha256": "6611648ecb2d72cc6ba87a45b4c1ad14e327c34d40e95a1414e6bab290e66d48"
+      },
+      "raw_csv": {
+        "path": "/root/paper2/results_q1_vast4090/outputs_cross/model_dfine_small_coco/raw_csv/stage4_defense_evaluation.csv",
+        "relative_path": "/root/paper2/results_q1_vast4090/outputs_cross/model_dfine_small_coco/raw_csv/stage4_defense_evaluation.csv",
+        "exists": false,
+        "size_bytes": 0,
+        "sha256": null
+      },
+      "table_tex": {
+        "path": "/root/paper2/results_q1_vast4090/outputs_cross/model_dfine_small_coco/tables/table4_defense_mitigation.tex",
+        "relative_path": "tables/table4_defense_mitigation.tex",
+        "exists": true,
+        "size_bytes": 1186,
+        "sha256": "b11ff07105fe6612be679c3c86d716345326b003fc350f3e1f60541186a6ff46"
+      },
+      "table_csv": {
+        "path": "/root/paper2/results_q1_vast4090/outputs_cross/model_dfine_small_coco/tables/table4_defense_mitigation.csv",
+        "relative_path": "tables/table4_defense_mitigation.csv",
+        "exists": true,
+        "size_bytes": 773,
+        "sha256": "b11109240a7c4e09edad1bb54f2198e3ab0dc3c8b2b3c58e4a825287f70ce2b8"
+      }
+    },
+    "Table_5_Causal_Surgery": {
+      "summary_json": {
+        "path": "/root/paper2/results_q1_vast4090/outputs_cross/model_dfine_small_coco/summary_json/table5_causal_surgery.json",
+        "relative_path": "/root/paper2/results_q1_vast4090/outputs_cross/model_dfine_small_coco/summary_json/table5_causal_surgery.json",
+        "exists": false,
+        "size_bytes": 0,
+        "sha256": null
+      },
+      "raw_csv": {
+        "path": "/root/paper2/results_q1_vast4090/outputs_cross/model_dfine_small_coco/raw_csv/causal_surgery_per_image.csv",
+        "relative_path": "/root/paper2/results_q1_vast4090/outputs_cross/model_dfine_small_coco/raw_csv/causal_surgery_per_image.csv",
+        "exists": false,
+        "size_bytes": 0,
+        "sha256": null
+      },
+      "table_tex": {
+        "path": "/root/paper2/results_q1_vast4090/outputs_cross/model_dfine_small_coco/tables/table5_causal_surgery.tex",
+        "relative_path": "/root/paper2/results_q1_vast4090/outputs_cross/model_dfine_small_coco/tables/table5_causal_surgery.tex",
+        "exists": false,
+        "size_bytes": 0,
+        "sha256": null
+      },
+      "table_csv": {
+        "path": "/root/paper2/results_q1_vast4090/outputs_cross/model_dfine_small_coco/tables/table5_causal_surgery.csv",
+        "relative_path": "/root/paper2/results_q1_vast4090/outputs_cross/model_dfine_small_coco/tables/table5_causal_surgery.csv",
+        "exists": false,
+        "size_bytes": 0,
+        "sha256": null
+      }
+    },
+    "Table_6_Latency_Profile": {
+      "summary_json": {
+        "path": "/root/paper2/results_q1_vast4090/outputs_cross/model_dfine_small_coco/summary_json/table6_latency_profile.json",
+        "relative_path": "summary_json/table6_latency_profile.json",
+        "exists": true,
+        "size_bytes": 7195,
+        "sha256": "b18a3698c5fe745be8d64d18e8097c6fd46e488d73307c3e22ed03a100e0c2b2"
+      },
+      "raw_csv": {
+        "path": "/root/paper2/results_q1_vast4090/outputs_cross/model_dfine_small_coco/raw_csv/latency_profiler_raw.csv",
+        "relative_path": "raw_csv/latency_profiler_raw.csv",
+        "exists": true,
+        "size_bytes": 38200,
+        "sha256": "a751045aa7e72b99d5b0400d818088a0da193c167774e7da94c643ca0cb01391"
+      },
+      "table_tex": {
+        "path": "/root/paper2/results_q1_vast4090/outputs_cross/model_dfine_small_coco/tables/table6_latency_profile.tex",
+        "relative_path": "tables/table6_latency_profile.tex",
+        "exists": true,
+        "size_bytes": 475,
+        "sha256": "af366ff4281bf4569313010f8f950ab8a222e3944f695495558040b65518d827"
+      },
+      "table_csv": {
+        "path": "/root/paper2/results_q1_vast4090/outputs_cross/model_dfine_small_coco/tables/table6_latency_profile.csv",
+        "relative_path": "tables/table6_latency_profile.csv",
+        "exists": true,
+        "size_bytes": 183,
+        "sha256": "a4a2814242b441859811fe52e3b9a9061b21c06b9eebf705978206118ff89163"
+      }
+    }
+  }
+}

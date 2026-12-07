@@ -26,6 +26,7 @@ import numpy as np
 import torch
 from transformers import RTDetrForObjectDetection
 
+from paper_2_phantom_fabrication.core.model_loader import load_detr_family_model
 from paper_2_phantom_fabrication.core.coco_gt import (
     discover_coco_annotations,
     load_flexible_coco_cohort,
@@ -111,7 +112,7 @@ def run_comprehensive_defense_evaluation(
     dataloader = get_cohort_dataloader(cohort, batch_size=batch_size, device=device)
     gt_list = cohort["gt_list"]
 
-    raw_model = RTDetrForObjectDetection.from_pretrained(resolved_model).eval().to(device)
+    raw_model = load_detr_family_model(resolved_model, device=device)
     model = torch.nn.DataParallel(raw_model) if (hw_info.get("num_gpus", 0) > 1 and device.type == "cuda") else raw_model
 
     # 1. Đánh giá Clean, EQF, DQF

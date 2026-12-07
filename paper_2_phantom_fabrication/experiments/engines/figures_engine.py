@@ -432,7 +432,7 @@ def _generate_figure3_downstream_cyberphysical_impact(data: Dict[str, Any], f_di
             xytext=(0, 4), textcoords="offset points", ha="center", va="bottom",
             fontsize=7.8, fontweight="bold", color="#d62728",
         )
-        ax1.set_ylim(0, max(max(latencies), 1e-4) * 1.45)
+        ax1.set_ylim(0, max(max(latencies), 1e-4) * 1.65)
 
         # Panel (b): Analytical AEB Braking Proxy Risk across Distance Lookahead
         dist_grid = aeb.get("distance_grid_m")
@@ -564,12 +564,18 @@ def _generate_figure4_sqd_filter_defense(data: Dict[str, Any], f_dir: Path) -> b
                 color=scatter_colors[i % len(scatter_colors)],
                 edgecolor="black", alpha=0.85, label=clean_key,
             )
-            dy = 10 if (i % 2 == 0) else -14
+            # Spread annotation vertical offsets cleanly to prevent bubble-label overlap
+            custom_offsets = {
+                0: (6, 8), 1: (6, 12), 2: (6, -18), 3: (6, 10),
+                4: (6, -16), 5: (6, 10), 6: (-10, -20), 7: (6, 12), 8: (6, -18),
+            }
+            dx, dy = custom_offsets.get(i, (6, 10 if (i % 2 == 0) else -16))
             ax2.annotate(
                 f"{clean_key}\n({eqf_rejections[i]:.1f}%, {latencies[i]:.3f}ms)",
                 xy=(latencies[i], eqf_rejections[i]),
-                xytext=(6, dy), textcoords="offset points", ha="left", fontsize=7.2,
-                bbox=dict(boxstyle="round,pad=0.2", facecolor="white", edgecolor="#e0e0e0", alpha=0.85),
+                xytext=(dx, dy), textcoords="offset points", ha="left", fontsize=6.8,
+                arrowprops=dict(arrowstyle="-", color="#999999", lw=0.6),
+                bbox=dict(boxstyle="round,pad=0.18", facecolor="white", edgecolor="#e0e0e0", alpha=0.88),
             )
 
         xlabel = "Isolated Post-Processing Filter Overhead (ms)" if uses_isolated else "Edge CPU Execution Overhead (ms)"

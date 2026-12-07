@@ -1,0 +1,54 @@
+# Cấu hình chuẩn Paper 6 (Hướng 3A): Mechanistic Breakdown of 32-Query Q-Former Bottleneck
+paths:
+  data_root: "../edge_sec_pro/data"
+  coco_val_dir: "coco5k/val2017"
+  coco_ann_file: "coco5k/annotations/instances_val2017.json"
+  output_dir: "outputs"
+  cache_dir: "cache/adv_cache"
+  fig_dir: "fig"
+
+dataset:
+  dataset_type: "coco"
+  cohort_size: 400
+  calibration_size: 100
+  sampling_mode: "sequential"
+  dataset_seed: 42
+  num_negative_concepts: 5
+  pope_prompt_template: "Question: Is there a {label} in the image? Answer:"
+
+models:
+  primary_retrieval_model: "blip2_itm_vit_g"
+  generative_models:
+    - "blip2_opt_2_7b"
+    - "instructblip_vicuna_7b"
+  baseline_no_qformer_model: "blip1_itm_coco"
+  aliases:
+    blip2_itm_vit_g: "Salesforce/blip2-itm-vit-g-coco"
+    blip2_opt_2_7b: "Salesforce/blip2-opt-2.7b"
+    blip2_flan_t5_xl: "Salesforce/blip2-flan-t5-xl"
+    instructblip_vicuna_7b: "Salesforce/instructblip-vicuna-7b"
+    blip1_itm_coco: "Salesforce/blip-itm-base-coco"
+  tiny_offline_image_size: 32
+  tiny_offline_num_queries: 8
+
+attack:
+  epsilon: 0.06274509803921569 # 16/255
+  alpha: 0.00784313725490196   # 2/255
+  pgd_steps: 15
+  pgd_restarts: 1
+  random_start: true
+  seeds: [42, 100, 2024]
+  budget_sweep_eps_255: [0.5, 1.0, 2.0, 4.0, 8.0, 16.0]
+  mem_damp_weight: 10.0
+  enable_llm_pgd: false
+
+evaluation:
+  bootstrap_replicates: 10000
+  bootstrap_seed: 42
+  tost_delta_ms: 1.0
+  tost_alpha: 0.05
+  latency_warmup: 10
+  latency_runs: 100
+  inversion_margin_pp: 2.0
+  cv_folds: 5
+  telemetry_schema_version: "p6_v1.0"

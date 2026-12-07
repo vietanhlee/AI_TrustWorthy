@@ -1,0 +1,57 @@
+# Cấu hình chuẩn Paper 7 (Hướng 3B): Phantom Slots & Two-Stage Retrieval Bypass in Q-Former
+paths:
+  data_root: "../edge_sec_pro/data"
+  coco_val_dir: "coco5k/val2017"
+  coco_ann_file: "coco5k/annotations/instances_val2017.json"
+  output_dir: "outputs"
+  cache_dir: "cache/adv_cache"
+  fig_dir: "fig"
+
+dataset:
+  dataset_type: "coco"
+  cohort_size: 400
+  calibration_size: 100
+  sampling_mode: "sequential"
+  dataset_seed: 42
+  num_negative_concepts: 5
+  pope_prompt_template: "Question: Is there a {label} in the image? Answer:"
+
+models:
+  primary_retrieval_model: "blip2_itm_vit_g"
+  generative_models:
+    - "blip2_opt_2_7b"
+    - "instructblip_vicuna_7b"
+  aliases:
+    blip2_itm_vit_g: "Salesforce/blip2-itm-vit-g-coco"
+    blip2_opt_2_7b: "Salesforce/blip2-opt-2.7b"
+    instructblip_vicuna_7b: "Salesforce/instructblip-vicuna-7b"
+  tiny_offline_image_size: 32
+  tiny_offline_num_queries: 8
+
+attack:
+  epsilon: 0.06274509803921569 # 16/255
+  alpha: 0.00784313725490196   # 2/255
+  pgd_steps: 15
+  pgd_restarts: 1
+  random_start: true
+  seeds: [42, 100, 2024]
+  k_hijack_slots: 3
+  preserve_weight: 2.0
+  adaptive_consensus_weight: 1.5
+
+defense:
+  itc_top_k: 5
+  itm_threshold: 0.50
+  target_fpr: 0.05
+  elevated_itm_threshold: 0.80
+  jpeg_quality: 75
+  gaussian_blur_sigma: 1.0
+
+evaluation:
+  bootstrap_replicates: 10000
+  bootstrap_seed: 42
+  tost_delta_ms: 1.0
+  tost_alpha: 0.05
+  latency_warmup: 10
+  latency_runs: 100
+  telemetry_schema_version: "p7_v1.0"

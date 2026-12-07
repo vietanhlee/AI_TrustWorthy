@@ -1,0 +1,20 @@
+\begin{table}[t]
+\centering
+\caption{Evaluation of Post-Processing Mitigation Defenses under Unified Decoding and Isolated Filter Timing.}
+\label{tab:defense_mitigation}
+\begin{tabular}{lccccccc}
+\toprule
+Defense Mechanism & Clean Retention (\%) & Clean mAP50 Shift (pp) & EQF Rejection (\%) & EQF Surviving & DQF Rejection (\%) & DQF Surviving & Filter Latency (ms) \\
+\midrule
+No Defense (Raw Model) & 99.97 & -0.00 & 0.00 & 19.52 & 0.00 & 16.98 & 0.293 \\
+Standard NMS (IoU=0.50) & 94.50 & -0.49 & 8.60 & 17.84 & 13.13 & 14.75 & 0.599 \\
+DIoU-NMS (IoU=0.50) & 94.97 & -0.45 & 7.70 & 18.01 & 11.90 & 14.96 & 0.547 \\
+Soft-NMS (sigma=0.50) & 89.72 & -1.28 & 18.59 & 15.89 & 23.50 & 12.99 & 0.576 \\
+Containment-NMS (IoMin=0.50) & 82.61 & -3.54 & 25.07 & 14.63 & 35.37 & 10.97 & 0.428 \\
+Threshold Elevation (tau=0.50) & 66.80 & -5.65 & 45.35 & 10.67 & 32.98 & 11.38 & 0.299 \\
+Spatial DBSCAN (eps=0.15) & 40.35 & -22.40 & 81.84 & 3.54 & 85.88 & 2.40 & 0.938 \\
+SQD-Filter (dist=0.15) & 64.86 & -8.85 & 59.95 & 7.82 & 66.33 & 5.72 & 0.356 \\
+Hybrid SQD+Containment (d=0.12, IoMin=0.65) & 65.91 & -8.15 & 55.72 & 8.64 & 63.34 & 6.23 & 0.465 \\
+\bottomrule
+\end{tabular}
+\end{table}

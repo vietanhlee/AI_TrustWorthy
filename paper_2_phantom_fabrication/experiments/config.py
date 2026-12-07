@@ -106,6 +106,7 @@ MODEL_ALIAS_MAP: Dict[str, str] = {
     "rtdetrv2_r18": "PekingU/rtdetr_v2_r18vd",
     "rtdetrv2_r50": "PekingU/rtdetr_v2_r50vd",
     "dfine_s": "ustc-community/dfine-small-coco",
+    "dfine_m": "ustc-community/dfine-medium-coco",
     "deformable_detr": "SenseTime/deformable-detr",
 }
 
