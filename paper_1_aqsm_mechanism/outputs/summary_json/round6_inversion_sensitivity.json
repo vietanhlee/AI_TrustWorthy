@@ -1,0 +1,467 @@
+{
+  "description": "Round 6 threshold-sensitivity and baseline-proxy (post-encoder cosine drift) inversion audit across 330 all-11, 216 attack-only (excluding Gaussian & Mem-Reg), and 60 published/objective-matched pairs (N=500, T=20).",
+  "r18vd": {
+    "cohorts": {
+      "all_11_families_330_pairs": {
+        "top300_turnover_pp": {
+          "margin_0.0pp": {
+            "inversions": 83,
+            "total_pairs": 330,
+            "rate_pct": 25.15
+          },
+          "margin_1.0pp": {
+            "inversions": 71,
+            "total_pairs": 330,
+            "rate_pct": 21.52
+          },
+          "margin_2.0pp": {
+            "inversions": 53,
+            "total_pairs": 330,
+            "rate_pct": 16.06
+          },
+          "margin_5.0pp": {
+            "inversions": 23,
+            "total_pairs": 330,
+            "rate_pct": 6.97
+          }
+        },
+        "post_encoder_cosine_drift_pct": {
+          "margin_0.0pp": {
+            "inversions": 49,
+            "total_pairs": 330,
+            "rate_pct": 14.85
+          },
+          "margin_1.0pp": {
+            "inversions": 29,
+            "total_pairs": 330,
+            "rate_pct": 8.79
+          },
+          "margin_2.0pp": {
+            "inversions": 15,
+            "total_pairs": 330,
+            "rate_pct": 4.55
+          },
+          "margin_5.0pp": {
+            "inversions": 5,
+            "total_pairs": 330,
+            "rate_pct": 1.52
+          }
+        }
+      },
+      "attack_only_9_families_216_pairs": {
+        "top300_turnover_pp": {
+          "margin_0.0pp": {
+            "inversions": 83,
+            "total_pairs": 216,
+            "rate_pct": 38.43
+          },
+          "margin_1.0pp": {
+            "inversions": 71,
+            "total_pairs": 216,
+            "rate_pct": 32.87
+          },
+          "margin_2.0pp": {
+            "inversions": 53,
+            "total_pairs": 216,
+            "rate_pct": 24.54
+          },
+          "margin_5.0pp": {
+            "inversions": 23,
+            "total_pairs": 216,
+            "rate_pct": 10.65
+          }
+        },
+        "post_encoder_cosine_drift_pct": {
+          "margin_0.0pp": {
+            "inversions": 49,
+            "total_pairs": 216,
+            "rate_pct": 22.69
+          },
+          "margin_1.0pp": {
+            "inversions": 29,
+            "total_pairs": 216,
+            "rate_pct": 13.43
+          },
+          "margin_2.0pp": {
+            "inversions": 15,
+            "total_pairs": 216,
+            "rate_pct": 6.94
+          },
+          "margin_5.0pp": {
+            "inversions": 5,
+            "total_pairs": 216,
+            "rate_pct": 2.31
+          }
+        }
+      },
+      "published_objmatch_5_families_60_pairs": {
+        "top300_turnover_pp": {
+          "margin_0.0pp": {
+            "inversions": 40,
+            "total_pairs": 60,
+            "rate_pct": 66.67
+          },
+          "margin_1.0pp": {
+            "inversions": 34,
+            "total_pairs": 60,
+            "rate_pct": 56.67
+          },
+          "margin_2.0pp": {
+            "inversions": 24,
+            "total_pairs": 60,
+            "rate_pct": 40.0
+          },
+          "margin_5.0pp": {
+            "inversions": 10,
+            "total_pairs": 60,
+            "rate_pct": 16.67
+          }
+        },
+        "post_encoder_cosine_drift_pct": {
+          "margin_0.0pp": {
+            "inversions": 28,
+            "total_pairs": 60,
+            "rate_pct": 46.67
+          },
+          "margin_1.0pp": {
+            "inversions": 16,
+            "total_pairs": 60,
+            "rate_pct": 26.67
+          },
+          "margin_2.0pp": {
+            "inversions": 8,
+            "total_pairs": 60,
+            "rate_pct": 13.33
+          },
+          "margin_5.0pp": {
+            "inversions": 5,
+            "total_pairs": 60,
+            "rate_pct": 8.33
+          }
+        }
+      }
+    },
+    "key_pairs": {
+      "tog_vs_dag": {
+        "margin_0.0pp": {
+          "inversions": 6,
+          "total_pairs": 6,
+          "rate_pct": 100.0
+        },
+        "margin_1.0pp": {
+          "inversions": 6,
+          "total_pairs": 6,
+          "rate_pct": 100.0
+        },
+        "margin_2.0pp": {
+          "inversions": 6,
+          "total_pairs": 6,
+          "rate_pct": 100.0
+        },
+        "margin_5.0pp": {
+          "inversions": 2,
+          "total_pairs": 6,
+          "rate_pct": 33.33
+        }
+      },
+      "enc_bce_vs_tog": {
+        "margin_0.0pp": {
+          "inversions": 1,
+          "total_pairs": 6,
+          "rate_pct": 16.67
+        },
+        "margin_1.0pp": {
+          "inversions": 0,
+          "total_pairs": 6,
+          "rate_pct": 0.0
+        },
+        "margin_2.0pp": {
+          "inversions": 0,
+          "total_pairs": 6,
+          "rate_pct": 0.0
+        },
+        "margin_5.0pp": {
+          "inversions": 0,
+          "total_pairs": 6,
+          "rate_pct": 0.0
+        }
+      },
+      "enc_bce_vs_dag": {
+        "margin_0.0pp": {
+          "inversions": 6,
+          "total_pairs": 6,
+          "rate_pct": 100.0
+        },
+        "margin_1.0pp": {
+          "inversions": 6,
+          "total_pairs": 6,
+          "rate_pct": 100.0
+        },
+        "margin_2.0pp": {
+          "inversions": 4,
+          "total_pairs": 6,
+          "rate_pct": 66.67
+        },
+        "margin_5.0pp": {
+          "inversions": 2,
+          "total_pairs": 6,
+          "rate_pct": 33.33
+        }
+      },
+      "enc_bce_vs_e2e_pgd": {
+        "margin_0.0pp": {
+          "inversions": 6,
+          "total_pairs": 6,
+          "rate_pct": 100.0
+        },
+        "margin_1.0pp": {
+          "inversions": 6,
+          "total_pairs": 6,
+          "rate_pct": 100.0
+        },
+        "margin_2.0pp": {
+          "inversions": 2,
+          "total_pairs": 6,
+          "rate_pct": 33.33
+        },
+        "margin_5.0pp": {
+          "inversions": 2,
+          "total_pairs": 6,
+          "rate_pct": 33.33
+        }
+      }
+    }
+  },
+  "r50vd": {
+    "cohorts": {
+      "all_11_families_330_pairs": {
+        "top300_turnover_pp": {
+          "margin_0.0pp": {
+            "inversions": 90,
+            "total_pairs": 330,
+            "rate_pct": 27.27
+          },
+          "margin_1.0pp": {
+            "inversions": 78,
+            "total_pairs": 330,
+            "rate_pct": 23.64
+          },
+          "margin_2.0pp": {
+            "inversions": 67,
+            "total_pairs": 330,
+            "rate_pct": 20.3
+          },
+          "margin_5.0pp": {
+            "inversions": 34,
+            "total_pairs": 330,
+            "rate_pct": 10.3
+          }
+        },
+        "post_encoder_cosine_drift_pct": {
+          "margin_0.0pp": {
+            "inversions": 41,
+            "total_pairs": 330,
+            "rate_pct": 12.42
+          },
+          "margin_1.0pp": {
+            "inversions": 21,
+            "total_pairs": 330,
+            "rate_pct": 6.36
+          },
+          "margin_2.0pp": {
+            "inversions": 10,
+            "total_pairs": 330,
+            "rate_pct": 3.03
+          },
+          "margin_5.0pp": {
+            "inversions": 5,
+            "total_pairs": 330,
+            "rate_pct": 1.52
+          }
+        }
+      },
+      "attack_only_9_families_216_pairs": {
+        "top300_turnover_pp": {
+          "margin_0.0pp": {
+            "inversions": 90,
+            "total_pairs": 216,
+            "rate_pct": 41.67
+          },
+          "margin_1.0pp": {
+            "inversions": 78,
+            "total_pairs": 216,
+            "rate_pct": 36.11
+          },
+          "margin_2.0pp": {
+            "inversions": 67,
+            "total_pairs": 216,
+            "rate_pct": 31.02
+          },
+          "margin_5.0pp": {
+            "inversions": 34,
+            "total_pairs": 216,
+            "rate_pct": 15.74
+          }
+        },
+        "post_encoder_cosine_drift_pct": {
+          "margin_0.0pp": {
+            "inversions": 41,
+            "total_pairs": 216,
+            "rate_pct": 18.98
+          },
+          "margin_1.0pp": {
+            "inversions": 21,
+            "total_pairs": 216,
+            "rate_pct": 9.72
+          },
+          "margin_2.0pp": {
+            "inversions": 10,
+            "total_pairs": 216,
+            "rate_pct": 4.63
+          },
+          "margin_5.0pp": {
+            "inversions": 5,
+            "total_pairs": 216,
+            "rate_pct": 2.31
+          }
+        }
+      },
+      "published_objmatch_5_families_60_pairs": {
+        "top300_turnover_pp": {
+          "margin_0.0pp": {
+            "inversions": 47,
+            "total_pairs": 60,
+            "rate_pct": 78.33
+          },
+          "margin_1.0pp": {
+            "inversions": 40,
+            "total_pairs": 60,
+            "rate_pct": 66.67
+          },
+          "margin_2.0pp": {
+            "inversions": 36,
+            "total_pairs": 60,
+            "rate_pct": 60.0
+          },
+          "margin_5.0pp": {
+            "inversions": 18,
+            "total_pairs": 60,
+            "rate_pct": 30.0
+          }
+        },
+        "post_encoder_cosine_drift_pct": {
+          "margin_0.0pp": {
+            "inversions": 23,
+            "total_pairs": 60,
+            "rate_pct": 38.33
+          },
+          "margin_1.0pp": {
+            "inversions": 11,
+            "total_pairs": 60,
+            "rate_pct": 18.33
+          },
+          "margin_2.0pp": {
+            "inversions": 6,
+            "total_pairs": 60,
+            "rate_pct": 10.0
+          },
+          "margin_5.0pp": {
+            "inversions": 5,
+            "total_pairs": 60,
+            "rate_pct": 8.33
+          }
+        }
+      }
+    },
+    "key_pairs": {
+      "tog_vs_dag": {
+        "margin_0.0pp": {
+          "inversions": 6,
+          "total_pairs": 6,
+          "rate_pct": 100.0
+        },
+        "margin_1.0pp": {
+          "inversions": 6,
+          "total_pairs": 6,
+          "rate_pct": 100.0
+        },
+        "margin_2.0pp": {
+          "inversions": 6,
+          "total_pairs": 6,
+          "rate_pct": 100.0
+        },
+        "margin_5.0pp": {
+          "inversions": 4,
+          "total_pairs": 6,
+          "rate_pct": 66.67
+        }
+      },
+      "enc_bce_vs_tog": {
+        "margin_0.0pp": {
+          "inversions": 4,
+          "total_pairs": 6,
+          "rate_pct": 66.67
+        },
+        "margin_1.0pp": {
+          "inversions": 2,
+          "total_pairs": 6,
+          "rate_pct": 33.33
+        },
+        "margin_2.0pp": {
+          "inversions": 2,
+          "total_pairs": 6,
+          "rate_pct": 33.33
+        },
+        "margin_5.0pp": {
+          "inversions": 0,
+          "total_pairs": 6,
+          "rate_pct": 0.0
+        }
+      },
+      "enc_bce_vs_dag": {
+        "margin_0.0pp": {
+          "inversions": 6,
+          "total_pairs": 6,
+          "rate_pct": 100.0
+        },
+        "margin_1.0pp": {
+          "inversions": 6,
+          "total_pairs": 6,
+          "rate_pct": 100.0
+        },
+        "margin_2.0pp": {
+          "inversions": 6,
+          "total_pairs": 6,
+          "rate_pct": 100.0
+        },
+        "margin_5.0pp": {
+          "inversions": 5,
+          "total_pairs": 6,
+          "rate_pct": 83.33
+        }
+      },
+      "enc_bce_vs_e2e_pgd": {
+        "margin_0.0pp": {
+          "inversions": 6,
+          "total_pairs": 6,
+          "rate_pct": 100.0
+        },
+        "margin_1.0pp": {
+          "inversions": 6,
+          "total_pairs": 6,
+          "rate_pct": 100.0
+        },
+        "margin_2.0pp": {
+          "inversions": 6,
+          "total_pairs": 6,
+          "rate_pct": 100.0
+        },
+        "margin_5.0pp": {
+          "inversions": 4,
+          "total_pairs": 6,
+          "rate_pct": 66.67
+        }
+      }
+    }
+  }
+}
