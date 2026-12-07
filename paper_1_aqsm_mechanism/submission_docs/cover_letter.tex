@@ -1,41 +1,41 @@
 \documentclass[10pt,a4paper]{article}
-\usepackage[margin=2.0cm]{geometry}
+\usepackage[margin=1.9cm]{geometry}
 \usepackage{enumitem}
 \usepackage[hidelinks]{hyperref}
 \setlength{\parindent}{0pt}
-\setlength{\parskip}{5pt}
+\setlength{\parskip}{4.5pt}
 \pagestyle{empty}
 \begin{document}
 
 \noindent \today
 
-\vspace{6pt}
+\vspace{4pt}
 \noindent Editor-in-Chief\\
 \textit{Neurocomputing}\\
 Elsevier
 
-\vspace{6pt}
+\vspace{4pt}
 \noindent Dear Editor-in-Chief,
 
 We are pleased to submit our original research manuscript entitled \textbf{``Encoder Memory Distortion and Query-Selection Diagnostics Under White-Box Perturbations in Real-Time Detection Transformers''} by Viet-Anh Le, Thuy-Quynh Thi Dao, and Trong-Khanh Nguyen for consideration for publication in \textit{Neurocomputing}.
 
-Real-Time Detection Transformers (RT-DETR) and related architectures (RT-DETRv2, D-FINE, and two-stage Deformable DETR) replace Non-Maximum Suppression with dynamic top-$K$ encoder-to-decoder query selection. Despite their growing deployment in perception systems, it has remained unclear whether selection-stage telemetry (top-$K$ index turnover) tracks adversarial accuracy collapse independently of upstream encoder feature distortion, and how the deformable decoder responds to geometric reference-box perturbations when encoder memory is intact.
+Real-Time Detection Transformers (RT-DETR) and related architectures (RT-DETRv2, D-FINE, and two-stage Deformable DETR) replace Non-Maximum Suppression with dynamic top-$K$ encoder-to-decoder query selection. If selection-stage turnover reliably tracked accuracy loss independently of upstream encoder distortion, it could serve as a lightweight, label-free proxy for perturbation screening and bottleneck diagnosis. Conversely, how the deformable decoder responds to geometric reference-box errors when encoder memory is intact has remained unquantified on a common IoU-drop scale.
 
-In this manuscript, we present a systematic mechanistic and diagnostic investigation across $N=4,500$ COCO \texttt{val2017} scenes on RT-DETR-R18VD and RT-DETR-R50VD, complemented by a seven-checkpoint cross-architecture benchmark ($N=4,500$) and an 11-family, six-budget unsaturated sweep ($N=500$) spanning published detector attacks (Encoder Attention Disruption, TOG-Vanishing, DAG Mislabeling) and an objective-matched encoder BCE baseline. Our work establishes three core contributions aligned with \textit{Neurocomputing}'s scope on neural architectures and trustworthy machine learning:
+In this manuscript, we present a systematic mechanistic and diagnostic investigation across $N=4,500$ COCO \texttt{val2017} scenes on RT-DETR-R18VD and RT-DETR-R50VD, complemented by a cross-architecture benchmark across five dynamic-selection checkpoints plus two static/dense reference baselines ($N=4,500$) and a six-budget unsaturated sweep ($N=500$) over nine adversarial attacks (including adapted Encoder Attention Disruption, TOG-Vanishing, DAG Mislabeling, and an objective-matched encoder BCE baseline) plus two non-adversarial controls. Our work establishes three core contributions aligned with \textit{Neurocomputing}'s scope on neural architectures and trustworthy machine learning:
 \begin{enumerate}[leftmargin=1.6em,itemsep=2pt,topsep=2pt]
-    \item \textbf{Encoder-memory coupling and incremental telemetry value:} Encoder feature drift and selection turnover are moderately correlated ($r=0.50$--$0.82$), so adding turnover over memory drift yields negligible per-image predictive gain (indistinguishable from zero at unsaturated $\epsilon=0.5/255$), while scalar telemetry leaves $43\%$--$71\%$ of per-image variance unexplained in unsaturated sweeps and $82\%$--$88\%$ under floor compression.
-    \item \textbf{Mechanistic basis of cross-objective severity inversion:} Because dynamic top-$K$ selection ranks anchors by class-agnostic objectness whereas COCO mAP is class-aware, turnover inverts severity in $24.5\%$--$31.0\%$ of attack-only pairs at $\ge 2$ pp margin ($3.5\times$--$6.7\times$ the rate of encoder cosine drift), including $6/6$ same-surface decoder TOG-Vanishing vs.\ DAG pairs. Matching the identical BCE loss across encoder and decoder reduces inversions to $0/6$ and $2/6$, clarifying the role of objective design alongside attack surface.
-    \item \textbf{Exact IoU-drop geometric resilience:} Under frozen encoder memory, slot permutation retains $92\%$--$99\%$ of clean mAP@50 and iterative deformable refinement absorbs local reference errors ($\Delta\mathrm{IoU}_{\mathrm{ref}}\le 0.50$), whereas center-coordinate translation consistently drives larger accuracy losses than matched scale shifts beyond $\Delta\mathrm{IoU}_{\mathrm{ref}}\ge 0.65$ (up to $+10.96$ and $+7.68$ pp pooled gaps at $0.80$), yielding concrete priorities for robust DETR architecture design and offline auditing.
+    \item \textbf{Asymmetric encoder-memory coupling:} Encoder feature drift and selection turnover are moderately to strongly correlated ($r=0.50$--$0.82$), yet their predictive value is strongly asymmetric. At fixed unsaturated $\epsilon=0.5/255$, memory drift explains $R^2_{\mathrm{cv}}=0.21$--$0.26$ of per-image AP drop and adds $+0.10$--$+0.12$ over turnover, whereas turnover adds $\approx 0$ over memory drift; controlling for clean image AP, nonlinear gradient boosting reaches $R^2_{\mathrm{cv}}=0.34$--$0.39$.
+    \item \textbf{Class-blind severity inversions and attack-surface bias:} Because dynamic top-$K$ selection ranks anchors by class-agnostic objectness whereas COCO mAP is class-aware, turnover inverts severity in $24.5\%$--$31.0\%$ of attack-only pairs at a symmetric $2$-pp margin ($27.8\%$ under paired bootstrap; $3.5\times$--$6.7\times$ the rate of encoder cosine drift), including $6/6$ adapted TOG-Vanishing vs.\ DAG pairs. Under identical BCE losses across encoder and decoder, encoder perturbations still inflate turnover by $3$--$24$ pp at tied or higher mAP, showing that turnover primarily reflects attack surface rather than downstream severity.
+    \item \textbf{Exact IoU-drop geometric sensitivity:} Under frozen encoder memory, slot permutation retains $92\%$--$99\%$ of clean mAP@50 and 6-layer R50VD absorbs local reference errors ($\Delta\mathrm{IoU}_{\mathrm{ref}}\le 0.50$ within $1.1$ pp, vs.\ $5.4$ pp center loss on 3-layer R18VD), whereas center translation consistently causes larger losses than matched scale shifts beyond $\Delta\mathrm{IoU}_{\mathrm{ref}}\ge 0.65$ (up to $+10.96$ and $+7.68$ pp pooled gaps at $0.80$).
 \end{enumerate}
 
-To keep the main manuscript concise and focused (20 pages), ancillary operational checks (RTX~4090 forward latency under proposal flooding, reference-free scalar watchdogs under adaptive evasion, zero-shot static query augmentation) and detailed reproducibility tables are provided in a standalone Supplementary Material PDF.
+To keep the main manuscript concise and focused (21 pages), ancillary operational checks (RTX~4090 forward latency under proposal flooding, reference-free scalar watchdogs under adaptive evasion, zero-shot static query augmentation) and detailed reproducibility tables are provided in a standalone Supplementary Material PDF.
 
-We confirm that this manuscript is original, has not been published previously, and is not under consideration elsewhere. All authors have read and approved the final submission, and we declare no competing financial or personal interests. We believe this study will be of strong interest to the readership of \textit{Neurocomputing}.
+We confirm that this manuscript is original, has not been published previously, and is not currently under consideration for publication elsewhere. All authors have read and approved the final submission, and we declare no competing financial or personal interests. We believe this study will be of strong interest to the readership of \textit{Neurocomputing}.
 
 \vspace{4pt}
 \noindent Sincerely,
 
-\vspace{8pt}
+\vspace{6pt}
 \noindent \textbf{Viet-Anh Le} (Corresponding Author)\\
 Faculty of Information Technology 1, Posts and Telecommunications Institute of Technology (PTIT)\\
 Km10 Nguyen Trai Street, Ha Dong District, Hanoi 100000, Vietnam\\

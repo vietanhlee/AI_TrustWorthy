@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Encoder Memory Distortion and Query-Selection Diagnostics in RT-DETR</title>
-    <meta name="description" content="Official project page for Encoder Memory Distortion and Query-Selection Diagnostics Under White-Box Perturbations in Real-Time Detection Transformers (COCO val2017, N=4,500, 7 checkpoints, 11-family 6-budget sweep).">
+    <meta name="description" content="Official project page for Encoder Memory Distortion and Query-Selection Diagnostics Under White-Box Perturbations in Real-Time Detection Transformers (COCO val2017, N=4,500, 5+2 checkpoints, 9 attacks + 2 controls across 6 budgets).">
 
     <!-- Favicon -->
     <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
@@ -93,7 +93,7 @@
                     <span class="lang-en">RQ2: Geometry</span><span class="lang-vi">RQ2: Hình học</span>
                 </a>
                 <a href="#generalization" class="hover:text-sky-600 transition-colors">
-                    <span class="lang-en">7-Arch</span><span class="lang-vi">7 Kiến trúc</span>
+                    <span class="lang-en">5+2 Archs</span><span class="lang-vi">5+2 Kiến trúc</span>
                 </a>
                 <a href="#implications" class="hover:text-sky-600 transition-colors">
                     <span class="lang-en">Implications</span><span class="lang-vi">Hàm ý</span>
@@ -162,8 +162,8 @@
             <div class="flex flex-wrap justify-center gap-3 max-w-3xl mx-auto mb-10">
                 <a href="https://github.com/vietanhlee/AI_TrustWorthy/blob/master/SUBMISSION_PDFS/1_Paper_AQSM_Mechanism_Elsevier_Neurocomputing.pdf" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl font-semibold text-sm bg-sky-600 text-white hover:bg-sky-700 transition shadow-sm shadow-sky-600/20">
                     <i class="fa-solid fa-file-pdf text-base"></i>
-                    <span class="lang-en">Paper PDF (20 pp.)</span>
-                    <span class="lang-vi">Bài báo PDF (20 trang)</span>
+                    <span class="lang-en">Paper PDF (21 pp.)</span>
+                    <span class="lang-vi">Bài báo PDF (21 trang)</span>
                 </a>
                 <a href="https://github.com/vietanhlee/AI_TrustWorthy/blob/master/SUBMISSION_PDFS/1_Paper_AQSM_Mechanism_Supplementary_Material.pdf" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl font-semibold text-sm bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 transition shadow-sm">
                     <i class="fa-solid fa-paperclip text-base text-sky-600"></i>
@@ -190,8 +190,8 @@
                     </div>
                     <div class="text-2xl font-extrabold text-slate-900 font-heading">N = 4,500</div>
                     <p class="text-xs text-slate-500 mt-1">
-                        <span class="lang-en">COCO val2017 scenes, 7 checkpoints + 11-family &times; 6-budget sweep (N=500)</span>
-                        <span class="lang-vi">Ảnh COCO val2017, 7 checkpoint + sweep 11 họ &times; 6 mức &epsilon; (N=500)</span>
+                        <span class="lang-en">COCO val2017, 5 dynamic + 2 ref. checkpoints &amp; 9 attacks + 2 controls &times; 6 budgets (N=500)</span>
+                        <span class="lang-vi">Ảnh COCO val2017, 5+2 checkpoint &amp; sweep 9 tấn công + 2 đối chứng &times; 6 mức &epsilon; (N=500)</span>
                     </p>
                 </div>
                 <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-xs">
@@ -200,18 +200,18 @@
                     </div>
                     <div class="text-2xl font-extrabold text-slate-900 font-heading">24.5%–31.0%</div>
                     <p class="text-xs text-slate-500 mt-1">
-                        <span class="lang-en">Attack-only pairs inverted (&ge;2 pp), 3.5&times;–6.7&times; higher than cosine drift; 6/6 TOG vs. DAG</span>
-                        <span class="lang-vi">Cặp tấn công đảo thứ tự (&ge;2 pp), gấp 3,5–6,7&times; độ trôi cosine; 6/6 TOG vs. DAG</span>
+                        <span class="lang-en">Symmetric 2-pp inversions (27.8% paired bootstrap); 6/6 TOG vs. DAG; enc. BCE +3–24 pp turnover</span>
+                        <span class="lang-vi">Đảo đối xứng 2 pp (27,8% bootstrap ghép cặp); 6/6 TOG vs. DAG; BCE encoder +3–24 pp turnover</span>
                     </p>
                 </div>
                 <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-xs">
                     <div class="text-xs font-semibold text-amber-600 uppercase tracking-wider mb-1">
-                        <span class="lang-en">Incremental Gain (RQ1)</span><span class="lang-vi">Giá trị tăng thêm (RQ1)</span>
+                        <span class="lang-en">Asymmetric R&sup2; (RQ1)</span><span class="lang-vi">Bất đối xứng R&sup2; (RQ1)</span>
                     </div>
-                    <div class="text-2xl font-extrabold text-slate-900 font-heading">&Delta;R&sup2; &approx; 0</div>
+                    <div class="text-2xl font-extrabold text-slate-900 font-heading">+0.10–0.12 vs. &approx;0</div>
                     <p class="text-xs text-slate-500 mt-1">
-                        <span class="lang-en">At unsaturated &epsilon;=0.5/255 (+0.003 / &minus;0.0001); 43%–71% variance unexplained</span>
-                        <span class="lang-vi">Tại mức chưa bão hòa &epsilon;=0.5/255 (+0,003 / &minus;0,0001); 43%–71% phương sai chưa giải thích</span>
+                        <span class="lang-en">Fixed &epsilon;=0.5/255: &Delta;(Mem|Turn)=+0.104/+0.123 vs. &Delta;(Turn|Mem)&approx;0 (HGB+Clean: 0.34–0.39)</span>
+                        <span class="lang-vi">Tại &epsilon;=0,5/255: &Delta;(Mem|Turn)=+0,104/+0,123 vs. &Delta;(Turn|Mem)&approx;0 (HGB+Clean: 0,34–0,39)</span>
                     </p>
                 </div>
                 <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-xs">
@@ -220,8 +220,8 @@
                     </div>
                     <div class="text-2xl font-extrabold text-slate-900 font-heading">+10.96 / +7.68 pp</div>
                     <p class="text-xs text-slate-500 mt-1">
-                        <span class="lang-en">Pooled mAP@50 gap at exact &Delta;IoU=0.80 under frozen memory; local &Delta;IoU &le; 0.50 absorbed</span>
-                        <span class="lang-vi">Chênh lệch mAP@50 tại &Delta;IoU=0,80 khi đóng băng bộ nhớ; lỗi &Delta;IoU &le; 0,50 được hấp thụ</span>
+                        <span class="lang-en">Pooled gap at &Delta;IoU=0.80; 6-layer R50VD absorbs &Delta;IoU&le;0.50 (&le;1.1 pp vs. 5.4 pp on R18VD)</span>
+                        <span class="lang-vi">Chênh lệch tại &Delta;IoU=0,80; R50VD 6 tầng hấp thụ &Delta;IoU&le;0,50 (&le;1,1 pp vs. 5,4 pp ở R18VD)</span>
                     </p>
                 </div>
             </div>
@@ -239,16 +239,16 @@
                         <span class="lang-vi">Tóm Tắt &amp; Ba Phát Hiện Cốt Lõi</span>
                     </h2>
                     <span class="text-xs font-mono text-slate-500 bg-slate-50 px-3 py-1 rounded-full border border-slate-200">
-                        RT-DETR-R18VD / R50VD &bull; 7 Checkpoints &bull; 11 Families
+                        RT-DETR-R18VD / R50VD &bull; 5+2 Checkpoints &bull; 9 Attacks + 2 Controls
                     </span>
                 </div>
 
                 <div class="text-sm text-slate-600 leading-relaxed mb-6 space-y-2.5">
                     <p class="lang-en">
-                        Real-Time Detection Transformers (RT-DETR) replace Non-Maximum Suppression with dynamic $8,400 \to 300$ encoder-to-decoder query selection, raising whether selection-stage telemetry tracks adversarial accuracy loss independently of upstream encoder feature distortion. We evaluate $N = 4,500$ COCO <code>val2017</code> scenes on <strong>RT-DETR-R18VD</strong> (3 decoder layers) and <strong>RT-DETR-R50VD</strong> (6 decoder layers), complemented by a <strong>seven-checkpoint benchmark</strong> ($N = 4,500$) and an <strong>11-family, six-budget unsaturated sweep</strong> ($N = 500$, $\epsilon \in \{0.5, 1, 2, 4, 8, 16\}/255$) incorporating published attacks (Encoder Attention Disruption, TOG-Vanishing, DAG Mislabeling) and an objective-matched encoder BCE baseline.
+                        Real-Time Detection Transformers (RT-DETR) replace Non-Maximum Suppression with dynamic $8,400 \to 300$ encoder-to-decoder query selection. If selection-stage turnover reliably tracked accuracy loss independently of upstream encoder distortion, it could serve as a lightweight, label-free proxy for perturbation screening and bottleneck diagnosis. We test this hypothesis on $N = 4,500$ COCO <code>val2017</code> scenes across <strong>RT-DETR-R18VD</strong> (3 decoder layers) and <strong>RT-DETR-R50VD</strong> (6 decoder layers), <strong>five dynamic-selection checkpoints plus two reference baselines</strong> ($N = 4,500$), and a <strong>six-budget unsaturated sweep</strong> ($N = 500$, $\epsilon \in \{0.5, 1, 2, 4, 8, 16\}/255$) over nine adversarial attacks (including adapted Encoder Attention Disruption, TOG-Vanishing, DAG Mislabeling, and an objective-matched encoder BCE baseline) plus two non-adversarial controls.
                     </p>
                     <p class="lang-vi">
-                        Real-Time Detection Transformers (RT-DETR) thay thế Non-Maximum Suppression bằng cơ chế chọn lọc truy vấn động $8.400 \to 300$ từ encoder sang decoder, đặt ra câu hỏi liệu các độ đo ở khâu chọn lọc có phản ánh suy giảm độ chính xác độc lập với biến dạng đặc trưng encoder hay không. Chúng tôi đánh giá trên $N = 4.500$ ảnh COCO <code>val2017</code> với <strong>RT-DETR-R18VD</strong> (3 tầng decoder) và <strong>RT-DETR-R50VD</strong> (6 tầng decoder), mở rộng qua <strong>7 checkpoint đa kiến trúc</strong> ($N = 4.500$) và <strong>sweep 11 họ nhiễu &times; 6 mức ngân sách chưa bão hòa</strong> ($N = 500$, $\epsilon \in \{0.5, 1, 2, 4, 8, 16\}/255$) bao gồm các tấn công đã công bố (Encoder Attention Disruption, TOG-Vanishing, DAG Mislabeling) cùng baseline khớp hàm mục tiêu BCE ở phía encoder.
+                        Real-Time Detection Transformers (RT-DETR) thay thế Non-Maximum Suppression bằng cơ chế chọn lọc truy vấn động $8.400 \to 300$ từ encoder sang decoder. Nếu độ xáo trộn khâu chọn lọc (selection turnover) phản ánh tin cậy suy giảm độ chính xác độc lập với biến dạng bộ nhớ encoder, nó có thể làm proxy nhẹ, không cần nhãn để sàng lọc nhiễu và chẩn đoán nút cổ chai. Chúng tôi kiểm định giả thuyết này trên $N = 4.500$ ảnh COCO <code>val2017</code> với <strong>RT-DETR-R18VD</strong> (3 tầng decoder) và <strong>RT-DETR-R50VD</strong> (6 tầng decoder), <strong>5 checkpoint chọn lọc động + 2 baseline tham chiếu</strong> ($N = 4.500$), cùng <strong>sweep 6 mức ngân sách chưa bão hòa</strong> ($N = 500$) trên 9 tấn công đối kháng (gồm bản thích ứng của Encoder Attention Disruption, TOG-Vanishing, DAG Mislabeling và baseline Encoder BCE khớp mục tiêu) cộng 2 đối chứng không tấn công.
                     </p>
                 </div>
 
@@ -259,12 +259,12 @@
                             <span class="lang-en">Finding 1 &bull; RQ1</span><span class="lang-vi">Phát hiện 1 &bull; RQ1</span>
                         </div>
                         <h3 class="font-heading font-bold text-slate-900 text-sm mb-1.5">
-                            <span class="lang-en">Encoder-Memory Coupling &amp; Near-Zero Incremental Value</span>
-                            <span class="lang-vi">Liên kết bộ nhớ Encoder &amp; Giá trị dự báo tăng thêm gần bằng 0</span>
+                            <span class="lang-en">Asymmetric Encoder-Memory Dominance</span>
+                            <span class="lang-vi">Độ trôi bộ nhớ bao trùm bất đối xứng Turnover</span>
                         </h3>
                         <p class="text-xs text-slate-600 leading-relaxed">
-                            <span class="lang-en">Corrupting encoder memory $\mathbf{M}$ with zero selection weight evicts 75%–86% of top-15 proposals, and memory drift correlates with turnover ($r = 0.50\text{–}0.82$). Adding turnover yields $\Delta R^2_{\mathrm{cv}} \approx 0$ at $\epsilon = 0.5/255$, while scalar telemetry leaves 43%–71% (unsaturated) and 82%–88% (floor-compressed) variance unexplained.</span>
-                            <span class="lang-vi">Phá nhiễu bộ nhớ $\mathbf{M}$ với trọng số selection bằng 0 vẫn đẩy 75%–86% top-15 proposal; độ trôi bộ nhớ tương quan mạnh với turnover ($r = 0,50\text{–}0,82$). Thêm turnover cho $\Delta R^2_{\mathrm{cv}} \approx 0$ tại $\epsilon = 0.5/255$, và bộ đo vô hướng bỏ sót 43%–71% (chưa bão hòa) tới 82%–88% (nén sàn) phương sai.</span>
+                            <span class="lang-en">Corrupting $\mathbf{M}$ with zero selection weight evicts 75%–86% of top-15 proposals. In bidirectional regression at fixed $\epsilon = 0.5/255$, memory drift explains $R^2_{\mathrm{cv}} = 0.21\text{–}0.26$ and adds $+0.104\text{–}0.123$ over turnover, whereas turnover adds $\approx 0$ over memory drift (unchanged after controlling for $AP_i^{\mathrm{clean}}$; HGB $0.34\text{–}0.39$).</span>
+                            <span class="lang-vi">Phá nhiễu $\mathbf{M}$ với trọng số selection = 0 vẫn đẩy 75%–86% top-15. Trong hồi quy hai chiều tại $\epsilon = 0,5/255$, độ trôi bộ nhớ giải thích $R^2_{\mathrm{cv}} = 0,21\text{–}0,26$ và cộng thêm $+0,104\text{–}0,123$ khi thêm vào turnover, còn chiều ngược lại $\approx 0$ (giữ nguyên khi kiểm soát $AP_i^{\mathrm{clean}}$; HGB $0,34\text{–}0,39$).</span>
                         </p>
                     </div>
 
@@ -273,12 +273,12 @@
                             <span class="lang-en">Finding 2 &bull; RQ1</span><span class="lang-vi">Phát hiện 2 &bull; RQ1</span>
                         </div>
                         <h3 class="font-heading font-bold text-slate-900 text-sm mb-1.5">
-                            <span class="lang-en">Class-Blind Turnover Frequently Inverts Attack Severity</span>
-                            <span class="lang-vi">Turnover không xét nhãn đảo ngược thứ hạng mức độ tấn công</span>
+                            <span class="lang-en">Class-Blind Inversions &amp; Attack-Surface Bias</span>
+                            <span class="lang-vi">Nghịch đảo không xét lớp &amp; Thiên lệch bề mặt tấn công</span>
                         </h3>
                         <p class="text-xs text-slate-600 leading-relaxed">
-                            <span class="lang-en">Because top-$K$ selection maximizes class-agnostic objectness whereas COCO mAP is class-aware, turnover inverts 24.5%–31.0% of attack pairs at $\ge 2$ pp ($3.5\times\text{–}6.7\times$ cosine drift), including 6/6 decoder TOG-Vanishing vs. DAG pairs. Matching the exact BCE loss across surfaces drops inversions to 0/6 and 2/6.</span>
-                            <span class="lang-vi">Vì chọn lọc top-$K$ tối đa hóa objectness không xét lớp trong khi mAP xét đúng lớp, turnover đảo thứ tự 24,5%–31,0% cặp tấn công ở ngưỡng $\ge 2$ pp (gấp $3,5\text{–}6,7\times$ cosine drift), gồm 6/6 cặp TOG-Vanishing vs. DAG. Khớp hàm BCE giữa hai bề mặt giảm đảo xuống 0/6 và 2/6.</span>
+                            <span class="lang-en">Turnover inverts severity on 24.5%–31.0% of attack pairs at a symmetric 2-pp margin (27.8% under paired bootstrap; $3.5\times\text{–}6.7\times$ cosine drift), including 6/6 adapted TOG-vs.-DAG pairs. Under identical BCE loss across encoder and decoder, encoder attacks still inflate turnover by 3–24 pp at tied or higher mAP, reflecting attack surface more strongly than severity.</span>
+                            <span class="lang-vi">Turnover đảo thứ tự 24,5%–31,0% cặp tấn công ở ngưỡng đối xứng 2 pp (27,8% theo bootstrap ghép cặp; gấp $3,5\text{–}6,7\times$ cosine drift), gồm 6/6 cặp TOG vs. DAG. Khi khớp nguyên hàm BCE, tấn công encoder vẫn thổi phồng turnover thêm 3–24 pp dù mAP hòa hoặc cao hơn, cho thấy turnover phản ánh bề mặt tấn công hơn là mức độ nặng.</span>
                         </p>
                     </div>
 
@@ -287,12 +287,12 @@
                             <span class="lang-en">Finding 3 &bull; RQ2</span><span class="lang-vi">Phát hiện 3 &bull; RQ2</span>
                         </div>
                         <h3 class="font-heading font-bold text-slate-900 text-sm mb-1.5">
-                            <span class="lang-en">Iterative Refinement vs. Center-Translation Dominance</span>
-                            <span class="lang-vi">Tinh chỉnh lặp vs. Sự chi phối của dịch tâm tham chiếu</span>
+                            <span class="lang-en">Local Refinement vs. Center-Translation Collapse</span>
+                            <span class="lang-vi">Tinh chỉnh cục bộ vs. Suy giảm áp đảo do dịch tâm</span>
                         </h3>
                         <p class="text-xs text-slate-600 leading-relaxed">
-                            <span class="lang-en">Under frozen encoder memory, slot permutation retains 92.0%–98.7% mAP@50 and refinement absorbs local $\Delta\mathrm{IoU}_{\mathrm{ref}} \le 0.50$ errors. Beyond $\Delta\mathrm{IoU}_{\mathrm{ref}} \ge 0.65$, center $(c_x, c_y)$ translation dominates geometric collapse (+10.96 and +7.68 pp pooled gaps vs. matched scale shifts at 0.80).</span>
-                            <span class="lang-vi">Khi đóng băng bộ nhớ encoder, hoán vị khe giữ 92,0%–98,7% mAP@50 và tinh chỉnh lặp hấp thụ lỗi cục bộ $\Delta\mathrm{IoU}_{\mathrm{ref}} \le 0,50$. Khi $\Delta\mathrm{IoU}_{\mathrm{ref}} \ge 0,65$, dịch tâm $(c_x, c_y)$ gây sụt giảm sâu hơn hẳn lệch tỷ lệ (+10,96 và +7,68 pp tại mức 0,80).</span>
+                            <span class="lang-en">Under frozen encoder memory, slot permutation retains 92.0%–98.7% mAP@50, and 6-layer R50VD absorbs local $\Delta\mathrm{IoU}_{\mathrm{ref}} \le 0.50$ errors within 1.1 pp (3-layer R18VD already loses 5.4 pp under center shifts). Beyond $\Delta\mathrm{IoU}_{\mathrm{ref}} \ge 0.65$, center $(c_x, c_y)$ translation dominates geometric collapse (+10.96 and +7.68 pp gaps at 0.80).</span>
+                            <span class="lang-vi">Khi đóng băng bộ nhớ encoder, hoán vị khe giữ 92,0%–98,7% mAP@50; R50VD 6 tầng hấp thụ lỗi $\Delta\mathrm{IoU}_{\mathrm{ref}} \le 0,50$ trong vòng 1,1 pp (R18VD 3 tầng đã mất 5,4 pp khi dịch tâm). Từ $\Delta\mathrm{IoU}_{\mathrm{ref}} \ge 0,65$, dịch tâm $(c_x, c_y)$ gây sụt giảm áp đảo (+10,96 và +7,68 pp tại mức 0,80).</span>
                         </p>
                     </div>
                 </div>
@@ -316,8 +316,8 @@
                 <figure class="text-center">
                     <img src="assets/images/fig1_system_architecture.png" alt="RT-DETR inference pipeline and coupled AQSM encoder-interface probe" class="zoomable-fig w-full rounded-xl border border-slate-200/70 bg-white" onclick="openLightbox(this.src, this.alt)">
                     <figcaption class="text-xs text-slate-500 mt-3 text-left leading-relaxed">
-                        <span class="lang-en"><strong>Figure 1:</strong> Conceptual RT-DETR inference pipeline and coupled AQSM encoder-interface probe ($N_a = 8,400$ multi-scale anchors across $S_3, S_4, S_5 \to N_q = 300$ dynamic queries). Because the selection head projects directly from encoder memory $\mathbf{M}$, input gradients targeting proposal rankings simultaneously distort the cross-attended feature pyramid. <em>(Click figure to zoom.)</em></span>
-                        <span class="lang-vi"><strong>Hình 1:</strong> Sơ đồ suy luận RT-DETR và phép dò giao diện encoder AQSM ($N_a = 8.400$ anchor đa tỷ lệ qua $S_3, S_4, S_5 \to N_q = 300$ truy vấn động). Do đầu chọn lọc chiếu trực tiếp từ bộ nhớ encoder $\mathbf{M}$, gradient nhắm vào xếp hạng proposal đồng thời làm biến dạng tháp đặc trưng mà decoder cross-attend. <em>(Nhấn vào hình để phóng to.)</em></span>
+                        <span class="lang-en"><strong>Figure 1:</strong> Programmatic vector schematic of the RT-DETR inference pipeline and perturbation interfaces ($N_a = 8,400$ multi-scale anchors across $S_3, S_4, S_5 \to N_q = 300$ dynamic queries, Eq. 1), contrasting encoder-interface probes (AQSM, objective-matched encoder BCE, controls) against decoder/end-to-end attacks across the shared-memory cross-attention highway $\mathbf{M}$. <em>(Click figure to zoom.)</em></span>
+                        <span class="lang-vi"><strong>Hình 1:</strong> Sơ đồ vector sinh thuần bằng mã nguồn của luồng suy luận RT-DETR và các bề mặt nhiễu ($N_a = 8.400$ anchor đa tỷ lệ qua $S_3, S_4, S_5 \to N_q = 300$ truy vấn động, CT 1), đối chiếu nhóm phép dò encoder (AQSM, Encoder BCE khớp mục tiêu, đối chứng) với nhóm tấn công decoder/end-to-end qua xa lộ cross-attention dùng chung bộ nhớ $\mathbf{M}$. <em>(Nhấn vào hình để phóng to.)</em></span>
                     </figcaption>
                 </figure>
 
@@ -337,12 +337,12 @@
                     </div>
                     <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200/60">
                         <div class="font-heading font-bold text-slate-900 mb-1.5">
-                            <span class="lang-en">Controlled Comparators (11 Active Families)</span>
-                            <span class="lang-vi">Hệ đối chứng chuẩn hóa (11 họ hoạt động)</span>
+                            <span class="lang-en">Controlled Comparators (9 Attacks + 2 Controls)</span>
+                            <span class="lang-vi">Hệ đối chứng chuẩn hóa (9 tấn công + 2 đối chứng)</span>
                         </div>
                         <p class="text-xs text-slate-600 leading-relaxed">
-                            <span class="lang-en"><strong>Encoder side:</strong> AQSM tripartite probe, Memory-Regularized AQSM ($\lambda_{\mathrm{mem}} \in \{5,20,50\}$), Memory-Disruption Control (zero selection weight), adapted Encoder Attention Disruption, and Objective-Matched Encoder BCE.<br><strong>Decoder / Full:</strong> Query Vanishing, Proposal Fabrication, TOG-Vanishing, DAG Mislabeling, End-to-End PGD, plus isotropic Gaussian Noise.</span>
-                            <span class="lang-vi"><strong>Phía Encoder:</strong> Phép dò AQSM, AQSM điều chuẩn bộ nhớ ($\lambda_{\mathrm{mem}} \in \{5,20,50\}$), Đối chứng phá bộ nhớ (trọng số selection = 0), Encoder Attention Disruption, và Encoder BCE khớp mục tiêu.<br><strong>Phía Decoder / Toàn mạng:</strong> Query Vanishing, Proposal Fabrication, TOG-Vanishing, DAG Mislabeling, End-to-End PGD, và nhiễu Gaussian.</span>
+                            <span class="lang-en"><strong>Encoder side:</strong> AQSM probe, Memory-Regularized AQSM (control, $\lambda_{\mathrm{mem}} \in \{5,20,50\}$), Memory-Disruption Control (zero selection weight), adapted Encoder Attention Disruption, and Objective-Matched Encoder BCE.<br><strong>Decoder / Full:</strong> Query Vanishing, Proposal Fabrication, adapted TOG-Vanishing, adapted DAG Mislabeling, End-to-End PGD, plus isotropic Gaussian Noise (control).</span>
+                            <span class="lang-vi"><strong>Phía Encoder:</strong> Phép dò AQSM, AQSM điều chuẩn bộ nhớ (đối chứng, $\lambda_{\mathrm{mem}} \in \{5,20,50\}$), Phá bộ nhớ (trọng số selection = 0), Encoder Attention Disruption (thích ứng), và Encoder BCE khớp mục tiêu.<br><strong>Phía Decoder / Toàn mạng:</strong> Query Vanishing, Proposal Fabrication, TOG-Vanishing (thích ứng), DAG Mislabeling (thích ứng), End-to-End PGD, và nhiễu Gaussian (đối chứng).</span>
                         </p>
                     </div>
                 </div>
@@ -480,12 +480,12 @@
             <div class="bg-white rounded-3xl p-5 sm:p-6 border border-slate-200/80 shadow-xs space-y-5">
                 <div>
                     <h3 class="text-base font-bold text-slate-900 font-heading">
-                        <span class="lang-en">2. 11-Family Six-Budget Sweep &amp; Image-Grouped Regression (N = 500, T = 20)</span>
-                        <span class="lang-vi">2. Sweep 11 họ &times; 6 mức ngân sách &amp; Hồi quy phân nhóm theo ảnh (N = 500, T = 20)</span>
+                        <span class="lang-en">2. Six-Budget Multi-Family Sweep &amp; Bidirectional Regression (N = 500, T = 20)</span>
+                        <span class="lang-vi">2. Sweep 6 mức ngân sách (9 tấn công + 2 đối chứng) &amp; Hồi quy hai chiều (N = 500, T = 20)</span>
                     </h3>
                     <p class="text-xs text-slate-500 mt-1">
-                        <span class="lang-en">Excluding Gaussian and Mem-Reg controls (216 attack-only pairs per backbone), turnover inverts 53/216 (24.5%, R18VD) and 67/216 (31.0%, R50VD) at &tau; = 2.0 pp — 3.5&times;–6.7&times; higher than post-encoder cosine drift (6.9% / 4.6%).</span>
-                        <span class="lang-vi">Khi loại hai đối chứng không tấn công (216 cặp tấn công mỗi backbone), turnover đảo thứ tự 53/216 (24,5%, R18VD) và 67/216 (31,0%, R50VD) ở ngưỡng &tau; = 2,0 pp — cao gấp 3,5–6,7&times; so với độ trôi cosine (6,9% / 4,6%).</span>
+                        <span class="lang-en">Across the 216 attack-only pairs per backbone, a symmetric (2, 2) pp rule yields 53/216 (24.5%, R18VD; 71 ties) and 67/216 (31.0%, R50VD; 47 ties) inversions — 3.5&times;–6.7&times; higher than cosine drift (6.9% / 4.6%). Paired per-image bootstrap confirms 30/108 (27.8%) significant inversions on both backbones without fixed thresholds. Under identical BCE loss, encoder targeting still inflates turnover by +2.7 to +23.8 pp across all 12 points.</span>
+                        <span class="lang-vi">Trên 216 cặp tấn công mỗi backbone, quy tắc đối xứng (2, 2) pp cho 53/216 (24,5%, R18VD; 71 hòa) và 67/216 (31,0%, R50VD; 47 hòa) cặp đảo thứ tự — gấp 3,5–6,7&times; độ trôi cosine. Bootstrap ghép cặp theo ảnh xác nhận 30/108 (27,8%) cặp đảo có ý nghĩa thống kê trên cả hai backbone mà không cần ngưỡng cố định. Dưới cùng hàm BCE, đánh vào encoder vẫn làm tăng turnover thêm +2,7 đến +23,8 pp trên cả 12 điểm.</span>
                     </p>
                 </div>
 
@@ -501,8 +501,8 @@
                     <!-- Bảng 7A: Published & Objective-Matched -->
                     <div class="overflow-x-auto custom-scrollbar border border-slate-200/70 rounded-2xl p-3.5 bg-slate-50/40">
                         <div class="text-xs font-bold text-slate-800 mb-2">
-                            <span class="lang-en">Table 7A: Published &amp; Objective-Matched (mAP@50 / Turnover %)</span>
-                            <span class="lang-vi">Bảng 7A: Đối chuẩn công bố &amp; Khớp mục tiêu (mAP@50 / Turnover %)</span>
+                            <span class="lang-en">Table 7A: Adapted Published &amp; Objective-Matched (mAP@50 / Turnover %)</span>
+                            <span class="lang-vi">Bảng 7A: Đối chuẩn thích ứng &amp; Khớp mục tiêu (mAP@50 / Turnover %)</span>
                         </div>
                         <table class="w-full text-[11px] text-left border-collapse font-mono">
                             <thead>
@@ -561,64 +561,71 @@
                         </table>
                     </div>
 
-                    <!-- Bảng 7B: Image-Grouped Regression -->
+                    <!-- Bảng 7B: Bidirectional Image-Grouped Regression -->
                     <div class="overflow-x-auto custom-scrollbar border border-slate-200/70 rounded-2xl p-3.5 bg-slate-50/40">
                         <div class="text-xs font-bold text-slate-800 mb-2">
-                            <span class="lang-en">Table 7B: 5-Fold GroupKFold Per-Image Regression ($R^2_{\mathrm{cv}}$)</span>
-                            <span class="lang-vi">Bảng 7B: Hồi quy 5-Fold GroupKFold theo ảnh ($R^2_{\mathrm{cv}}$)</span>
+                            <span class="lang-en">Table 7B: Bidirectional 5-Fold GroupKFold Regression of $AP_i^{\mathrm{clean}}-AP_i^{\mathrm{adv}}$ ($R^2_{\mathrm{cv}}$)</span>
+                            <span class="lang-vi">Bảng 7B: Hồi quy hai chiều 5-Fold GroupKFold của $AP_i^{\mathrm{clean}}-AP_i^{\mathrm{adv}}$ ($R^2_{\mathrm{cv}}$)</span>
                         </div>
                         <table class="w-full text-[11px] text-left border-collapse font-mono">
                             <thead>
                                 <tr class="border-b border-slate-200 text-slate-600">
-                                    <th class="py-1.5 pr-2 font-sans">Regime</th>
-                                    <th class="py-1.5 px-1.5 text-right">r / VIF</th>
-                                    <th class="py-1.5 px-1.5 text-right">OLS Mem</th>
-                                    <th class="py-1.5 px-1.5 text-right">+Turn (&Delta;)</th>
-                                    <th class="py-1.5 pl-1.5 text-right">HGB Joint</th>
+                                    <th class="py-1.5 pr-1.5 font-sans">Regime</th>
+                                    <th class="py-1.5 px-1 text-right">Mem</th>
+                                    <th class="py-1.5 px-1 text-right">Turn</th>
+                                    <th class="py-1.5 px-1 text-right">&Delta;<sub>T|M</sub> / &Delta;<sub>M|T</sub></th>
+                                    <th class="py-1.5 px-1 text-right">Cl. Only</th>
+                                    <th class="py-1.5 pl-1 text-right">HGB Cl+J</th>
                                 </tr>
                             </thead>
                             <tbody class="divide-y divide-slate-100">
                                 <tr class="bg-amber-50/50">
-                                    <td class="py-1.5 pr-2 font-sans text-slate-800">R18 &epsilon;=0.5 (4,960)</td>
-                                    <td class="py-1.5 px-1.5 text-right">0.70/1.95</td>
-                                    <td class="py-1.5 px-1.5 text-right">0.259</td>
-                                    <td class="py-1.5 px-1.5 text-right font-bold">+.003</td>
-                                    <td class="py-1.5 pl-1.5 text-right underline">0.343</td>
+                                    <td class="py-1.5 pr-1.5 font-sans text-slate-800">R18 &epsilon;=0.5</td>
+                                    <td class="py-1.5 px-1 text-right">0.259</td>
+                                    <td class="py-1.5 px-1 text-right">0.159</td>
+                                    <td class="py-1.5 px-1 text-right font-bold">+.003 / +.104</td>
+                                    <td class="py-1.5 px-1 text-right">0.027</td>
+                                    <td class="py-1.5 pl-1 text-right underline">0.392</td>
                                 </tr>
                                 <tr>
-                                    <td class="py-1.5 pr-2 font-sans text-slate-700">R18 {0.5,4,16}</td>
-                                    <td class="py-1.5 px-1.5 text-right">0.82/3.03</td>
-                                    <td class="py-1.5 px-1.5 text-right">0.485</td>
-                                    <td class="py-1.5 px-1.5 text-right">+.013</td>
-                                    <td class="py-1.5 pl-1.5 text-right underline">0.572</td>
+                                    <td class="py-1.5 pr-1.5 font-sans text-slate-700">R18 {0.5,4,16}</td>
+                                    <td class="py-1.5 px-1 text-right">0.485</td>
+                                    <td class="py-1.5 px-1 text-right">0.405</td>
+                                    <td class="py-1.5 px-1 text-right">+.013 / +.093</td>
+                                    <td class="py-1.5 px-1 text-right">0.100</td>
+                                    <td class="py-1.5 pl-1 text-right underline">0.695</td>
                                 </tr>
                                 <tr>
-                                    <td class="py-1.5 pr-2 font-sans text-slate-700">R18 N=4,500 (&epsilon;=16)</td>
-                                    <td class="py-1.5 px-1.5 text-right">0.63/1.66</td>
-                                    <td class="py-1.5 px-1.5 text-right">0.035</td>
-                                    <td class="py-1.5 px-1.5 text-right">+.004</td>
-                                    <td class="py-1.5 pl-1.5 text-right underline">0.124</td>
+                                    <td class="py-1.5 pr-1.5 font-sans text-slate-700">R18 N=4.5k (&epsilon;=16)</td>
+                                    <td class="py-1.5 px-1 text-right">0.035</td>
+                                    <td class="py-1.5 px-1 text-right">0.004</td>
+                                    <td class="py-1.5 px-1 text-right">+.004 / +.035</td>
+                                    <td class="py-1.5 px-1 text-right">0.420</td>
+                                    <td class="py-1.5 pl-1 text-right underline">0.473</td>
                                 </tr>
                                 <tr class="bg-amber-50/50">
-                                    <td class="py-1.5 pr-2 font-sans text-slate-800">R50 &epsilon;=0.5 (4,960)</td>
-                                    <td class="py-1.5 px-1.5 text-right">0.65/1.71</td>
-                                    <td class="py-1.5 px-1.5 text-right">0.213</td>
-                                    <td class="py-1.5 px-1.5 text-right font-bold">&minus;.0001</td>
-                                    <td class="py-1.5 pl-1.5 text-right underline">0.292</td>
+                                    <td class="py-1.5 pr-1.5 font-sans text-slate-800">R50 &epsilon;=0.5</td>
+                                    <td class="py-1.5 px-1 text-right">0.212</td>
+                                    <td class="py-1.5 px-1 text-right">0.089</td>
+                                    <td class="py-1.5 px-1 text-right font-bold">&minus;.0004 / +.123</td>
+                                    <td class="py-1.5 px-1 text-right">0.010</td>
+                                    <td class="py-1.5 pl-1 text-right underline">0.336</td>
                                 </tr>
                                 <tr>
-                                    <td class="py-1.5 pr-2 font-sans text-slate-700">R50 {0.5,4,16}</td>
-                                    <td class="py-1.5 px-1.5 text-right">0.78/2.52</td>
-                                    <td class="py-1.5 px-1.5 text-right">0.511</td>
-                                    <td class="py-1.5 px-1.5 text-right">+.004</td>
-                                    <td class="py-1.5 pl-1.5 text-right underline">0.570</td>
+                                    <td class="py-1.5 pr-1.5 font-sans text-slate-700">R50 {0.5,4,16}</td>
+                                    <td class="py-1.5 px-1 text-right">0.511</td>
+                                    <td class="py-1.5 px-1 text-right">0.355</td>
+                                    <td class="py-1.5 px-1 text-right">+.004 / +.160</td>
+                                    <td class="py-1.5 px-1 text-right">0.051</td>
+                                    <td class="py-1.5 pl-1 text-right underline">0.645</td>
                                 </tr>
                                 <tr>
-                                    <td class="py-1.5 pr-2 font-sans text-slate-700">R50 N=4,500 (&epsilon;=16)</td>
-                                    <td class="py-1.5 px-1.5 text-right">0.50/1.34</td>
-                                    <td class="py-1.5 px-1.5 text-right">0.068</td>
-                                    <td class="py-1.5 px-1.5 text-right">+.013</td>
-                                    <td class="py-1.5 pl-1.5 text-right underline">0.176</td>
+                                    <td class="py-1.5 pr-1.5 font-sans text-slate-700">R50 N=4.5k (&epsilon;=16)</td>
+                                    <td class="py-1.5 px-1 text-right">0.068</td>
+                                    <td class="py-1.5 px-1 text-right">0.001</td>
+                                    <td class="py-1.5 px-1 text-right">+.013 / +.080</td>
+                                    <td class="py-1.5 px-1 text-right">0.168</td>
+                                    <td class="py-1.5 pl-1 text-right underline">0.288</td>
                                 </tr>
                             </tbody>
                         </table>
@@ -645,8 +652,8 @@
                 <figure class="text-center">
                     <img src="assets/images/fig_iou_matched_sensitivity.png" alt="Exact reference-box IoU-drop-matched center-only vs scale-only sensitivity on N=4,500" class="zoomable-fig w-full rounded-xl border border-slate-200/70 bg-white" onclick="openLightbox(this.src, this.alt)">
                     <figcaption class="text-xs text-slate-500 mt-2.5 text-left leading-relaxed">
-                        <span class="lang-en"><strong>Figure 3 (Flagship RQ2 Result):</strong> Exact reference-box IoU-drop-matched center-only $(c_x, c_y)$ vs. scale-only $(w, h)$ sensitivity under frozen clean encoder memory across all $N = 4,500$ scenes. Within the local refinement zone ($\Delta\mathrm{IoU}_{\mathrm{ref}} \le 0.50$), iterative refinement absorbs nearly all error on 6-layer R50VD; beyond $0.65$, center translation dominates (+10.96 pp on R18VD and +7.68 pp on R50VD at $\Delta\mathrm{IoU}_{\mathrm{ref}} = 0.80$).</span>
-                        <span class="lang-vi"><strong>Hình 3 (Phát hiện trọng tâm RQ2):</strong> So sánh khớp chính xác mức giảm IoU hộp tham chiếu giữa dịch tâm $(c_x, c_y)$ và đổi tỷ lệ $(w, h)$ khi đóng băng bộ nhớ sạch trên $N = 4.500$ ảnh. Trong vùng tinh chỉnh cục bộ ($\Delta\mathrm{IoU}_{\mathrm{ref}} \le 0,50$), decoder 6 tầng R50VD hấp thụ gần hết lỗi; từ $0,65$ trở lên, dịch tâm gây sụt giảm áp đảo (+10,96 pp trên R18VD và +7,68 pp trên R50VD tại mức $0,80$).</span>
+                        <span class="lang-en"><strong>Figure 3 (Flagship RQ2 Result):</strong> Exact reference-box IoU-drop-matched center-only $(c_x, c_y)$ vs. scale-only $(w, h)$ sensitivity under frozen clean encoder memory across all $N = 4,500$ scenes. Within $\Delta\mathrm{IoU}_{\mathrm{ref}} \le 0.50$, 6-layer R50VD absorbs errors within 1.1 pp (3-layer R18VD already loses 5.4 pp under center shifts); beyond $0.65$, center translation dominates (+10.96 pp on R18VD and +7.68 pp on R50VD at $\Delta\mathrm{IoU}_{\mathrm{ref}} = 0.80$).</span>
+                        <span class="lang-vi"><strong>Hình 3 (Phát hiện trọng tâm RQ2):</strong> So sánh khớp chính xác mức giảm IoU hộp tham chiếu giữa dịch tâm $(c_x, c_y)$ và đổi tỷ lệ $(w, h)$ khi đóng băng bộ nhớ sạch trên $N = 4.500$ ảnh. Trong vùng $\Delta\mathrm{IoU}_{\mathrm{ref}} \le 0,50$, R50VD 6 tầng hấp thụ lỗi trong 1,1 pp (R18VD 3 tầng đã mất 5,4 pp khi dịch tâm); từ $0,65$ trở lên, dịch tâm gây sụt giảm áp đảo (+10,96 pp trên R18VD và +7,68 pp trên R50VD tại mức $0,80$).</span>
                     </figcaption>
                 </figure>
 
@@ -705,8 +712,8 @@
                         <figure class="text-center">
                             <img src="assets/images/fig6_attention_scattering_comparison.png" alt="Deformable cross-attention entropy vs spatial sampling GT hit rate" class="zoomable-fig w-full rounded-xl border border-slate-200/70 bg-white" onclick="openLightbox(this.src, this.alt)">
                             <figcaption class="text-[11px] text-slate-500 mt-2 text-left">
-                                <span class="lang-en"><strong>Figure 2:</strong> Sparse 12-key entropy stays within &plusmn;0.02 (TOST $p < 10^{-4}$), while spatial GT hit rate drops 62.99%&rarr;43.80% (R18) and 62.13%&rarr;45.56% (R50).</span>
-                                <span class="lang-vi"><strong>Hình 2:</strong> Entropy 12 khóa ổn định trong &plusmn;0,02 (TOST $p < 10^{-4}$), nhưng tỷ lệ trúng GT của điểm lấy mẫu tụt mạnh 62,99%&rarr;43,80% (R18) và 62,13%&rarr;45,56% (R50).</span>
+                                <span class="lang-en"><strong>Figure 2:</strong> Sparse 12-key entropy stays within &plusmn;0.02 under AQSM (TOST $p < 10^{-4}$; Query Vanishing shifts R18VD by $+0.034$), while spatial GT hit rate drops 62.99%&rarr;43.80% (R18) and 62.13%&rarr;45.56% (R50).</span>
+                                <span class="lang-vi"><strong>Hình 2:</strong> Entropy 12 khóa ổn định trong &plusmn;0,02 dưới AQSM (TOST $p < 10^{-4}$; Query Vanishing tăng $+0,034$ trên R18VD), nhưng tỷ lệ trúng GT của điểm lấy mẫu tụt mạnh 62,99%&rarr;43,80% (R18) và 62,13%&rarr;45,56% (R50).</span>
                             </figcaption>
                         </figure>
                     </div>
@@ -722,8 +729,8 @@
                     <span class="lang-vi">Mục 6.2 &bull; Phạm vi đa kiến trúc</span>
                 </span>
                 <h2 class="text-2xl font-extrabold text-slate-900 font-heading mt-1">
-                    <span class="lang-en">Seven-Checkpoint Cross-Architecture Comparison (N = 4,500)</span>
-                    <span class="lang-vi">Đối Chiếu Bảy Checkpoint Đa Kiến Trúc (N = 4.500)</span>
+                    <span class="lang-en">Five Dynamic-Selection Checkpoints Plus Two Reference Baselines (N = 4,500)</span>
+                    <span class="lang-vi">Năm Checkpoint Chọn Lọc Động &amp; Hai Baseline Tham Chiếu (N = 4.500)</span>
                 </h2>
             </div>
 
@@ -859,10 +866,10 @@
                         </h3>
                     </div>
                     <ul class="text-xs sm:text-sm text-slate-600 space-y-2 list-disc list-inside leading-relaxed">
-                        <li class="lang-en">Prioritize <strong>encoder-memory feature stability</strong> via adversarial training or representation regularization.</li>
-                        <li class="lang-vi">Ưu tiên <strong>ổn định đặc trưng bộ nhớ encoder</strong> qua huấn luyện đối kháng hoặc điều chuẩn biểu diễn.</li>
-                        <li class="lang-en">Prioritize <strong>reference-center $(c_x, c_y)$ anchoring &amp; spatial anchor diversity</strong> (and deeper refinement where latency allows) over top-$K$ slot-order invariance.</li>
-                        <li class="lang-vi">Ưu tiên <strong>neo tâm tham chiếu $(c_x, c_y)$ &amp; đa dạng hóa anchor không gian</strong> (cùng độ sâu tinh chỉnh lặp khi ngân sách độ trễ cho phép) thay vì ép bất biến thứ tự khe top-$K$.</li>
+                        <li class="lang-en">Prioritize <strong>encoder-memory feature stability</strong> via adversarial training or representation regularization as the primary lever.</li>
+                        <li class="lang-vi">Ưu tiên <strong>ổn định đặc trưng bộ nhớ encoder</strong> qua huấn luyện đối kháng hoặc điều chuẩn biểu diễn làm đòn bẩy chính.</li>
+                        <li class="lang-en">As secondary decoder-side considerations when memory is partially preserved, prioritize <strong>reference-center $(c_x, c_y)$ anchoring &amp; spatial anchor diversity</strong> (and deeper refinement where latency allows) over top-$K$ slot-order invariance.</li>
+                        <li class="lang-vi">Ở phía decoder khi bộ nhớ được bảo toàn một phần, ưu tiên <strong>neo tâm tham chiếu $(c_x, c_y)$ &amp; đa dạng hóa anchor không gian</strong> (cùng độ sâu tinh chỉnh lặp khi độ trễ cho phép) thay vì ép bất biến thứ tự khe top-$K$.</li>
                     </ul>
                 </div>
             </div>
