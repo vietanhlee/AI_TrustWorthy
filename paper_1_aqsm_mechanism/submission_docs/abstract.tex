@@ -1,0 +1,14 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{amsmath}
+\pagestyle{empty}
+\begin{document}
+\section*{Abstract}
+\textbf{Title:} Encoder Memory Distortion and Query-Selection Diagnostics Under White-Box Perturbations in Real-Time Detection Transformers
+
+\vspace{8pt}
+\noindent Real-Time Detection Transformers (RT-DETR) replace Non-Maximum Suppression with dynamic $8,400\to 300$ encoder-to-decoder query selection, raising whether selection-stage telemetry tracks adversarial accuracy loss independently of upstream encoder feature distortion. We evaluate $N=4,500$ COCO \texttt{val2017} scenes on RT-DETR-R18VD and RT-DETR-R50VD, complemented by a seven-checkpoint benchmark ($N=4,500$) and an 11-family, six-budget sweep ($N=500$) incorporating published and objective-matched attacks. Three findings emerge. \textit{First}, encoder feature drift and selection turnover are moderately correlated ($r=0.50$--$0.82$), so turnover adds negligible per-image predictive power over memory drift (indistinguishable from zero at unsaturated $\epsilon=0.5/255$), while scalar telemetry leaves $43\%$--$71\%$ of per-image variance unexplained in unsaturated regimes and $82\%$--$88\%$ under severe floor compression ($N=4,500$, $\epsilon=16/255$) even with nonlinear gradient boosting. \textit{Second}, because dynamic selection maximizes class-agnostic objectness and turnover tracks only anchor indices whereas mAP is class-aware, turnover frequently inverts attack severity across distinct objectives: excluding non-adversarial controls, $24.5\%$--$31.0\%$ of within-budget attack pairs invert at a $\ge 2$ pp margin ($3.5\times$--$6.7\times$ the rate of encoder cosine drift), including $6/6$ same-surface decoder pairs (TOG-Vanishing vs.\ DAG). Matching the exact BCE loss across encoder and decoder lowers inversions to $0/6$ and $2/6$, suggesting objective design plays a substantial role alongside attack surface. \textit{Third}, under frozen encoder memory, iterative refinement absorbs local reference errors ($\Delta\mathrm{IoU}_{\mathrm{ref}}\le 0.50$), whereas center translation inflicts consistently larger absolute mAP@50 losses than scale shifts at matched IoU drops ($\Delta\mathrm{IoU}_{\mathrm{ref}}=0.80$: $+10.96$ and $+7.68$ pp pooled gaps).
+
+\vspace{8pt}
+\noindent\textbf{Keywords:} Detection Transformer; Object Detection Robustness; Dynamic Query Selection; Encoder Feature Distortion; Adversarial Perturbation Analysis
+\end{document}
