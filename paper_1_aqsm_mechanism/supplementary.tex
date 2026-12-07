@@ -1,0 +1,387 @@
+\documentclass[a4paper,fleqn,doubleblind]{cas-sc}
+
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage{enumitem}
+\setlist{noitemsep,topsep=3pt,parsep=0pt,partopsep=0pt}
+\setlength{\bibsep}{0.5pt}
+
+\usepackage{tabularx}
+\usepackage[section]{placeins}
+\usepackage{url}
+\renewcommand{\sfdefault}{lmss}
+\usepackage[protrusion=true,expansion=false]{microtype}
+
+\ExplSyntaxOn
+\bool_gset_true:N \g_stm_nologo_bool
+\ExplSyntaxOff
+\let\printorcid\relax
+
+\renewcommand{\topfraction}{0.90}
+\renewcommand{\bottomfraction}{0.85}
+\renewcommand{\textfraction}{0.08}
+\renewcommand{\floatpagefraction}{0.65}
+\setcounter{topnumber}{4}
+\setcounter{bottomnumber}{3}
+\setcounter{totalnumber}{6}
+
+\setcounter{table}{0}
+\renewcommand{\thetable}{S.\arabic{table}}
+\renewcommand{\theHtable}{S.\arabic{table}}
+\setcounter{figure}{0}
+\renewcommand{\thefigure}{S.\arabic{figure}}
+\renewcommand{\theHfigure}{S.\arabic{figure}}
+\setcounter{equation}{0}
+\renewcommand{\theequation}{S.\arabic{equation}}
+\renewcommand{\theHequation}{S.\arabic{equation}}
+\renewcommand{\thesection}{S\arabic{section}}
+
+\begin{document}
+\let\WriteBookmarks\relax
+
+\shorttitle{Supplementary Material: Encoder Memory Distortion and Query-Selection Diagnostics in RT-DETR}
+\shortauthors{}
+
+\title[mode=title]{Supplementary Material: Encoder Memory Distortion and Query-Selection Diagnostics Under White-Box Perturbations in Real-Time Detection Transformers}
+
+\author[1]{Viet-Anh Le}
+\author[1]{Thuy-Quynh Thi Dao}
+\author[1]{Trong-Khanh Nguyen}
+\affiliation[1]{organization={Faculty of Information Technology 1, Posts and Telecommunications Institute of Technology},
+            addressline={Km10 Nguyen Trai Street, Ha Dong District},
+            city={Hanoi},
+            postcode={100000},
+            country={Vietnam}}
+
+\begin{abstract}
+This Supplementary Material provides complete archival tables and ancillary operational checks supporting the main manuscript: (i) full mAP@50 and mAP@50:95 values for the three core baselines across the six-budget sweep (Section~\ref{sec:supp_core_sweep}); (ii) ancillary operational boundary checks---Proposal-Flooding Sponge RTX~4090 CUDA-event latency, disjointly calibrated reference-free scalar watchdogs under white-box adaptive evasion, and zero-shot Static Query Augmentation (Section~\ref{sec:supp_operational}); and (iii) complete perturbation provenance, statistical audit summaries, and software/CLI reproducibility inventory (Section~\ref{sec:supp_repro}).
+\end{abstract}
+
+\maketitle
+
+% =====================================================================
+\section{Core-Baseline Six-Budget Sweep Breakdown (mAP@50 and mAP@50:95)}
+\label{sec:supp_core_sweep}
+Table~\ref{tab:supp_matched_budget} complements the six-budget plots and the complete 11-family mAP@50/turnover matrix in the main manuscript by listing exact mAP@50:95 values alongside mAP@50, relative drop, and unweighted Top-300 turnover for End-to-End PGD, AQSM, and Query Vanishing ($T=20$, $N=500$).
+
+\begin{table}[pos=!htbp]
+\centering
+\renewcommand{\arraystretch}{0.85}
+\caption{Six-budget matched-schedule sweep ($T=20$, $N=500$) reporting mAP@50 (mAP@50:95) and relative drop / Top-300 unweighted turnover for all three core baselines on RT-DETR-R18VD (clean mAP@50 $=66.05\%$) and RT-DETR-R50VD (clean mAP@50 $=72.34\%$).}
+\label{tab:supp_matched_budget}
+{\setlength{\tabcolsep}{4pt}\scriptsize
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{llcccc}
+\toprule
+\textbf{Checkpoint} & \textbf{$\epsilon$} & \textbf{Metric} & \textbf{End-to-End PGD} & \textbf{AQSM} & \textbf{Query Vanishing} \\
+\midrule
+\multirow{12}{*}{\makecell[l]{R18VD\\($N=500$)}} & \multirow{2}{*}{$0.5/255$} & mAP@50 (mAP@50:95) & 13.46\% (6.55\%) & 35.89\% (25.13\%) & 26.89\% (18.62\%) \\
+& & Rel.\ drop / Turnover & $-79.62\%$ / 42.86\% & $-45.65\%$ / 49.72\% & $-59.29\%$ / 38.81\% \\
+& \multirow{2}{*}{$1/255$} & mAP@50 (mAP@50:95) & 6.67\% (2.48\%) & 20.60\% (13.57\%) & 12.31\% (7.92\%) \\
+& & Rel.\ drop / Turnover & $-89.89\%$ / 53.71\% & $-68.81\%$ / 63.97\% & $-81.37\%$ / 50.75\% \\
+& \multirow{2}{*}{$2/255$} & mAP@50 (mAP@50:95) & 2.46\% (0.93\%) & 12.78\% (7.75\%) & 5.12\% (3.40\%) \\
+& & Rel.\ drop / Turnover & $-96.27\%$ / 62.86\% & $-80.66\%$ / 72.91\% & $-92.24\%$ / 58.11\% \\
+& \multirow{2}{*}{$4/255$} & mAP@50 (mAP@50:95) & 1.00\% (0.29\%) & 8.23\% (4.69\%) & 4.02\% (2.44\%) \\
+& & Rel.\ drop / Turnover & $-98.49\%$ / 69.09\% & $-87.54\%$ / 77.08\% & $-93.92\%$ / 62.60\% \\
+& \multirow{2}{*}{$8/255$} & mAP@50 (mAP@50:95) & 0.44\% (0.09\%) & 3.97\% (2.23\%) & 2.40\% (1.57\%) \\
+& & Rel.\ drop / Turnover & $-99.33\%$ / 75.05\% & $-93.99\%$ / 80.46\% & $-96.37\%$ / 66.42\% \\
+& \multirow{2}{*}{$16/255$} & mAP@50 (mAP@50:95) & 0.32\% (0.09\%) & 3.84\% (2.02\%) & 1.31\% (0.62\%) \\
+& & Rel.\ drop / Turnover & $-99.52\%$ / 76.88\% & $-94.19\%$ / 83.39\% & $-98.02\%$ / 69.42\% \\
+\midrule
+\multirow{12}{*}{\makecell[l]{R50VD\\($N=500$)}} & \multirow{2}{*}{$0.5/255$} & mAP@50 (mAP@50:95) & 20.58\% (10.90\%) & 45.90\% (32.46\%) & 37.81\% (26.58\%) \\
+& & Rel.\ drop / Turnover & $-71.55\%$ / 42.83\% & $-36.55\%$ / 47.52\% & $-47.74\%$ / 38.72\% \\
+& \multirow{2}{*}{$1/255$} & mAP@50 (mAP@50:95) & 13.59\% (5.95\%) & 32.84\% (22.42\%) & 19.08\% (12.43\%) \\
+& & Rel.\ drop / Turnover & $-81.21\%$ / 52.07\% & $-54.60\%$ / 61.54\% & $-73.62\%$ / 49.66\% \\
+& \multirow{2}{*}{$2/255$} & mAP@50 (mAP@50:95) & 9.32\% (3.56\%) & 23.03\% (15.17\%) & 12.18\% (7.44\%) \\
+& & Rel.\ drop / Turnover & $-87.12\%$ / 58.46\% & $-68.16\%$ / 68.19\% & $-83.16\%$ / 55.17\% \\
+& \multirow{2}{*}{$4/255$} & mAP@50 (mAP@50:95) & 5.60\% (1.75\%) & 18.77\% (11.66\%) & 7.72\% (4.40\%) \\
+& & Rel.\ drop / Turnover & $-92.26\%$ / 64.43\% & $-74.05\%$ / 72.71\% & $-89.33\%$ / 60.53\% \\
+& \multirow{2}{*}{$8/255$} & mAP@50 (mAP@50:95) & 2.99\% (0.99\%) & 10.90\% (6.27\%) & 6.99\% (4.15\%) \\
+& & Rel.\ drop / Turnover & $-95.86\%$ / 68.75\% & $-84.94\%$ / 76.09\% & $-90.34\%$ / 64.88\% \\
+& \multirow{2}{*}{$16/255$} & mAP@50 (mAP@50:95) & 2.34\% (0.66\%) & 9.28\% (5.18\%) & 4.08\% (1.96\%) \\
+& & Rel.\ drop / Turnover & $-96.76\%$ / 70.55\% & $-87.18\%$ / 78.91\% & $-94.36\%$ / 68.41\% \\
+\bottomrule
+\end{tabular}%
+}}
+\end{table}
+
+\FloatBarrier
+% =====================================================================
+\section{Ancillary Operational Boundary Checks: Latency, Scalar Watchdogs, and Zero-Shot SQA}
+\label{sec:supp_operational}
+
+Under the same benchmark protocol \citep{carlini2019evaluating,tramer2020adaptive}, this section documents three ancillary operational checks whose outcomes are bounded or null: fixed-$N_q$ forward latency under Proposal-Flooding Sponge, disjointly calibrated reference-free scalar watchdogs ($N_{\mathrm{cal}}=500$ clean calibration scenes held out from the $5,000$-image COCO \texttt{val2017} split) under white-box adaptive evasion, and zero-shot Static Query Augmentation (SQA).
+
+\paragraph{Proposal-Flooding Sponge and Fixed-Query Forward Latency (Table~\ref{tab:supp_latency})}
+To stress runtime latency, \textit{Proposal-Flooding Sponge} maximizes mean top-class confidence across all $N_q = 300$ decoder queries under the identical $\ell_\infty$ schedule ($\epsilon=16/255, T=15, \alpha=2/255$):
+\begin{equation}
+\mathcal{L}_{\mathrm{sponge}}(X + \delta) = - \frac{1}{N_q} \sum_{i=1}^{N_q} \max_c \sigma\left(\hat{L}_{i,c}^{(L)}(X + \delta)\right).
+\label{eq:supp_lsponge}
+\end{equation}
+Consistent with fixed-shape tensor execution ($N_q=300$, no NMS), RTX~4090 FP32 CUDA-event timings ($N=4,500$ clean passes) show that dynamic $8,400\to 300$ selection takes only $0.60\pm 0.07$ ms ($3.42\%$ of $17.70\pm 1.10$ ms stage-profiled total, $56.50$ FPS) on R18VD and $0.57\pm 0.05$ ms ($2.06\%$ of $27.82\pm 1.30$ ms stage-profiled total, $35.95$ FPS) on R50VD (the $\sim 2.0$ ms gap between R50VD's stage-profiled total of $27.82$ ms and its interleaved end-to-end \texttt{model(image)} time of $25.86$ ms reflects explicit inter-stage CUDA synchronization events). Across $100$ interleaved scenes ($N_{\mathrm{runs}}=100$), inflating active detections $19.6\times$ (R18VD: $8.40\to 164.78$ boxes) and $15.0\times$ (R50VD: $8.34\to 124.74$ boxes) keeps \texttt{model(image)} forward latency equivalent within $\pm 1.0$ ms ($\Delta = -0.042$ ms, 95\% CI $[-0.148, +0.066]$ ms on R18VD; $\Delta = -0.005$ ms, $[-0.019, +0.010]$ ms on R50VD; paired TOST $p < 10^{-4}$), while candidate-capped GPU RetinaNet-R50-FPN-v2 (\texttt{topk\_candidates=1000}) rises by $+0.37$ ms ($18.99\to 19.35$ ms, $+1.94\%$). Note that these CUDA-event timings measure GPU \texttt{model(image)} execution rather than downstream CPU serialization, tracking, or visualization pipelines.
+
+\paragraph{Reference-Free Scalar Watchdogs and Adaptive Evasion (Tables~\ref{tab:supp_defense}--\ref{tab:supp_adaptive} and Figure~\ref{fig:supp_defense})}
+Fitting nominal $\alpha=5.0\%$ two-sided quantile cutoffs on the strictly disjoint clean calibration pool ($N_{\mathrm{cal}}=500$), we evaluate four reference-free monitors across $N_{\mathrm{test}}=4,500$ scenes: \textbf{Encoder Selection Monitor (ESM)}, \textbf{Spatial Consistency Monitor (SCM)}, \textbf{Encoder Memory Monitor (EMM)}, and \textbf{Active-Box Watchdog (BCM)}. Each single-feature monitor maps a scalar statistic $z(X)$ to $q(z) = 2\left|\hat{F}_{\mathrm{cal}}(z) - 0.5\right| \in [0, 1]$ using the empirical mid-rank CDF $\hat{F}_{\mathrm{cal}}$, and two-feature monitors fuse channels via $S(X) = \max(q(z_1), q(z_2))$ at the $(1-\alpha)=95\%$ empirical quantile:
+\begin{itemize}
+    \item \textbf{ESM:} Fuses Dropoff Ratio $D(X)=(s_{(1)}^{\mathrm{enc}}+10^{-4})/(s_{(N_q)}^{\mathrm{enc}}+10^{-4})$ and selection mean margin $M_{\mathrm{sel}}(X)=\frac{1}{N_q}\sum_{r=1}^{N_q} s_{(r)}^{\mathrm{enc}} - \frac{1}{N_a-N_q}\sum_{r=N_q+1}^{N_a} s_{(r)}^{\mathrm{enc}}$.
+    \item \textbf{SCM:} Fuses initial-reference spatial dispersion $\frac{1}{N_q}\sum_{q=1}^{N_q}\|\mathbf{c}_q^{\mathrm{init}} - \bar{\mathbf{c}}^{\mathrm{init}}\|_2$ and center refinement drift $\frac{1}{N_q}\sum_{q=1}^{N_q}\allowbreak\|\mathbf{c}_q^{\mathrm{pred}} - \mathbf{c}_q^{\mathrm{init}}\|_2$.
+    \item \textbf{EMM:} Fuses fine-to-coarse encoder norm ratio $\overline{\|\mathbf{h}_{S_3}\|_2} / (\overline{\|\mathbf{h}_{S_5}\|_2} + 10^{-6})$ and relative neighbor roughness $\frac{1}{2}(\overline{\|\Delta_x \mathbf{h}_{S_3}\|_2} + \overline{\|\Delta_y \mathbf{h}_{S_3}\|_2}) / (\overline{\|\mathbf{h}_{S_3}\|_2} + 10^{-6})$ on $S_3$.
+    \item \textbf{BCM:} Counts active detections $N_{\mathrm{act}}(X) = |\{q : \max_c \sigma(\hat{L}_{q,c}^{(L)}) \ge 0.35\}|$, evaluated with both two-sided $[\alpha/2, 1-\alpha/2]$ and upper-tail $(1-\alpha)$ quantiles.
+    \item \textbf{Adaptive and Joint Evasion:} White-box adaptive PGD ($T=15, \epsilon=16/255, \alpha=2/255$, $N=500$) minimizes $\mathcal{L}_{\mathrm{task}} + \lambda \mathcal{L}_{\mathrm{mon}}$, where $\mathcal{L}_{\mathrm{mon}}$ applies squared hinge penalties driving differentiable monitor features back inside their clean calibration intervals. \textit{Raw Bypass} reaches $79.0\%$--$100.0\%$ on standalone monitors and $79.6\%$--$82.2\%$ on the four-channel Max-OR Ensemble; requiring simultaneous attack effectiveness (\textit{Joint Evasion}: bypass \textit{and} $\ge 50\%$ per-image $\mathrm{AP@50}$ drop) yields $47.6\%$--$90.6\%$ on standalone monitors and $41.0\%$--$56.2\%$ on the Ensemble.
+\end{itemize}
+
+\paragraph{Zero-Shot Static Query Augmentation (Table~\ref{tab:supp_sqa})}
+Appending $N_{\mathrm{static}} = 30$ uniform-grid static queries ($N_q = 330$; $5\times 6$ grid in $[0.12,0.88]^2$, $w=h=0.25$, evaluated in raw coordinates and inverse-sigmoid logit calibration with $\mathcal{N}(0,0.02^2)$ or RBF-interpolated encoder memory content embeddings) without decoder retraining ($N=4,500$) alters clean mAP@50 by $+0.02$ / $-0.02$ pp, stationary AQSM mAP@50 by $\le 0.09$ pp ($3.25\%\to 3.25\%$--$3.28\%$ on R18VD; $6.49\%\to 6.52\%$--$6.58\%$ on R50VD), and End-to-End PGD mAP@50 by $\le 0.03$ pp, with $+2.67\%$ / $+1.87\%$ batched forward overhead; whether joint decoder fine-tuning improves robustness remains open.
+
+\begin{figure}[pos=!htbp,align=\centering]
+\centering
+\includegraphics[height=4.0cm,keepaspectratio]{fig/fig8_defense_evaluation.pdf}
+\caption{RT-DETR-R18VD runtime-monitor and zero-shot SQA checks ($N_{\mathrm{cal}}=500$ disjoint calibration, $N_{\mathrm{test}}=4,500$ stationary evaluation, $N=500$ adaptive evasion sweep): (a) stationary ESM detection TPR, (b) adaptive ESM evasion across $\lambda$, and (c) stationary and adaptive SQA controls.}
+\label{fig:supp_defense}
+\end{figure}
+
+\begin{table}[pos=!htbp]
+\centering
+\caption{NVIDIA GeForce RTX~4090 FP32 CUDA-event forward-pass timing ($640 \times 640$) across RT-DETR-R18VD, RT-DETR-R50VD, and candidate-capped GPU RetinaNet-R50-FPN-v2 (\texttt{topk\_candidates=1000}), showing $N=4,500$ clean stage breakdowns and 100-scene interleaved stress tests ($N_{\mathrm{runs}} = 100$).}
+\label{tab:supp_latency}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{llcccc}
+\toprule
+\textbf{Model} & \textbf{Stage / Interleaved Condition (100 Scenes)} & \textbf{Mean $\pm$ Std (ms)} & \textbf{Median / P95 (ms)} & \textbf{Share (\%) or FPS} & \textbf{Mean Active Boxes / Note} \\
+\midrule
+\multirow{9}{*}{RT-DETR-R18VD} & Stage: Backbone & $4.75 \pm 0.38$ & 4.71 / 5.22 & 26.84\% share & Feature extraction \\
+& Stage: Hybrid Encoder & $6.52 \pm 0.45$ & 6.45 / 7.21 & 36.81\% share & Multi-scale fusion \\
+& Stage: Dynamic Query Selection & $0.60 \pm 0.07$ & 0.59 / 0.73 & 3.42\% share & $8,400\to 300$ top-$K$ \\
+& Stage: Deformable Decoder (3 layers) & $5.59 \pm 0.31$ & 5.54 / 5.96 & 31.56\% share & Fixed $N_q = 300$ \\
+& \textbf{Stage Total ($N_{\mathrm{runs}}=4,500$)} & $\mathbf{17.70 \pm 1.10}$ & 17.52 / 19.33 & \textbf{56.50 FPS} & Peak VRAM: 4,527.63 MB \\
+\cmidrule{2-6}
+& Interleaved: Clean Baseline & $17.93 \pm 0.62$ & 17.95 / 18.90 & 55.78 FPS & 8.40 boxes ($\tau \ge 0.35$) \\
+& Interleaved: AQSM ($\epsilon = 16/255$) & $17.91 \pm 0.67$ & 17.79 / 19.14 & 55.84 FPS & 19.85 boxes ($-0.018$ ms) \\
+& Interleaved: End-to-End PGD & $17.90 \pm 0.67$ & 17.75 / 19.14 & 55.85 FPS & 44.05 boxes ($-0.022$ ms) \\
+& Interleaved: Proposal-Flooding Sponge & $17.88 \pm 0.66$ & 17.76 / 19.16 & 55.92 FPS & 164.78 boxes ($\Delta = -0.042$ ms) \\
+\midrule
+\multirow{9}{*}{RT-DETR-R50VD} & Stage: Backbone & $10.11 \pm 0.48$ & 9.99 / 10.74 & 36.35\% share & ResNet-50 VD \\
+& Stage: Hybrid Encoder & $6.12 \pm 0.57$ & 6.02 / 6.62 & 22.02\% share & Multi-scale fusion \\
+& Stage: Dynamic Query Selection & $0.57 \pm 0.05$ & 0.56 / 0.65 & 2.06\% share & $8,400\to 300$ top-$K$ \\
+& Stage: Deformable Decoder (6 layers) & $10.77 \pm 0.41$ & 10.68 / 11.11 & 38.72\% share & Fixed $N_q = 300$ \\
+& \textbf{Stage Total ($N_{\mathrm{runs}}=4,500$)} & $\mathbf{27.82 \pm 1.30}$ & 27.50 / 29.37 & \textbf{35.95 FPS} & Peak VRAM: 4,727.81 MB \\
+\cmidrule{2-6}
+& Interleaved: Clean Baseline & $25.86 \pm 0.07$ & 25.85 / 26.00 & 38.67 FPS & 8.34 boxes ($\tau \ge 0.35$) \\
+& Interleaved: AQSM ($\epsilon = 16/255$) & $25.86 \pm 0.07$ & 25.84 / 25.97 & 38.68 FPS & 14.09 boxes ($-0.005$ ms) \\
+& Interleaved: End-to-End PGD & $25.85 \pm 0.07$ & 25.83 / 25.96 & 38.69 FPS & 36.92 boxes ($-0.014$ ms) \\
+& Interleaved: Proposal-Flooding Sponge & $25.86 \pm 0.06$ & 25.85 / 25.97 & 38.68 FPS & 124.74 boxes ($\Delta = -0.005$ ms) \\
+\midrule
+\multirow{2}{*}{\makecell[l]{RetinaNet-R50-FPN-v2\\(Capped GPU NMS)}} & Interleaved: Clean Baseline & $18.99 \pm 0.90$ & 18.92 / 20.09 & 52.67 FPS & 124.21 boxes (R50 run: 18.73 ms) \\
+& Interleaved: Proposal-Flooding Sponge & $19.35 \pm 0.68$ & 19.25 / 20.21 & 51.67 FPS & 187.19 boxes ($+0.368$ ms; capped NMS) \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\begin{table}[pos=!htbp]
+\centering
+\caption{Stationary monitor ($N_{\mathrm{cal}}=500$ disjoint calibration, $N_{\mathrm{test}}=4,500$) and white-box adaptive evasion ($N=500$) results for ESM, SCM, EMM, BCM, and their four-channel Max-OR Ensemble. Bracketed clean FPR ranges are Wilson 95\% binomial intervals.}
+\label{tab:supp_defense}
+{\setlength{\tabcolsep}{3pt}\scriptsize
+\textbf{A. Stationary monitor evaluation ($N_{\mathrm{cal}}=500$, $N_{\mathrm{test}}=4,500$)}\par\vspace{3pt}
+\begin{tabularx}{\textwidth}{@{}p{1.0cm}X p{2.35cm}r r p{1.7cm}r@{}}
+\toprule
+\textbf{Model} & \textbf{Monitor (Held-Out Clean FPR, \%)} & \textbf{Perturbation} & \textbf{TPR (\%)} & \textbf{AUROC} & \textbf{Mean Score / Boxes} & \textbf{mAP@50 (\%)} \\
+\midrule
+R18VD & ESM (5.13 [4.5, 5.8]) & AQSM & 45.89 & 0.8039 & 0.8381 & 3.25 \\
+& & Query Vanishing & 15.51 & 0.7073 & 0.7604 & 0.75 \\
+& & End-to-End PGD & 65.00 & 0.8985 & 0.9198 & 0.14 \\
+& SCM (6.00 [5.3, 6.7]) & AQSM & 14.76 & 0.6453 & 0.7783 & 3.25 \\
+& & Query Vanishing & 4.56 & 0.4944 & 0.6714 & 0.75 \\
+& & End-to-End PGD & 20.78 & 0.7292 & 0.8393 & 0.14 \\
+& EMM (4.51 [3.9, 5.2]) & AQSM & 45.53 & 0.8451 & 0.8966 & 3.25 \\
+& & Query Vanishing & 22.02 & 0.7114 & 0.8033 & 0.75 \\
+& & End-to-End PGD & 30.11 & 0.8280 & 0.8867 & 0.14 \\
+& BCM, two-sided (13.09 [12.1, 14.1]) & AQSM & 25.56 & 0.6849 & 19.62 boxes & 3.25 \\
+& & Query Vanishing & 83.16 & 0.8724 & 0.76 boxes & 0.75 \\
+& & End-to-End PGD & 82.60 & 0.9499 & 46.08 boxes & 0.14 \\
+& BCM, upper-tail (6.07) & AQSM & 34.96 & 0.8034 & 19.62 boxes & 3.25 \\
+& & Query Vanishing & 0.00 & 0.0611 & 0.76 boxes & 0.75 \\
+& & End-to-End PGD & 88.40 & 0.9693 & 46.08 boxes & 0.14 \\
+\addlinespace[2pt]
+R50VD & ESM (4.38 [3.8, 5.0]) & AQSM & 24.29 & 0.6916 & 0.7418 & 6.49 \\
+& & Query Vanishing & 10.47 & 0.6594 & 0.7194 & 2.78 \\
+& & End-to-End PGD & 37.69 & 0.8430 & 0.8714 & 1.34 \\
+& SCM (5.29 [4.7, 6.0]) & AQSM & 14.31 & 0.6120 & 0.7391 & 6.49 \\
+& & Query Vanishing & 2.73 & 0.4347 & 0.6083 & 2.78 \\
+& & End-to-End PGD & 13.40 & 0.6598 & 0.7777 & 1.34 \\
+& EMM (4.60 [4.0, 5.3]) & AQSM & 24.22 & 0.8409 & 0.9067 & 6.49 \\
+& & Query Vanishing & 22.31 & 0.8227 & 0.8948 & 2.78 \\
+& & End-to-End PGD & 33.07 & 0.9036 & 0.9462 & 1.34 \\
+& BCM, two-sided (14.20 [13.2, 15.3]) & AQSM & 13.96 & 0.5722 & 14.47 boxes & 6.49 \\
+& & Query Vanishing & 68.27 & 0.7698 & 1.33 boxes & 2.78 \\
+& & End-to-End PGD & 71.80 & 0.9079 & 35.28 boxes & 1.34 \\
+& BCM, upper-tail (6.76) & AQSM & 17.71 & 0.7008 & 14.47 boxes & 6.49 \\
+& & Query Vanishing & 0.00 & 0.1090 & 1.33 boxes & 2.78 \\
+& & End-to-End PGD & 79.53 & 0.9382 & 35.28 boxes & 1.34 \\
+\bottomrule
+\end{tabularx}
+\vspace{6pt}\par
+\textbf{B. White-box adaptive evasion summary ($N=500$ held-out test scenes)}\par\vspace{3pt}
+\begin{tabularx}{\textwidth}{@{}l l l r r >{\raggedright\arraybackslash}X r@{}}
+\toprule
+\textbf{Model} & \textbf{Target} & \textbf{$\lambda$} & \textbf{Detection TPR (\%)} & \textbf{Raw Bypass (\%)} & \textbf{Joint / Conditional Evasion (\%)} & \textbf{Post-Attack mAP@50 (\%)} \\
+\midrule
+R18VD & ESM & 0.2--2.0 & 0.00--0.80 & 99.20--100.00 & Joint: 67.0--72.4; Cond.: 0.6--1.8 & 8.00--11.10 \\
+& SCM & 0.5--2.0 & 2.40--5.20 & 94.80--97.60 & Joint: 86.0--89.4; Cond.: 52.6--54.2 & 0.76--1.41 \\
+& EMM & 0.5--2.0 & 0.40--1.80 & 98.20--99.60 & Joint: 87.8--90.6; Cond.: 51.6--56.0 & 0.68--1.09 \\
+& BCM & 0.5--2.0 & 14.20--21.00 & 79.00--85.80 & Joint: 74.6--81.8; 16.95--18.27 boxes & 0.38--0.46 \\
+& Ensemble & 1.0, 2.0 & 18.20--20.40 & 79.60--81.80 & Joint: 51.6--56.2; 7.32--7.53 boxes & 10.59--11.20 \\
+R50VD & ESM & 0.2--2.0 & 0.00--0.20 & 99.80--100.00 & Joint: 47.6--54.8; Cond.: 0.0--0.4 & 17.89--21.77 \\
+& SCM & 0.5--2.0 & 1.60--2.20 & 97.80--98.40 & Joint: 80.8--81.2; Cond.: 27.0--27.6 & 2.49--3.62 \\
+& EMM & 0.5--2.0 & 0.80--1.00 & 99.00--99.20 & Joint: 80.8--82.0; Cond.: 26.6--27.6 & 3.10--4.08 \\
+& BCM & 0.5--2.0 & 7.20--19.00 & 81.00--92.80 & Joint: 71.4--81.6; 19.46--20.83 boxes & 3.25--3.84 \\
+& Ensemble & 1.0, 2.0 & 17.80--18.20 & 81.80--82.20 & Joint: 41.0--42.8; 7.46--7.50 boxes & 21.03--21.89 \\
+\bottomrule
+\end{tabularx}\par\vspace{2pt}
+\footnotesize Measured four-channel logical-OR clean FPR (using two-sided BCM) is 21.71\% (R18VD) and 21.91\% (R50VD), below the Boole union bounds of 28.73\% and 28.47\%.}
+\end{table}
+
+\begin{table}[pos=!htbp]
+\centering
+\caption{Per-$\lambda$ white-box adaptive evasion breakdowns on held-out test scenes ($N=500$) for RT-DETR-R18VD and RT-DETR-R50VD.}
+\label{tab:supp_adaptive}
+{\setlength{\tabcolsep}{4pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{llcccc}
+\toprule
+\textbf{Model} & \textbf{Adaptive Watchdog Sweep} & \textbf{Detected TPR (\%)} & \textbf{Raw Bypass (\%)} & \textbf{Joint Ev.\ / Active Boxes} & \textbf{Post mAP@50} \\
+\midrule
+\multirow{5}{*}{\makecell[l]{R18VD\\($N=500$)}} & Adaptive ESM ($\lambda = 0.2 / 0.5 / 1.0 / 2.0$) & 0.60 / 0.00 / 0.80 / 0.00 & 99.20--100.00\% & Joint: 67.0--72.4\% & 8.00--11.10\% \\
+& Adaptive SCM ($\lambda = 0.5 / 1.0 / 2.0$) & 3.80 / 5.20 / 2.40 & 94.80--97.60\% & Joint: 86.0--89.4\% & 0.76--1.41\% \\
+& Adaptive EMM ($\lambda = 0.5 / 1.0 / 2.0$) & 1.80 / 0.80 / 0.40 & 98.20--99.60\% & Joint: 87.8--90.6\% & 0.68--1.09\% \\
+& Adaptive BCM ($\lambda = 0.5 / 1.0 / 2.0$) & 21.00 / 15.40 / 14.20 & 79.00--85.80\% & Joint: 74.6--81.8\% ($17.0$--$18.3$ box) & 0.38--0.46\% \\
+& Adaptive Ensemble ($\lambda = 1.0 / 2.0$) & 20.40 / 18.20 & 79.60\% / 81.80\% & Joint: 51.6\% / 56.2\% ($7.3$--$7.5$ box) & 10.59\% / 11.20\% \\
+\midrule
+\multirow{5}{*}{\makecell[l]{R50VD\\($N=500$)}} & Adaptive ESM ($\lambda = 0.2 / 0.5 / 1.0 / 2.0$) & 0.20 / 0.00 / 0.20 / 0.00 & 99.80--100.00\% & Joint: 47.6--54.8\% & 17.89--21.77\% \\
+& Adaptive SCM ($\lambda = 0.5 / 1.0 / 2.0$) & 1.60 / 2.20 / 2.20 & 97.80--98.40\% & Joint: 80.8--81.2\% & 2.49--3.62\% \\
+& Adaptive EMM ($\lambda = 0.5 / 1.0 / 2.0$) & 1.00 / 0.80 / 1.00 & 99.00--99.20\% & Joint: 80.8--82.0\% & 3.10--4.08\% \\
+& Adaptive BCM ($\lambda = 0.5 / 1.0 / 2.0$) & 19.00 / 13.20 / 7.20 & 81.00--92.80\% & Joint: 71.4--81.6\% ($19.5$--$20.8$ box) & 3.25--3.84\% \\
+& Adaptive Ensemble ($\lambda = 1.0 / 2.0$) & 18.20 / 17.80 & 81.80\% / 82.20\% & Joint: 41.0\% / 42.8\% ($7.5$ box) & 21.03\% / 21.89\% \\
+\bottomrule
+\end{tabular}%
+}}
+\end{table}
+
+\begin{table}[pos=!htbp]
+\centering
+\renewcommand{\arraystretch}{0.95}
+\caption{Zero-shot Static Query Augmentation (SQA, $N_{\mathrm{static}}=30$, $N_q=330$) calibration ablation and capacity/random controls on RT-DETR-R18VD and RT-DETR-R50VD ($N=4,500$ each).}
+\label{tab:supp_sqa}
+{\setlength{\tabcolsep}{3.5pt}\footnotesize
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{llcccc}
+\toprule
+\textbf{Model} & \textbf{SQA / Control Condition} & \textbf{mAP@50} & \textbf{mAP@50:95} & \textbf{Recall} & \textbf{Timing / Note} \\
+\midrule
+\multirow{10}{*}{R18VD} & Clean Dynamic-300 (Ref.) & 63.34\% & 46.27\% & 85.98\% & 3.00 ms (batched) \\
+& Clean SQA (Logit-Calib.) & 63.36\% ($+0.02$ pp) & 46.28\% & 86.00\% & 3.08 ms (+2.67\%) \\
+\cmidrule{2-6}
+& AQSM: Dynamic-300 Baseline & 3.25\% (5.13\% Ret.) & 1.66\% & 17.17\% & Unhardened \\
+& AQSM Ctrl 1: Dynamic Top-330 & 3.24\% ($-0.01$ pp) & 1.66\% & 17.21\% & Capacity control \\
+& AQSM Ctrl 2: Random-30 Static & 3.27\% ($+0.02$ pp) & 1.68\% & 17.15\% & Random static \\
+& SQA Raw Uncalib.\ + Noise & 3.25\% ($+0.00$ pp) & 1.67\% & 17.24\% & Center-compressed \\
+& SQA Logit-Calib.\ + Noise & 3.28\% ($+0.04$ pp) & 1.68\% & 17.20\% & Null change \\
+& SQA Logit-Calib.\ + Enc.\ Sample & 3.27\% ($+0.03$ pp) & 1.69\% & 17.15\% & Null change \\
+& Adaptive (Std / Enc.-Sample, $N=50$) & 7.09\% / 1.60\% & 5.29\% / 1.11\% & 16.02\% / 9.94\% & Bypass: 88.8 / 97.5\% \\
+& E2E-PGD: Dyn-300 $\to$ SQA & 0.14\% $\to$ 0.14\% (+0.00 pp) & 0.03\% $\to$ 0.03\% & 4.77\% $\to$ 4.76\% & Bounded by $\mathbf{M}_{\mathrm{adv}}$ \\
+\midrule
+\multirow{10}{*}{R50VD} & Clean Dynamic-300 (Ref.) & 70.80\% & 52.89\% & 89.68\% & 6.95 ms (batched) \\
+& Clean SQA (Logit-Calib.) & 70.78\% ($-0.02$ pp) & 52.85\% & 89.68\% & 7.08 ms (+1.87\%) \\
+\cmidrule{2-6}
+& AQSM: Dynamic-300 Baseline & 6.49\% (9.17\% Ret.) & 3.48\% & 23.46\% & Unhardened \\
+& AQSM Ctrl 1: Dynamic Top-330 & 6.50\% ($+0.01$ pp) & 3.50\% & 23.57\% & Capacity control \\
+& AQSM Ctrl 2: Random-30 Static & 6.54\% ($+0.05$ pp) & 3.55\% & 23.51\% & Random static \\
+& SQA Raw Uncalib.\ + Noise & 6.52\% ($+0.04$ pp) & 3.55\% & 23.57\% & Center-compressed \\
+& SQA Logit-Calib.\ + Noise & 6.58\% ($+0.09$ pp) & 3.56\% & 23.57\% & Null change \\
+& SQA Logit-Calib.\ + Enc.\ Sample & 6.53\% ($+0.05$ pp) & 3.54\% & 23.52\% & Null change \\
+& Adaptive (Std / Enc.-Sample, $N=50$) & 9.88\% / 8.16\% & 5.99\% / 5.66\% & 17.68\% / 22.38\% & Bypass: 86.1 / 88.5\% \\
+& E2E-PGD: Dyn-300 $\to$ SQA & 1.34\% $\to$ 1.37\% (+0.03 pp) & 0.35\% $\to$ 0.36\% & 12.35\% $\to$ 12.40\% & Bounded by $\mathbf{M}_{\mathrm{adv}}$ \\
+\bottomrule
+\end{tabular}%
+}}
+\end{table}
+
+\FloatBarrier
+% =====================================================================
+\section{Perturbation Provenance, Statistical Audit, and Reproducibility Inventory}
+\label{sec:supp_repro}
+
+\begin{table}[pos=!htbp]
+\centering
+\caption{Provenance of AQSM ($\epsilon=16/255$) mAP@50 across task modules. Primary $N=4,500$ modules share a single SHA-256-verified \texttt{float16} adversarial cache ($T=15$, Seed 42), achieving $0.00$ pp cross-table drift across all primary tasks.}
+\label{tab:supp_provenance}
+{\setlength{\tabcolsep}{4pt}\scriptsize
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{0.29\textwidth}>{\raggedright\arraybackslash}p{0.18\textwidth}>{\raggedright\arraybackslash}p{0.18\textwidth}>{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Task Module} & \textbf{R18VD mAP@50} & \textbf{R50VD mAP@50} & \textbf{Execution Mode and Cohort Scope} \\
+\midrule
+SHA-256 shared cache (primary $N=4,500$ tables and operational checks) & 3.25\% & 6.49\% & Full $N=4,500$ evaluation cohort; $T=15$ PGD, Seed 42 (\texttt{0.00 pp} drift across all primary modules). \\
+\addlinespace[2pt]
+Seven-checkpoint runner & 3.25\% & 6.45\% & Unified $N=4,500$ evaluation cohort; R18VD reuses cache, standalone R50VD online pass differs by $0.04$ pp. \\
+\addlinespace[2pt]
+Six-budget sweep ($\epsilon=16/255$) & 3.84\% & 9.28\% & First $N=500$ scenes of evaluation cohort at fixed $T=20$ (clean $66.05\%$/$72.34\%$; \texttt{pycocotools} parity $\le 0.025$ pp). \\
+\addlinespace[2pt]
+Five-seed AQSM stability summary & $2.98 \pm 0.19\%$ (2.78--3.25) & $6.65 \pm 0.11\%$ (6.49--6.78) & Full $N=4,500$ cohort; seeds $\{42,100,2024,777,9999\}$ (R18VD $\Delta_{\mathrm{Hung}}=0.2312\pm 0.0013$, $\mathrm{Hit}_{\mathrm{anchor}}=45.63\pm 0.13\%$; R50VD $0.2280\pm 0.0006$, $48.46\pm 0.28\%$). \\
+\bottomrule
+\end{tabularx}}
+\end{table}
+
+\begin{table}[pos=!htbp]
+\centering
+\caption{Statistical procedures and analysis scope across reported experiments ($N=4,500$ evaluation, $N_{\mathrm{cal}}=500$ disjoint calibration).}
+\label{tab:supp_stat_audit}
+{\setlength{\tabcolsep}{4pt}\scriptsize
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{0.22\textwidth}>{\raggedright\arraybackslash}p{0.21\textwidth}>{\raggedright\arraybackslash}p{0.33\textwidth}>{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Analysis} & \textbf{Scope / Unit} & \textbf{Procedure and Summary Statistics} & \textbf{Interpretation Scope} \\
+\midrule
+Activation-patching contrasts and ANOVA & $N_{\mathrm{valid}}=4,458$ valid pairs (both R18VD and R50VD) & Holm-adjusted Wilcoxon (R18VD $W=5306.0$ for $D_{\mathrm{full}}$ vs.\ $B$, $W=124571.5$ for $D_{\mathrm{index}}$ vs.\ $A$); RM-ANOVA (R18VD $\eta_p^2=0.786/0.690$, $SS_M=8154812.5$, $SS_Q=3112415.5$, $SS_{M\times Q}=444375.8$; R50VD $\eta_p^2=0.765/0.619$) & Descriptive contrasts on hybrid forward states \\
+\addlinespace[2pt]
+Attention entropy and sampling hit rate & Per-image CSVs ($N_{\mathrm{valid}}=4,458$, all layers + L1--L3) & Paired Wilcoxon, percentile-bootstrap 95\% CI, and paired TOST ($\pm 0.02$ entropy bound: $p_{\mathrm{TOST}} < 10^{-4}$) & Bounded 12-key entropy; spatial hit rate drives drift \\
+\addlinespace[2pt]
+Coordinate-displacement controls & $N=4,500$, 5 seeds $\{42,100,2024,777,9999\}$ & Mean $\pm$ SD across 5 seeds plus isolated scale-only $(w,h)$ and center-only $(c_x,c_y)$ arms & Isolates center translation vs.\ box scale under frozen $\mathbf{M}$ \\
+\addlinespace[2pt]
+Paired anchor-hit equivalence check & Per-image pairs ($N=4,500$) & Paired TOST ($\pm 2$ pp margin): R18VD $t_1=17.312, t_2=1.720, p=0.9573$; R50VD $t_1=24.570, t_2=10.812, p=1.0000$ & Does not support equivalence within $\pm 2$ pp \\
+\addlinespace[2pt]
+Held-out monitor clean FPR & Disjoint $N_{\mathrm{cal}}=500$, $N_{\mathrm{test}}=4,500$ + 20-split check & Wilson 95\% binomial score interval (ESM $5.13\%$ [4.5, 5.8] R18VD; $4.38\%$ [3.8, 5.0] R50VD; 20-split SD $0.93$ pp) & Tight alignment with nominal $5.0\%$ target \\
+\addlinespace[2pt]
+GPU forward-pass latency & 100 scenes, 100 interleaved CUDA timings & Paired bootstrap 95\% CI and paired TOST ($\pm 1.0$ ms: $p < 10^{-4}$ on both R18VD and R50VD) & RTX~4090 PyTorch FP32 \texttt{model(image)} only \\
+\bottomrule
+\end{tabularx}}
+\end{table}
+
+\begin{table}[pos=!htbp]
+\centering
+\caption{Reproducibility inventory: software stack, preprocessing, COCO \texttt{val2017} partition, PGD schedules, seeds, and entry commands.}
+\label{tab:supp_repro}
+{\setlength{\tabcolsep}{4pt}\scriptsize
+\begin{tabularx}{\textwidth}{@{}p{0.24\textwidth}>{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Reproducibility Dimension} & \textbf{Exact Specification in Executed Benchmarks} \\
+\midrule
+Compute Environment & NVIDIA GeForce RTX~4090 (24~GB VRAM, CUDA Capability 8.9), 40 vCPU, PyTorch \texttt{2.6.0+cu118} (FP32), \texttt{transformers 5.20.2}, \texttt{pycocotools 2.0.11} \\
+\addlinespace[2pt]
+Checkpoints Tested (7) & \nolinkurl{PekingU/rtdetr_r18vd}, \nolinkurl{PekingU/rtdetr_r50vd}, \nolinkurl{PekingU/rtdetr_v2_r18vd}, \nolinkurl{ustc-community/dfine-small-coco}, \nolinkurl{SenseTime/deformable-detr-with-box-refine-two-stage}, \nolinkurl{facebook/detr-resnet-50}, \texttt{torchvision} RetinaNet-R50-FPN-v2 \\
+\addlinespace[2pt]
+Image Preprocessing & Deterministic \nolinkurl{instances_val2017.json} order $\to$ PIL RGB $\to$ \texttt{resize(640, 640)} $\to$ $[0,1]$ tensor; ImageNet norm inside \texttt{NormalizedHFDetector} for DETR/DefDETR only \\
+\addlinespace[2pt]
+Evaluated Cohorts & Full $5,000$-image COCO \texttt{val2017} split: $N=4,500$ evaluation ($N_{\mathrm{valid}}=4,458$ annotated) + $N_{\mathrm{cal}}=500$ strictly disjoint clean calibration; $N=500$ prefix for six-budget sweep and adaptive evasion; $N=60$ for multi-restart PGD convergence \\
+\addlinespace[2pt]
+PGD Schedule & Primary ($N=4,500$): single-restart $\ell_\infty$ $T=15, \alpha=2/255$ at $\epsilon=16/255$; Sweep ($N=500$): fixed $T=20$ across $\epsilon\in\{0.5,1,2,4,8,16\}/255$; Convergence ($N=60$): $T\in\{15,30,50\}, R\in\{1,2,3\}$; AQSM $(\gamma_{\mathrm{logit}}=1.0, \lambda_{\mathrm{rank}}=1.2, \lambda_{\mathrm{elev}}=0.5)$ \\
+\addlinespace[2pt]
+Random Seeds & Shared cache \& monitors: Seed \texttt{42}; multi-seed AQSM \& coordinate controls: $\{42, 100, 2024, 777, 9999\}$ ($K=5$) \\
+\addlinespace[2pt]
+Benchmark Runners & \texttt{kaggle\_run\_experiments.py -{}-model r18 -{}-max\_samples 4500 -{}-pgd\_steps 15 -{}-sweep\_epsilons 0.5,1,2,4,8,16 -{}-sweep\_samples 500 -{}-run\_multiseed -{}-cross\_models ...} (and \texttt{-{}-model r50}) \\
+\bottomrule
+\end{tabularx}}
+\end{table}
+
+\bibliographystyle{elsarticle-num}
+\bibliography{refs_EAAI}
+
+\end{document}
