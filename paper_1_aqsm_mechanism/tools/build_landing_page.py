@@ -291,12 +291,12 @@ def generate_html() -> str:
                             <span class="lang-en">Finding 1 &bull; RQ1</span><span class="lang-vi">Phát hiện 1 &bull; RQ1</span>
                         </div>
                         <h3 class="font-heading font-bold text-slate-900 text-sm mb-1.5">
-                            <span class="lang-en">Asymmetric Encoder-Memory Dominance</span>
-                            <span class="lang-vi">Độ trôi bộ nhớ bao trùm bất đối xứng Turnover</span>
+                            <span class="lang-en">Asymmetric Predictive Power (OLS &amp; HGB)</span>
+                            <span class="lang-vi">Sức dự báo bất đối xứng (cả OLS &amp; HGB)</span>
                         </h3>
                         <p class="text-xs text-slate-600 leading-relaxed">
-                            <span class="lang-en">Corrupting $\mathbf{M}$ with zero selection weight evicts 75%–86% of top-15 proposals. In bidirectional regression at fixed $\epsilon = 0.5/255$, memory drift explains $R^2_{\mathrm{cv}} = 0.21\text{–}0.26$ and adds $+0.104\text{–}0.123$ over turnover, whereas turnover adds $\approx 0$ over memory drift (unchanged after controlling for $AP_i^{\mathrm{clean}}$; HGB $0.34\text{–}0.39$).</span>
-                            <span class="lang-vi">Phá nhiễu $\mathbf{M}$ với trọng số selection = 0 vẫn đẩy 75%–86% top-15. Trong hồi quy hai chiều tại $\epsilon = 0,5/255$, độ trôi bộ nhớ giải thích $R^2_{\mathrm{cv}} = 0,21\text{–}0,26$ và cộng thêm $+0,104\text{–}0,123$ khi thêm vào turnover, còn chiều ngược lại $\approx 0$ (giữ nguyên khi kiểm soát $AP_i^{\mathrm{clean}}$; HGB $0,34\text{–}0,39$).</span>
+                            <span class="lang-en">Corrupting $\mathbf{M}$ with zero selection weight evicts 75%–86% of top-15 proposals. In bidirectional regression at fixed $\epsilon = 0.5/255$, adding turnover to memory drift gives near-zero gain in both OLS and HGB ($\Delta R^2_{\mathrm{cv}} \in [-0.007, +0.011]$), whereas memory drift adds $+0.10\text{–}0.13$ over turnover (full HGB $0.34\text{–}0.39$ with $AP_i^{\mathrm{clean}}$).</span>
+                            <span class="lang-vi">Phá nhiễu $\mathbf{M}$ với trọng số selection = 0 vẫn đẩy 75%–86% top-15. Trong hồi quy hai chiều tại $\epsilon = 0,5/255$, thêm turnover vào độ trôi bộ nhớ cho mức tăng $\approx 0$ ở cả OLS lẫn HGB ($\Delta R^2_{\mathrm{cv}} \in [-0,007, +0,011]$), còn chiều ngược lại tăng $+0,10\text{–}0,13$ (HGB đầy đủ $0,34\text{–}0,39$ có $AP_i^{\mathrm{clean}}$).</span>
                         </p>
                     </div>
 
@@ -305,12 +305,12 @@ def generate_html() -> str:
                             <span class="lang-en">Finding 2 &bull; RQ1</span><span class="lang-vi">Phát hiện 2 &bull; RQ1</span>
                         </div>
                         <h3 class="font-heading font-bold text-slate-900 text-sm mb-1.5">
-                            <span class="lang-en">Class-Blind Inversions &amp; Attack-Surface Bias</span>
-                            <span class="lang-vi">Nghịch đảo không xét lớp &amp; Thiên lệch bề mặt tấn công</span>
+                            <span class="lang-en">Scale-Invariant Inversions &amp; Attack-Surface Bias</span>
+                            <span class="lang-vi">Nghịch đảo bất biến đơn vị &amp; Thiên lệch bề mặt</span>
                         </h3>
                         <p class="text-xs text-slate-600 leading-relaxed">
-                            <span class="lang-en">Turnover inverts severity on 24.5%–31.0% of attack pairs at a symmetric 2-pp margin (27.8% under paired bootstrap; $3.5\times\text{–}6.7\times$ cosine drift), including 6/6 adapted TOG-vs.-DAG pairs. Under identical BCE loss across encoder and decoder, encoder attacks still inflate turnover by 3–24 pp at tied or higher mAP, reflecting attack surface more strongly than severity.</span>
-                            <span class="lang-vi">Turnover đảo thứ tự 24,5%–31,0% cặp tấn công ở ngưỡng đối xứng 2 pp (27,8% theo bootstrap ghép cặp; gấp $3,5\text{–}6,7\times$ cosine drift), gồm 6/6 cặp TOG vs. DAG. Khi khớp nguyên hàm BCE, tấn công encoder vẫn thổi phồng turnover thêm 3–24 pp dù mAP hòa hoặc cao hơn, cho thấy turnover phản ánh bề mặt tấn công hơn là mức độ nặng.</span>
+                            <span class="lang-en">Under threshold-free paired bootstrap (108 pairs), unweighted turnover (27.8%), DCG turnover (28.7%–30.6%), and top-15 eviction (33.3%–35.2%) all invert severity far more often than cosine drift (2.8%–12.0%). Under identical BCE loss across encoder and decoder, encoder attacks still inflate turnover by $+3\text{–}24$ pp at tied or higher mAP.</span>
+                            <span class="lang-vi">Theo bootstrap ghép cặp không cần ngưỡng (108 cặp), unweighted turnover (27,8%), DCG turnover (28,7%–30,6%) và top-15 eviction (33,3%–35,2%) đều đảo thứ hạng gấp nhiều lần cosine drift (2,8%–12,0%). Dưới cùng hàm BCE, tấn công encoder vẫn thổi phồng turnover thêm $+3\text{–}24$ pp dù mAP hòa hoặc cao hơn.</span>
                         </p>
                     </div>
 
@@ -323,8 +323,8 @@ def generate_html() -> str:
                             <span class="lang-vi">Tinh chỉnh cục bộ vs. Suy giảm áp đảo do dịch tâm</span>
                         </h3>
                         <p class="text-xs text-slate-600 leading-relaxed">
-                            <span class="lang-en">Under frozen encoder memory, slot permutation retains 92.0%–98.7% mAP@50, and 6-layer R50VD absorbs local $\Delta\mathrm{IoU}_{\mathrm{ref}} \le 0.50$ errors within 1.1 pp (3-layer R18VD already loses 5.4 pp under center shifts). Beyond $\Delta\mathrm{IoU}_{\mathrm{ref}} \ge 0.65$, center $(c_x, c_y)$ translation dominates geometric collapse (+10.96 and +7.68 pp gaps at 0.80).</span>
-                            <span class="lang-vi">Khi đóng băng bộ nhớ encoder, hoán vị khe giữ 92,0%–98,7% mAP@50; R50VD 6 tầng hấp thụ lỗi $\Delta\mathrm{IoU}_{\mathrm{ref}} \le 0,50$ trong vòng 1,1 pp (R18VD 3 tầng đã mất 5,4 pp khi dịch tâm). Từ $\Delta\mathrm{IoU}_{\mathrm{ref}} \ge 0,65$, dịch tâm $(c_x, c_y)$ gây sụt giảm áp đảo (+10,96 và +7,68 pp tại mức 0,80).</span>
+                            <span class="lang-en">Under frozen encoder memory and exact $\Delta\mathrm{IoU}_{\mathrm{ref}}$ matching (where scaling preserves box centers inside targets while translation displaces them), slot permutation retains 92.0%–98.7% mAP@50, R50VD absorbs $\Delta\mathrm{IoU}_{\mathrm{ref}} \le 0.50$ within 1.1 pp (R18VD loses 5.4 pp under center shifts), and center translation dominates at $\ge 0.65$ (+10.96/+7.68 pp gaps at 0.80).</span>
+                            <span class="lang-vi">Khi đóng băng bộ nhớ encoder và khớp chính xác $\Delta\mathrm{IoU}_{\mathrm{ref}}$ (scale giữ tâm trong vật thể còn dịch tâm đẩy ra ngoài), hoán vị khe giữ 92,0%–98,7% mAP@50, R50VD hấp thụ lỗi $\le 0,50$ trong 1,1 pp (R18VD mất 5,4 pp khi dịch tâm), và dịch tâm chi phối từ $\ge 0,65$ (+10,96/+7,68 pp tại mức 0,80).</span>
                         </p>
                     </div>
                 </div>
@@ -402,8 +402,8 @@ def generate_html() -> str:
                         <span class="lang-vi">1. Đối chứng đặc trưng Encoder &amp; Tương phản tráo đổi lai (N = 4.500)</span>
                     </h3>
                     <p class="text-xs text-slate-500 mt-1">
-                        <span class="lang-en">Table 1 &amp; Table 2 highlights ($\epsilon = 16/255, T = 15$). Corrupting $\mathbf{M}$ alone (Memory-Disruption) collapses mAP@50 to 0.00%/0.01% and evicts 85.8%/74.6% of top-15 proposals, whereas Gaussian noise shifts ~25% of top-300 indices with only 1%–3% top-15 eviction. In hybrid swaps, replacing $\mathbf{M}$ dominates over replacing $Q$.</span>
-                        <span class="lang-vi">Điểm nhấn Bảng 1 &amp; Bảng 2 ($\epsilon = 16/255, T = 15$). Chỉ phá bộ nhớ $\mathbf{M}$ (Memory-Disruption) đã kéo mAP@50 về 0,00%/0,01% và đẩy 85,8%/74,6% top-15, trong khi nhiễu Gaussian đổi ~25% chỉ số top-300 nhưng chỉ đẩy 1%–3% top-15. Khi tráo đổi lai, thay $\mathbf{M}$ chi phối hoàn toàn so với thay $Q$.</span>
+                        <span class="lang-en">Table 2 &amp; Table 3 highlights ($\epsilon = 16/255, T = 15$). Corrupting $\mathbf{M}$ alone (Memory-Disruption) collapses mAP@50 to 0.00%/0.01% and evicts 85.8%/74.6% of top-15 proposals, whereas Gaussian noise shifts ~25% of top-300 indices with only 1%–3% top-15 eviction. In descriptive hybrid swaps, replacing $\mathbf{M}$ dominates over replacing $Q$.</span>
+                        <span class="lang-vi">Điểm nhấn Bảng 2 &amp; Bảng 3 ($\epsilon = 16/255, T = 15$). Chỉ phá bộ nhớ $\mathbf{M}$ (Memory-Disruption) đã kéo mAP@50 về 0,00%/0,01% và đẩy 85,8%/74,6% top-15, trong khi nhiễu Gaussian đổi ~25% chỉ số top-300 nhưng chỉ đẩy 1%–3% top-15. Khi tráo đổi lai mô tả, thay $\mathbf{M}$ chi phối mạnh so với thay $Q$.</span>
                     </p>
                 </div>
 
@@ -516,8 +516,8 @@ def generate_html() -> str:
                         <span class="lang-vi">2. Sweep 6 mức ngân sách (9 tấn công + 2 đối chứng) &amp; Hồi quy hai chiều (N = 500, T = 20)</span>
                     </h3>
                     <p class="text-xs text-slate-500 mt-1">
-                        <span class="lang-en">Across the 216 attack-only pairs per backbone, a symmetric (2, 2) pp rule yields 53/216 (24.5%, R18VD; 71 ties) and 67/216 (31.0%, R50VD; 47 ties) inversions — 3.5&times;–6.7&times; higher than cosine drift (6.9% / 4.6%). Paired per-image bootstrap confirms 30/108 (27.8%) significant inversions on both backbones without fixed thresholds. Under identical BCE loss, encoder targeting still inflates turnover by +2.7 to +23.8 pp across all 12 points.</span>
-                        <span class="lang-vi">Trên 216 cặp tấn công mỗi backbone, quy tắc đối xứng (2, 2) pp cho 53/216 (24,5%, R18VD; 71 hòa) và 67/216 (31,0%, R50VD; 47 hòa) cặp đảo thứ tự — gấp 3,5–6,7&times; độ trôi cosine. Bootstrap ghép cặp theo ảnh xác nhận 30/108 (27,8%) cặp đảo có ý nghĩa thống kê trên cả hai backbone mà không cần ngưỡng cố định. Dưới cùng hàm BCE, đánh vào encoder vẫn làm tăng turnover thêm +2,7 đến +23,8 pp trên cả 12 điểm.</span>
+                        <span class="lang-en">Scale-invariant paired per-image bootstrap (108 pairs, no fixed thresholds) confirms high inversion rates across all three selection metrics—unweighted turnover (27.8%), DCG turnover (28.7%–30.6%), and top-15 eviction (33.3%–35.2%)—versus only 12.0% (R18VD) and 2.8% (R50VD) for post-encoder cosine drift. Under identical BCE loss, encoder targeting still inflates turnover by +2.7 to +23.8 pp across all 12 points.</span>
+                        <span class="lang-vi">Bootstrap ghép cặp bất biến đơn vị theo ảnh (108 cặp, không ngưỡng cố định) xác nhận tỷ lệ đảo cao trên cả ba thước đo chọn lọc — unweighted turnover (27,8%), DCG turnover (28,7%–30,6%) và top-15 eviction (33,3%–35,2%) — so với chỉ 12,0% (R18VD) và 2,8% (R50VD) của cosine drift. Dưới cùng hàm BCE, đánh vào encoder vẫn làm tăng turnover thêm +2,7 đến +23,8 pp trên cả 12 điểm.</span>
                     </p>
                 </div>
 
@@ -533,8 +533,8 @@ def generate_html() -> str:
                     <!-- Bảng 7A: Published & Objective-Matched -->
                     <div class="overflow-x-auto custom-scrollbar border border-slate-200/70 rounded-2xl p-3.5 bg-slate-50/40">
                         <div class="text-xs font-bold text-slate-800 mb-2">
-                            <span class="lang-en">Table 7A: Adapted Published &amp; Objective-Matched (mAP@50 / Turnover %)</span>
-                            <span class="lang-vi">Bảng 7A: Đối chuẩn thích ứng &amp; Khớp mục tiêu (mAP@50 / Turnover %)</span>
+                            <span class="lang-en">Table 8A: Adapted Published &amp; Objective-Matched (mAP@50 / Turnover %)</span>
+                            <span class="lang-vi">Bảng 8A: Đối chuẩn thích ứng &amp; Khớp mục tiêu (mAP@50 / Turnover %)</span>
                         </div>
                         <table class="w-full text-[11px] text-left border-collapse font-mono">
                             <thead>
@@ -596,8 +596,8 @@ def generate_html() -> str:
                     <!-- Bảng 7B: Bidirectional Image-Grouped Regression -->
                     <div class="overflow-x-auto custom-scrollbar border border-slate-200/70 rounded-2xl p-3.5 bg-slate-50/40">
                         <div class="text-xs font-bold text-slate-800 mb-2">
-                            <span class="lang-en">Table 7B: Bidirectional 5-Fold GroupKFold Regression of $AP_i^{\mathrm{clean}}-AP_i^{\mathrm{adv}}$ ($R^2_{\mathrm{cv}}$)</span>
-                            <span class="lang-vi">Bảng 7B: Hồi quy hai chiều 5-Fold GroupKFold của $AP_i^{\mathrm{clean}}-AP_i^{\mathrm{adv}}$ ($R^2_{\mathrm{cv}}$)</span>
+                            <span class="lang-en">Table 8B: Bidirectional 5-Fold GroupKFold Regression of $AP_i^{\mathrm{clean}}-AP_i^{\mathrm{adv}}$ ($R^2_{\mathrm{cv}}$; HGB confirms same asymmetry)</span>
+                            <span class="lang-vi">Bảng 8B: Hồi quy hai chiều 5-Fold GroupKFold của $AP_i^{\mathrm{clean}}-AP_i^{\mathrm{adv}}$ ($R^2_{\mathrm{cv}}$; HGB xác nhận cùng quy luật)</span>
                         </div>
                         <table class="w-full text-[11px] text-left border-collapse font-mono">
                             <thead>
@@ -684,8 +684,8 @@ def generate_html() -> str:
                 <figure class="text-center">
                     <img src="assets/images/fig_iou_matched_sensitivity.png" alt="Exact reference-box IoU-drop-matched center-only vs scale-only sensitivity on N=4,500" class="zoomable-fig w-full rounded-xl border border-slate-200/70 bg-white" onclick="openLightbox(this.src, this.alt)">
                     <figcaption class="text-xs text-slate-500 mt-2.5 text-left leading-relaxed">
-                        <span class="lang-en"><strong>Figure 3 (Flagship RQ2 Result):</strong> Exact reference-box IoU-drop-matched center-only $(c_x, c_y)$ vs. scale-only $(w, h)$ sensitivity under frozen clean encoder memory across all $N = 4,500$ scenes. Within $\Delta\mathrm{IoU}_{\mathrm{ref}} \le 0.50$, 6-layer R50VD absorbs errors within 1.1 pp (3-layer R18VD already loses 5.4 pp under center shifts); beyond $0.65$, center translation dominates (+10.96 pp on R18VD and +7.68 pp on R50VD at $\Delta\mathrm{IoU}_{\mathrm{ref}} = 0.80$).</span>
-                        <span class="lang-vi"><strong>Hình 3 (Phát hiện trọng tâm RQ2):</strong> So sánh khớp chính xác mức giảm IoU hộp tham chiếu giữa dịch tâm $(c_x, c_y)$ và đổi tỷ lệ $(w, h)$ khi đóng băng bộ nhớ sạch trên $N = 4.500$ ảnh. Trong vùng $\Delta\mathrm{IoU}_{\mathrm{ref}} \le 0,50$, R50VD 6 tầng hấp thụ lỗi trong 1,1 pp (R18VD 3 tầng đã mất 5,4 pp khi dịch tâm); từ $0,65$ trở lên, dịch tâm gây sụt giảm áp đảo (+10,96 pp trên R18VD và +7,68 pp trên R50VD tại mức $0,80$).</span>
+                        <span class="lang-en"><strong>Figure 3 (Flagship RQ2 Result):</strong> Exact reference-box IoU-drop-matched center-only $(c_x, c_y)$ vs. scale-only $(w, h)$ sensitivity under frozen clean encoder memory across all $N = 4,500$ scenes (note: scaling preserves box centers inside targets while translation displaces them). Within $\Delta\mathrm{IoU}_{\mathrm{ref}} \le 0.50$, R50VD absorbs errors within 1.1 pp (R18VD already loses 5.4 pp under center shifts); beyond $0.65$, center translation dominates (+10.96 pp on R18VD and +7.68 pp on R50VD at $\Delta\mathrm{IoU}_{\mathrm{ref}} = 0.80$).</span>
+                        <span class="lang-vi"><strong>Hình 3 (Phát hiện trọng tâm RQ2):</strong> So sánh khớp chính xác mức giảm IoU hộp tham chiếu giữa dịch tâm $(c_x, c_y)$ và đổi tỷ lệ $(w, h)$ khi đóng băng bộ nhớ sạch trên $N = 4.500$ ảnh (lưu ý: scale giữ tâm trong vật thể còn dịch tâm đẩy tâm ra ngoài). Trong vùng $\Delta\mathrm{IoU}_{\mathrm{ref}} \le 0,50$, R50VD hấp thụ lỗi trong 1,1 pp (R18VD đã mất 5,4 pp khi dịch tâm); từ $0,65$ trở lên, dịch tâm gây sụt giảm áp đảo (+10,96 pp trên R18VD và +7,68 pp trên R50VD tại mức $0,80$).</span>
                     </figcaption>
                 </figure>
 
@@ -693,8 +693,8 @@ def generate_html() -> str:
                 <div class="grid grid-cols-1 lg:grid-cols-5 gap-5 items-center pt-2 border-t border-slate-100">
                     <div class="lg:col-span-3 overflow-x-auto custom-scrollbar">
                         <div class="text-xs font-bold text-slate-800 mb-2">
-                            <span class="lang-en">Table 6: Controlled Reference-Coordinate Interventions (Frozen Memory, 5 Seeds, N=4,500)</span>
-                            <span class="lang-vi">Bảng 6: Can thiệp tọa độ tham chiếu có kiểm soát (Đóng băng bộ nhớ, 5 seed, N=4.500)</span>
+                            <span class="lang-en">Table 7: Controlled Reference-Coordinate Interventions (Frozen Memory, 5 Seeds, N=4,500)</span>
+                            <span class="lang-vi">Bảng 7: Can thiệp tọa độ tham chiếu có kiểm soát (Đóng băng bộ nhớ, 5 seed, N=4.500)</span>
                         </div>
                         <table class="w-full text-xs text-left border-collapse font-mono">
                             <thead>

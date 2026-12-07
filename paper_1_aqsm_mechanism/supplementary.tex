@@ -327,7 +327,7 @@ R50VD & ESM & 0.2--2.0 & 0.00--0.20 & \underline{99.80--100.00} & Joint: 47.6--5
 \midrule
 SHA-256 shared cache (primary $N=4,500$ tables and operational checks) & 3.25\% & 6.49\% & Full $N=4,500$ evaluation cohort; $T=15$ PGD, Seed 42 (\texttt{0.00 pp} drift across all primary modules). \\
 \addlinespace[2pt]
-Seven-checkpoint runner & 3.25\% & 6.45\% & Unified $N=4,500$ evaluation cohort; R18VD reuses cache, standalone R50VD online pass differs by $0.04$ pp. \\
+Cross-architecture runner (5 dynamic + 2 ref.) & 3.25\% & 6.45\% & Unified $N=4,500$ evaluation cohort; R18VD reuses cache, standalone R50VD online pass differs by $0.04$ pp. \\
 \addlinespace[2pt]
 Six-budget sweep ($\epsilon=16/255$) & 3.84\% & 9.28\% & First $N=500$ scenes of evaluation cohort at fixed $T=20$ (clean $66.05\%$/$72.34\%$; \texttt{pycocotools} parity $\le 0.025$ pp). \\
 \addlinespace[2pt]
@@ -371,7 +371,7 @@ GPU forward-pass latency & 100 scenes, 100 interleaved CUDA timings & Paired boo
 \midrule
 Compute Environment & NVIDIA GeForce RTX~4090 (24~GB VRAM, CUDA Capability 8.9), 40 vCPU, PyTorch \texttt{2.6.0+cu118} (FP32), \texttt{transformers 5.20.2}, \texttt{pycocotools 2.0.11} \\
 \addlinespace[2pt]
-Checkpoints Tested (7) & \nolinkurl{PekingU/rtdetr_r18vd}, \nolinkurl{PekingU/rtdetr_r50vd}, \nolinkurl{PekingU/rtdetr_v2_r18vd}, \nolinkurl{ustc-community/dfine-small-coco}, \nolinkurl{SenseTime/deformable-detr-with-box-refine-two-stage}, \nolinkurl{facebook/detr-resnet-50}, \texttt{torchvision} RetinaNet-R50-FPN-v2 \\
+Checkpoints Tested (5+2) & \nolinkurl{PekingU/rtdetr_r18vd}, \nolinkurl{PekingU/rtdetr_r50vd}, \nolinkurl{PekingU/rtdetr_v2_r18vd}, \nolinkurl{ustc-community/dfine-small-coco}, \nolinkurl{SenseTime/deformable-detr-with-box-refine-two-stage}, plus static/dense references \nolinkurl{facebook/detr-resnet-50} and \texttt{torchvision} RetinaNet-R50-FPN-v2 \\
 \addlinespace[2pt]
 Image Preprocessing & Deterministic \nolinkurl{instances_val2017.json} order $\to$ PIL RGB $\to$ \texttt{resize(640, 640)} $\to$ $[0,1]$ tensor; ImageNet norm inside \texttt{NormalizedHFDetector} for DETR/DefDETR only \\
 \addlinespace[2pt]
@@ -381,7 +381,7 @@ PGD Schedule & Primary ($N=4,500$): single-restart $\ell_\infty$ $T=15, \alpha=2
 \addlinespace[2pt]
 Random Seeds & Shared cache \& monitors: Seed \texttt{42}; multi-seed AQSM \& coordinate controls: $\{42, 100, 2024, 777, 9999\}$ ($K=5$) \\
 \addlinespace[2pt]
-Benchmark Runners & \texttt{kaggle\_run\_experiments.py -{}-model r18 -{}-max\_samples 4500 -{}-pgd\_steps 15 -{}-sweep\_epsilons 0.5,1,2,4,8,16 -{}-sweep\_samples 500 -{}-run\_multiseed -{}-cross\_models ...} (and \texttt{-{}-model r50}) \\
+Benchmark Runners \& Code & \texttt{kaggle\_run\_experiments.py -{}-model r18 -{}-max\_samples 4500 -{}-pgd\_steps 15 -{}-sweep\_epsilons 0.5,1,2,4,8,16 -{}-sweep\_samples 500 -{}-run\_multiseed -{}-cross\_models ...} (and \texttt{-{}-model r50}); CPU verification scripts \texttt{round6\_inversion\_sensitivity.py}, \texttt{round7\_major\_revision\_analyses.py}, and \texttt{round8\_posthoc\_diagnostics.py} at \url{https://github.com/vietanhlee/AI_TrustWorthy} \\
 \bottomrule
 \end{tabularx}}
 \end{table}
