@@ -381,7 +381,7 @@ PGD Schedule & Primary ($N=4,500$): single-restart $\ell_\infty$ $T=15, \alpha=2
 \addlinespace[2pt]
 Random Seeds & Shared cache \& monitors: Seed \texttt{42}; multi-seed AQSM \& coordinate controls: $\{42, 100, 2024, 777, 9999\}$ ($K=5$) \\
 \addlinespace[2pt]
-Benchmark Runners \& Code & \texttt{kaggle\_run\_experiments.py -{}-model r18 -{}-max\_samples 4500 -{}-pgd\_steps 15 -{}-sweep\_epsilons 0.5,1,2,4,8,16 -{}-sweep\_samples 500 -{}-run\_multiseed -{}-cross\_models ...} (and \texttt{-{}-model r50}); CPU verification scripts \texttt{round6\_inversion\_sensitivity.py}, \texttt{round7\_major\_revision\_analyses.py}, and \texttt{round8\_posthoc\_diagnostics.py} at \url{https://github.com/vietanhlee/AI_TrustWorthy} \\
+Benchmark Runners \& Code & \texttt{kaggle\_run\_experiments.py -{}-model r18 -{}-max\_samples 4500 -{}-pgd\_steps 15 -{}-sweep\_epsilons 0.5,1,2,4,8,16 -{}-sweep\_samples 500 -{}-run\_multiseed -{}-cross\_models ...} (and \texttt{-{}-model r50}); CPU verification script \texttt{diagnostic\_regression\_and\_inversion\_audit.py} (\texttt{inversion\_and\_regression\_audit.json}) at \url{https://github.com/vietanhlee/AI_TrustWorthy} \\
 \bottomrule
 \end{tabularx}}
 \end{table}

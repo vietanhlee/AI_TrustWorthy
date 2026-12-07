@@ -1,5 +1,5 @@
-Adding selection turnover to memory drift gives near-zero AP-drop gain (OLS/HGB).
-Selection metrics invert severity in 28%-35% of pairs vs. 3%-12% for cosine drift.
-Under identical BCE loss, encoder attacks still inflate turnover by +3 to +24 pp.
+Encoder memory drift outperforms turnover in per-image AP-drop regression (OLS/HGB).
+Holm-adjusted tests confirm 19%-29% selection inversions vs. 2%-7% for cosine drift.
+Under matched BCE loss, encoder targeting raises turnover (+3-24 pp) across 12 pts.
 Under frozen memory, R50VD absorbs local reference IoU drops <=0.50 within 1.1 pp.
 At matched IoU drops >=0.65, center shifts cause deeper mAP loss than scaling.

@@ -200,8 +200,8 @@
                     </div>
                     <div class="text-2xl font-extrabold text-slate-900 font-heading">24.5%–31.0%</div>
                     <p class="text-xs text-slate-500 mt-1">
-                        <span class="lang-en">Paired bootstrap (108 pairs): 27.8% unw., 28.7%–30.6% DCG, 33.3%–35.2% top-15 vs. 2.8%–12.0% cos.</span>
-                        <span class="lang-vi">Bootstrap ghép cặp (108 cặp): 27,8% unw., 28,7%–30,6% DCG, 33,3%–35,2% top-15 vs. 2,8%–12,0% cos.</span>
+                        <span class="lang-en">Holm-adjusted ($108\times 4$): 20%–22% unw., 19%–24% DCG, 22%–29% top-15 vs. 2%–7% cos. drift</span>
+                        <span class="lang-vi">Hiệu chỉnh Holm ($108\times 4$): 20%–22% unw., 19%–24% DCG, 22%–29% top-15 vs. 2%–7% cos. drift</span>
                     </p>
                 </div>
                 <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-xs">
@@ -277,8 +277,8 @@
                             <span class="lang-vi">Nghịch đảo bất biến đơn vị &amp; Thiên lệch bề mặt</span>
                         </h3>
                         <p class="text-xs text-slate-600 leading-relaxed">
-                            <span class="lang-en">Under threshold-free paired bootstrap (108 pairs), unweighted turnover (27.8%), DCG turnover (28.7%–30.6%), and top-15 eviction (33.3%–35.2%) all invert severity far more often than cosine drift (2.8%–12.0%). Under identical BCE loss across encoder and decoder, encoder attacks still inflate turnover by $+3\text{–}24$ pp at tied or higher mAP.</span>
-                            <span class="lang-vi">Theo bootstrap ghép cặp không cần ngưỡng (108 cặp), unweighted turnover (27,8%), DCG turnover (28,7%–30,6%) và top-15 eviction (33,3%–35,2%) đều đảo thứ hạng gấp nhiều lần cosine drift (2,8%–12,0%). Dưới cùng hàm BCE, tấn công encoder vẫn thổi phồng turnover thêm $+3\text{–}24$ pp dù mAP hòa hoặc cao hơn.</span>
+                            <span class="lang-en">Under Holm-adjusted tests ($108\times 4$), unweighted (20%–22%), DCG (19%–24%), and top-15 eviction (22%–29%) invert severity far more often than cosine drift (2%–7%), mostly excluding DAG. Under matched BCE loss, encoder targeting inflates turnover by $+3\text{–}24$ pp at all 12 points (4/6 R18VD concordant; 8/12 points tied within 2 pp or higher in mAP).</span>
+                            <span class="lang-vi">Sau hiệu chỉnh Holm ($108\times 4$), unweighted (20%–22%), DCG (19%–24%) và top-15 eviction (22%–29%) đều đảo thứ hạng gấp nhiều lần cosine drift (2%–7%), đa số không chứa DAG. Dưới cùng hàm BCE, đánh vào encoder tăng turnover $+3\text{–}24$ pp ở cả 12 điểm (4/6 điểm R18VD thuận chiều; 8/12 điểm mAP hòa trong 2 pp hoặc cao hơn).</span>
                         </p>
                     </div>
 
@@ -484,8 +484,8 @@
                         <span class="lang-vi">2. Sweep 6 mức ngân sách (9 tấn công + 2 đối chứng) &amp; Hồi quy hai chiều (N = 500, T = 20)</span>
                     </h3>
                     <p class="text-xs text-slate-500 mt-1">
-                        <span class="lang-en">Scale-invariant paired per-image bootstrap (108 pairs, no fixed thresholds) confirms high inversion rates across all three selection metrics—unweighted turnover (27.8%), DCG turnover (28.7%–30.6%), and top-15 eviction (33.3%–35.2%)—versus only 12.0% (R18VD) and 2.8% (R50VD) for post-encoder cosine drift. Under identical BCE loss, encoder targeting still inflates turnover by +2.7 to +23.8 pp across all 12 points.</span>
-                        <span class="lang-vi">Bootstrap ghép cặp bất biến đơn vị theo ảnh (108 cặp, không ngưỡng cố định) xác nhận tỷ lệ đảo cao trên cả ba thước đo chọn lọc — unweighted turnover (27,8%), DCG turnover (28,7%–30,6%) và top-15 eviction (33,3%–35,2%) — so với chỉ 12,0% (R18VD) và 2,8% (R50VD) của cosine drift. Dưới cùng hàm BCE, đánh vào encoder vẫn làm tăng turnover thêm +2,7 đến +23,8 pp trên cả 12 điểm.</span>
+                        <span class="lang-en">Holm-adjusted pairwise tests ($108\times 4$ comparisons) confirm high inversion rates across all three selection metrics—unweighted turnover (20%–22%), DCG turnover (19%–24%), and top-15 eviction (22%–29%)—versus only 6.5% (R18VD) and 1.9% (R50VD) for cosine drift, with a majority of inverted pairs excluding DAG. Under matched BCE loss, encoder targeting inflates turnover by +2.7 to +23.8 pp across all 12 points (4/6 R18VD points concordant; 8/12 points tied within 2 pp or higher in mAP).</span>
+                        <span class="lang-vi">Kiểm định ghép cặp có hiệu chỉnh Holm ($108\times 4$ phép kiểm) xác nhận tỷ lệ đảo cao trên cả ba thước đo chọn lọc — unweighted (20%–22%), DCG (19%–24%) và top-15 eviction (22%–29%) — so với chỉ 6,5% (R18VD) và 1,9% (R50VD) ở cosine drift, với đa số cặp đảo không chứa DAG. Dưới cùng hàm BCE, đánh vào encoder tăng turnover +2,7 đến +23,8 pp trên cả 12 điểm (4/6 điểm R18VD thuận chiều; 8/12 điểm mAP hòa trong 2 pp hoặc cao hơn).</span>
                     </p>
                 </div>
 
