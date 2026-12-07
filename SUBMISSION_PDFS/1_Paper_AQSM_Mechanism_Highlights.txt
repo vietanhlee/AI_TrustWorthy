@@ -1,0 +1,5 @@
+Selection turnover adds near-zero predictive power over encoder feature drift.
+Class-blind turnover inverts attack severity in 24.5%-31.0% of attack pairs.
+Matching BCE loss across encoder and decoder sharply lowers severity inversions.
+Under frozen memory, decoder refinement absorbs reference IoU drops up to 0.50.
+Beyond IoU drop 0.50, center shifts cause deeper mAP loss than scale shifts.

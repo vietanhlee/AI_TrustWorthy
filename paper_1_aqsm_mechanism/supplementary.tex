@@ -1,4 +1,4 @@
-\documentclass[a4paper,fleqn,doubleblind]{cas-sc}
+\documentclass[a4paper,fleqn]{cas-sc}
 
 \usepackage[numbers,sort&compress]{natbib}
 \usepackage{enumitem}
@@ -39,18 +39,23 @@
 \let\WriteBookmarks\relax
 
 \shorttitle{Supplementary Material: Encoder Memory Distortion and Query-Selection Diagnostics in RT-DETR}
-\shortauthors{}
+\shortauthors{V.-A. Le et al.}
 
 \title[mode=title]{Supplementary Material: Encoder Memory Distortion and Query-Selection Diagnostics Under White-Box Perturbations in Real-Time Detection Transformers}
 
 \author[1]{Viet-Anh Le}
+\cormark[1]
+\ead{levietanhtrump@gmail.com}
 \author[1]{Thuy-Quynh Thi Dao}
+\ead{quynhdtt@ptit.edu.vn}
 \author[1]{Trong-Khanh Nguyen}
+\ead{khanhnt@ptit.edu.vn}
 \affiliation[1]{organization={Faculty of Information Technology 1, Posts and Telecommunications Institute of Technology},
             addressline={Km10 Nguyen Trai Street, Ha Dong District},
             city={Hanoi},
             postcode={100000},
             country={Vietnam}}
+\cortext[cor1]{Corresponding author.}
 
 \begin{abstract}
 This Supplementary Material provides complete archival tables and ancillary operational checks supporting the main manuscript: (i) full mAP@50 and mAP@50:95 values for the three core baselines across the six-budget sweep (Section~\ref{sec:supp_core_sweep}); (ii) ancillary operational boundary checks---Proposal-Flooding Sponge RTX~4090 CUDA-event latency, disjointly calibrated reference-free scalar watchdogs under white-box adaptive evasion, and zero-shot Static Query Augmentation (Section~\ref{sec:supp_operational}); and (iii) complete perturbation provenance, statistical audit summaries, and software/CLI reproducibility inventory (Section~\ref{sec:supp_repro}).

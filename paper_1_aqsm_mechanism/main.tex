@@ -1,4 +1,4 @@
-\documentclass[a4paper,fleqn,doubleblind]{cas-sc}
+\documentclass[a4paper,fleqn]{cas-sc}
 
 \usepackage[numbers,sort&compress]{natbib}
 \usepackage{enumitem}
@@ -41,22 +41,21 @@
 \let\WriteBookmarks\relax
 
 \shorttitle{Encoder Memory Distortion and Query-Selection Diagnostics in RT-DETR}
-\shortauthors{}
+\shortauthors{V.-A. Le et al.}
 
 \title[mode=title]{Encoder Memory Distortion and Query-Selection Diagnostics Under White-Box Perturbations in Real-Time Detection Transformers}
 
-% First-page author metadata hidden via [doubleblind] option; uncomment \ead/\cortext when unmasking
 \author[1]{Viet-Anh Le}
-%\cormark[1]
-%\ead{levietanhtrump@gmail.com}
+\cormark[1]
+\ead{levietanhtrump@gmail.com}
 \credit{Conceptualization, Methodology, Software, Formal analysis, Investigation, Data curation, Visualization, Writing -- original draft}
 
 \author[1]{Thuy-Quynh Thi Dao}
-%\ead{quynhdtt@ptit.edu.vn}
+\ead{quynhdtt@ptit.edu.vn}
 \credit{Conceptualization, Supervision, Project administration, Writing -- review \& editing}
 
 \author[1]{Trong-Khanh Nguyen}
-%\ead{khanhnt@ptit.edu.vn}
+\ead{khanhnt@ptit.edu.vn}
 \credit{Methodology, Validation, Supervision, Writing -- review \& editing}
 
 \affiliation[1]{organization={Faculty of Information Technology 1, Posts and Telecommunications Institute of Technology},
@@ -65,7 +64,7 @@
             postcode={100000},
             country={Vietnam}}
 
-%\cortext[cor1]{Corresponding author.}
+\cortext[cor1]{Corresponding author.}
 
 \begin{abstract}
 Real-Time Detection Transformers (RT-DETR) replace Non-Maximum Suppression with dynamic $8,400\to 300$ encoder-to-decoder query selection, raising whether selection-stage telemetry tracks adversarial accuracy loss independently of upstream encoder feature distortion. We evaluate $N=4,500$ COCO \texttt{val2017} scenes on RT-DETR-R18VD and RT-DETR-R50VD, complemented by a seven-checkpoint benchmark ($N=4,500$) and an 11-family, six-budget sweep ($N=500$) incorporating published and objective-matched attacks. Three findings emerge. \textit{First}, encoder feature drift and selection turnover are moderately correlated ($r=0.50$--$0.82$), so turnover adds negligible per-image predictive power over memory drift (indistinguishable from zero at unsaturated $\epsilon=0.5/255$), while scalar telemetry leaves $43\%$--$71\%$ of per-image variance unexplained in unsaturated regimes and $82\%$--$88\%$ under severe floor compression ($N=4,500$, $\epsilon=16/255$) even with nonlinear gradient boosting. \textit{Second}, because dynamic selection maximizes class-agnostic objectness and turnover tracks only anchor indices whereas mAP is class-aware, turnover frequently inverts attack severity across distinct objectives: excluding non-adversarial controls, $24.5\%$--$31.0\%$ of within-budget attack pairs invert at a $\ge 2$ pp margin ($3.5\times$--$6.7\times$ the rate of encoder cosine drift), including $6/6$ same-surface decoder pairs (TOG-Vanishing vs.\ DAG). Matching the exact BCE loss across encoder and decoder lowers inversions to $0/6$ and $2/6$, suggesting objective design plays a substantial role alongside attack surface. \textit{Third}, under frozen encoder memory, iterative refinement absorbs local reference errors ($\Delta\mathrm{IoU}_{\mathrm{ref}}\le 0.50$), whereas center translation inflicts consistently larger absolute mAP@50 losses than scale shifts at matched IoU drops ($\Delta\mathrm{IoU}_{\mathrm{ref}}=0.80$: $+10.96$ and $+7.68$ pp pooled gaps).
@@ -100,7 +99,7 @@ Unlike vanilla DETR, whose static query embeddings enter the decoder uncondition
 \end{equation}
 where $L^{\mathrm{enc}}_{i,c}$ denotes the encoder classification logit for anchor $i$ and category $c$, $\sigma(\cdot)$ is the sigmoid function, and $|\mathcal{I}_{\mathrm{sel}}| = N_q = 300$. Throughout this paper, $\mathbf{M} = \{S_3, S_4, S_5\}$ denotes the multi-scale encoder memory pyramid and $G(X) = s_{(1)}^{\mathrm{enc}} - s_{(300)}^{\mathrm{enc}}$ denotes the scalar top-to-cutoff encoder score gap.
 
-Because the selection head projects directly from $\mathbf{M}$, input gradients targeting proposal rankings simultaneously perturb the encoder representations cross-attended by every decoder layer. Two methodological distinctions govern how this interface must be evaluated. First, paired diagnostic telemetry---such as top-300 index overlap, clean-proxy eviction, and clean-versus-perturbed feature cosine---requires a clean reference forward pass on the identical scene and therefore serves for \textit{offline mechanistic diagnostics} rather than single-input online defense. Second, comparing an encoder-only custom probe against ground-truth decoder attacks risks confounding architectural surface effects with objective design. To separate these factors without claiming a superior attack algorithm, we pair a controlled encoder-interface probe (\textit{Adversarial Query Selection Manipulation}, AQSM) and pixel-space feature controls with published detector attacks---Encoder Attention Disruption \citep{jayasundara2024attention}, TOG-Vanishing \citep{chow2020adversarial}, and DAG Mislabeling \citep{xie2017adversarial}---plus an \textit{objective-matched} encoder BCE baseline applying the exact TOG-Vanishing loss directly to the top-300 encoder logits. Experiments span $N=4,500$ COCO \texttt{val2017} scenes on RT-DETR-R18VD and RT-DETR-R50VD, an 11-family six-budget unsaturated sweep ($N=500$, $\epsilon\in\{0.5,1,2,4,8,16\}/255$), and a seven-checkpoint cross-architecture benchmark ($N=4,500$) spanning RT-DETR, RT-DETRv2 \citep{lv2024rt}, D-FINE \citep{peng2024dfine}, two-stage Deformable DETR, static-query Vanilla DETR, and RetinaNet. Benchmark scripts, provenance manifests, and verification tools are included in the supplementary code archive and will be released publicly upon publication.
+Because the selection head projects directly from $\mathbf{M}$, input gradients targeting proposal rankings simultaneously perturb the encoder representations cross-attended by every decoder layer. Two methodological distinctions govern how this interface must be evaluated. First, paired diagnostic telemetry---such as top-300 index overlap, clean-proxy eviction, and clean-versus-perturbed feature cosine---requires a clean reference forward pass on the identical scene and therefore serves for \textit{offline mechanistic diagnostics} rather than single-input online defense. Second, comparing an encoder-only custom probe against ground-truth decoder attacks risks confounding architectural surface effects with objective design. To separate these factors without claiming a superior attack algorithm, we pair a controlled encoder-interface probe (\textit{Adversarial Query Selection Manipulation}, AQSM) and pixel-space feature controls with published detector attacks---Encoder Attention Disruption \citep{jayasundara2024attention}, TOG-Vanishing \citep{chow2020adversarial}, and DAG Mislabeling \citep{xie2017adversarial}---plus an \textit{objective-matched} encoder BCE baseline applying the exact TOG-Vanishing loss directly to the top-300 encoder logits. Experiments span $N=4,500$ COCO \texttt{val2017} scenes on RT-DETR-R18VD and RT-DETR-R50VD, an 11-family six-budget unsaturated sweep ($N=500$, $\epsilon\in\{0.5,1,2,4,8,16\}/255$), and a seven-checkpoint cross-architecture benchmark ($N=4,500$) spanning RT-DETR, RT-DETRv2 \citep{lv2024rt}, D-FINE \citep{peng2024dfine}, two-stage Deformable DETR, static-query Vanilla DETR, and RetinaNet. Benchmark scripts, provenance manifests, and verification tools are available upon request during review and will be released publicly upon publication.
 
 We organize the empirical investigation around two research questions:
 \begin{itemize}
@@ -680,7 +679,7 @@ This research did not receive any specific grant from funding agencies in the pu
 The authors thank the Faculty of Information Technology 1, Posts and Telecommunications Institute of Technology (PTIT), Hanoi, Vietnam, for providing computational facilities and research support.
 
 \section*{Data availability}
-The Microsoft COCO \texttt{val2017} dataset evaluated in this study is publicly available at \url{https://cocodataset.org}. All benchmark scripts, provenance manifests (\nolinkurl{outputs/data_provenance_manifest.json}), per-image evaluation logs, and statistical verification tools are provided in the supplementary code archive and will be released in a public repository upon publication.
+The Microsoft COCO \texttt{val2017} dataset evaluated in this study is publicly available at \url{https://cocodataset.org}. All benchmark scripts, provenance manifests (\nolinkurl{outputs/data_provenance_manifest.json}), per-image evaluation logs, and statistical verification tools are available upon request during peer review and will be released in a public repository upon publication.
 
 \section*{Declaration of generative AI and AI-assisted technologies in the manuscript preparation process}
 During the preparation of this work the authors used Google Gemini / Antigravity AI-assisted tools to assist in drafting the conceptual schematic diagram (Figure~\ref{fig:fig1_system_architecture}) and polishing English grammar and LaTeX formatting. After using this tool/service, the authors reviewed and edited the content as needed and take full responsibility for the content of the published article.
