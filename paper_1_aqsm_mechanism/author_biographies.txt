@@ -1,0 +1,11 @@
+Author Biographies (Elsevier Neurocomputing - max 100 words per author)
+=======================================================================
+
+1. Viet-Anh Le (Photo: fig/bio_vietanh.jpg)
+Viet-Anh Le is a researcher in the Faculty of Information Technology 1 at the Posts and Telecommunications Institute of Technology (PTIT), Hanoi, Vietnam. His research focuses on trustworthy artificial intelligence, adversarial robustness of deep neural networks, and computer vision, with particular emphasis on real-time object detection, Detection Transformers (DETRs), mechanistic representation analysis, and reliable deployment of vision models on edge devices. He conducts empirical robustness benchmarking and diagnostic evaluation of modern transformer-based perception architectures.
+
+2. Thuy-Quynh Thi Dao (Photo: fig/bio_quynhdao.jpg)
+Thuy-Quynh Thi Dao received her Ph.D. degree in Computer Science from the Graduate University of Science and Technology, Vietnam Academy of Science and Technology (VAST). She is currently a lecturer and researcher at the Posts and Telecommunications Institute of Technology (PTIT), Hanoi, Vietnam. Her main research interests include artificial intelligence, computer vision, deep learning, image retrieval, and their applications across various domains. She has published research papers in international journals and conferences in computer science and artificial intelligence.
+
+3. Trong-Khanh Nguyen (Photo: fig/bio_khanhnguyen.jpg)
+Trong-Khanh Nguyen received his B.Eng. in Information Technology from Hanoi University of Science and Technology (2005), M.S. from Claude Bernard University Lyon 1, France (2008), and Ph.D. in Information, Communications and Electronics from Pierre and Marie Curie University (Paris VI), France (2013). He is an Associate Professor at the Posts and Telecommunications Institute of Technology (PTIT), Hanoi, Vietnam, serving as Dean of Information Systems (since 2023) and Co-Head of the Intelligent Computing for Sustainable Development Laboratory (since 2024). Author of about 40 publications, his research spans machine learning, deep learning, computer vision, distributed systems, and collaborative simulation.
