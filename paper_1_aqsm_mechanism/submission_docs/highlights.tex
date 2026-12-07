@@ -8,10 +8,10 @@
 
 \vspace{8pt}
 \begin{itemize}[leftmargin=1.5em,itemsep=6pt]
-    \item Encoder memory drift outperforms turnover in per-image AP-drop regression (OLS/HGB).
+    \item Post-encoder memory drift outperforms object-blind turnover in AP-drop regression.
+    \item Object-aware GT proposal coverage adds $+0.05$--$0.11$ $R^2$ atop pre-decoder memory drift.
     \item Holm-adjusted tests confirm 19\%--29\% selection inversions vs.\ 2\%--7\% for cosine drift.
     \item Under matched BCE loss, encoder targeting raises turnover (+3--24 pp) across 12 pts.
-    \item Under frozen memory, R50VD absorbs local reference IoU drops $\le 0.50$ within 1.1 pp.
-    \item At matched IoU drops $\ge 0.65$, center shifts cause deeper mAP loss than scaling.
+    \item Under frozen memory, center shifts cause deeper mAP loss than scaling at $\Delta\mathrm{IoU}\ge 0.65$.
 \end{itemize}
 \end{document}

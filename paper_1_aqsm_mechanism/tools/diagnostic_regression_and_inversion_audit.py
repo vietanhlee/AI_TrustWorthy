@@ -249,14 +249,159 @@ def run_holm_and_family_breakdown(csv_path: Path) -> Dict[str, dict]:
     return summary
 
 
+def run_table8b_eps4_and_decoder_only(csv_path: Path) -> Dict[str, dict]:
+    """
+    1. Tính đầy đủ 9 cột Bảng 8B cho mức eps=4/255 (vượt ngưỡng lượng tử hóa 8-bit 1/255).
+    2. Kiểm tra độ nhạy trên riêng 5 tấn công decoder/end-to-end thuần túy (loại 4 tấn công
+       nhắm trực tiếp cosine/encoder logit và mem_reg_aqsm) tại eps=0.5 và eps=4.
+    """
+    df = pd.read_csv(csv_path).dropna(
+        subset=["ap50_drop", "post_encoder_cosine", "dcg_turnover", "clean_ap50", "attack"]
+    ).copy()
+    df["mem_drift"] = 1.0 - df["post_encoder_cosine"]
+    joint_cols = [c for c in ["clean_ap50", "mem_drift", "dcg_turnover", "dec_conf_drop", "dec_box_drift"] if c in df.columns]
+
+    # 1) Full Table 8B row for eps=4.0
+    sub4 = df[df["eps_255"] == 4.0].copy()
+    y4 = sub4["ap50_drop"].to_numpy(dtype=np.float64)
+    g4 = sub4["image_id"].to_numpy()
+    m4 = sub4[["mem_drift"]].to_numpy(dtype=np.float64)
+    t4 = sub4[["dcg_turnover"]].to_numpy(dtype=np.float64)
+    c4 = sub4[["clean_ap50"]].to_numpy(dtype=np.float64)
+    r4 = float(np.corrcoef(sub4["mem_drift"], sub4["dcg_turnover"])[0, 1])
+    vif4 = 1.0 / (1.0 - r4 * r4)
+
+    ols_m = ols_group_cv_r2(m4, y4, g4)
+    ols_t = ols_group_cv_r2(t4, y4, g4)
+    ols_mt = ols_group_cv_r2(np.hstack([m4, t4]), y4, g4)
+    ols_c = ols_group_cv_r2(c4, y4, g4)
+    ols_cm = ols_group_cv_r2(np.hstack([c4, m4]), y4, g4)
+    ols_ct = ols_group_cv_r2(np.hstack([c4, t4]), y4, g4)
+    ols_cmt = ols_group_cv_r2(np.hstack([c4, m4, t4]), y4, g4)
+    hgb_cj = hgb_group_cv_r2(sub4[joint_cols].to_numpy(dtype=np.float64), y4, g4)
+    hgb_m = hgb_group_cv_r2(m4, y4, g4)
+    hgb_t = hgb_group_cv_r2(t4, y4, g4)
+    hgb_mt = hgb_group_cv_r2(np.hstack([m4, t4]), y4, g4)
+
+    # 2) Decoder/E2E-only 5 attacks (loại bỏ toàn bộ 5 họ encoder-side)
+    dec5 = ["vanishing", "fabrication", "tog_vanishing", "dag_mislabel", "taskpgd"]
+    dec_res: Dict[str, dict] = {}
+    for eps_val, tag in [(0.5, "eps_0.5"), (4.0, "eps_4.0")]:
+        sd = df[(df["eps_255"] == eps_val) & (df["attack"].isin(dec5))].copy()
+        yd = sd["ap50_drop"].to_numpy(dtype=np.float64)
+        gd = sd["image_id"].to_numpy()
+        md = sd[["mem_drift"]].to_numpy(dtype=np.float64)
+        td = sd[["dcg_turnover"]].to_numpy(dtype=np.float64)
+        cd = sd[["clean_ap50"]].to_numpy(dtype=np.float64)
+        dm = ols_group_cv_r2(md, yd, gd)
+        dt = ols_group_cv_r2(td, yd, gd)
+        dmt = ols_group_cv_r2(np.hstack([md, td]), yd, gd)
+        dcm = ols_group_cv_r2(np.hstack([cd, md]), yd, gd)
+        dct = ols_group_cv_r2(np.hstack([cd, td]), yd, gd)
+        dcmt = ols_group_cv_r2(np.hstack([cd, md, td]), yd, gd)
+        hm = hgb_group_cv_r2(md, yd, gd)
+        ht = hgb_group_cv_r2(td, yd, gd)
+        hmt = hgb_group_cv_r2(np.hstack([md, td]), yd, gd)
+        dec_res[tag] = {
+            "n_rows": int(len(sd)),
+            "ols_mem": round(dm, 4),
+            "ols_turn": round(dt, 4),
+            "ols_mt": round(dmt, 4),
+            "delta_t_given_m": round(dmt - dm, 4),
+            "delta_m_given_t": round(dmt - dt, 4),
+            "ols_cl_delta_t": round(dcmt - dcm, 4),
+            "ols_cl_delta_m": round(dcmt - dct, 4),
+            "hgb_mem": round(hm, 4),
+            "hgb_turn": round(ht, 4),
+            "hgb_mt": round(hmt, 4),
+            "hgb_delta_t": round(hmt - hm, 4),
+            "hgb_delta_m": round(hmt - ht, 4),
+        }
+
+    return {
+        "table8b_eps_4.0": {
+            "n_rows": int(len(sub4)),
+            "n_imgs": int(sub4["image_id"].nunique()),
+            "r": round(r4, 3),
+            "vif": round(vif4, 2),
+            "ols_mem": round(ols_m, 3),
+            "ols_turn": round(ols_t, 3),
+            "ols_mt": round(ols_mt, 3),
+            "delta_t_given_m": round(ols_mt - ols_m, 3),
+            "delta_m_given_t": round(ols_mt - ols_t, 3),
+            "clean_only": round(ols_c, 3),
+            "cl_mt": round(ols_cmt, 3),
+            "cl_delta_t": round(ols_cmt - ols_cm, 3),
+            "cl_delta_m": round(ols_cmt - ols_ct, 3),
+            "hgb_cl_joint": round(hgb_cj, 3),
+            "hgb_mem": round(hgb_m, 3),
+            "hgb_turn": round(hgb_t, 3),
+            "hgb_mt": round(hgb_mt, 3),
+        },
+        "decoder_e2e_only_5_attacks": dec_res,
+    }
+
+
+def run_n4500_object_aware_gt_coverage(dyn_csv: Path, anova_dir: Path) -> Dict[str, float]:
+    """
+    Trên N=4,500 (eps=16/255, pre-decoder source_flatten cosine), kiểm tra xem bổ sung
+    metric tầng chọn có tính đến đối tượng (GT coverage: cov_iou50_drop, cov_center_drop)
+    vào bên cạnh pre-decoder cosine drift và DCG turnover có tăng R^2_cv hay không.
+    """
+    dyn = pd.read_csv(dyn_csv)
+    frames = []
+    for atk in ["aqsm", "vanishing", "taskpgd"]:
+        an = pd.read_csv(anova_dir / f"causal_anova_per_image_{atk}.csv")
+        sub = dyn[dyn["attack"] == atk].merge(
+            an[["image_id", "arm_A_ap50", "arm_B_ap50"]], on="image_id", how="inner"
+        )
+        frames.append(sub)
+    df = pd.concat(frames, ignore_index=True).dropna(
+        subset=["arm_A_ap50", "arm_B_ap50", "cos_all", "dcg_rank_weighted_turnover_pct", "cov_iou50_clean", "cov_iou50_adv", "cov_center_clean", "cov_center_adv"]
+    )
+    df["ap50_drop"] = df["arm_A_ap50"] - df["arm_B_ap50"]
+    df["predec_drift"] = 1.0 - df["cos_all"]
+    df["cov_iou50_drop"] = df["cov_iou50_clean"] - df["cov_iou50_adv"]
+    df["cov_center_drop"] = df["cov_center_clean"] - df["cov_center_adv"]
+
+    y = df["ap50_drop"].to_numpy(dtype=np.float64)
+    g = df["image_id"].to_numpy()
+    X_m = df[["predec_drift"]].to_numpy(dtype=np.float64)
+    X_t = df[["dcg_rank_weighted_turnover_pct"]].to_numpy(dtype=np.float64)
+    X_cov = df[["cov_iou50_drop", "cov_center_drop"]].to_numpy(dtype=np.float64)
+    X_c = df[["arm_A_ap50"]].to_numpy(dtype=np.float64)
+
+    return {
+        "n_rows": int(len(df)),
+        "ols_predec_mem": round(ols_group_cv_r2(X_m, y, g), 4),
+        "ols_turn": round(ols_group_cv_r2(X_t, y, g), 4),
+        "ols_gt_cov": round(ols_group_cv_r2(X_cov, y, g), 4),
+        "ols_predec_mem_plus_gt_cov": round(ols_group_cv_r2(np.hstack([X_m, X_cov]), y, g), 4),
+        "ols_cl_mem_turn": round(ols_group_cv_r2(np.hstack([X_c, X_m, X_t]), y, g), 4),
+        "ols_cl_mem_turn_plus_gt_cov": round(ols_group_cv_r2(np.hstack([X_c, X_m, X_t, X_cov]), y, g), 4),
+        "hgb_cl_mem_turn": round(hgb_group_cv_r2(np.hstack([X_c, X_m, X_t]), y, g), 4),
+        "hgb_cl_mem_turn_plus_gt_cov": round(hgb_group_cv_r2(np.hstack([X_c, X_m, X_t, X_cov]), y, g), 4),
+    }
+
+
 def main() -> None:
     r18_csv = REPO / "paper_1_aqsm_mechanism/outputs/raw_csv/per_image_regression_r18_r4.csv"
     r50_csv = REPO / "paper_1_aqsm_mechanism/outputs/raw_csv/per_image_regression_r50_r4.csv"
+    r18_dyn = REPO / "paper_1_aqsm_mechanism/outputs/raw_csv/encoder_query_dynamics_raw.csv"
+    r50_dyn = REPO / "paper_1_aqsm_mechanism/outputs/r50_artifacts/raw_csv/encoder_query_dynamics_raw.csv"
 
     out = {
         "attack_fe_regression": {
             "R18VD": run_attack_fe_regression(r18_csv),
             "R50VD": run_attack_fe_regression(r50_csv),
+        },
+        "table8b_eps4_and_decoder_only": {
+            "R18VD": run_table8b_eps4_and_decoder_only(r18_csv),
+            "R50VD": run_table8b_eps4_and_decoder_only(r50_csv),
+        },
+        "n4500_predecoder_and_gt_coverage": {
+            "R18VD": run_n4500_object_aware_gt_coverage(r18_dyn, r18_dyn.parent),
+            "R50VD": run_n4500_object_aware_gt_coverage(r50_dyn, r50_dyn.parent),
         },
         "holm_432_and_family_breakdown": {
             "R18VD": run_holm_and_family_breakdown(r18_csv),
@@ -264,7 +409,8 @@ def main() -> None:
         },
     }
     OUT_JSON.write_text(json.dumps(out, indent=2), encoding="utf-8")
-    print(json.dumps(out, indent=2))
+    print(json.dumps(out["table8b_eps4_and_decoder_only"], indent=2))
+    print(json.dumps(out["n4500_predecoder_and_gt_coverage"], indent=2))
 
 
 if __name__ == "__main__":
