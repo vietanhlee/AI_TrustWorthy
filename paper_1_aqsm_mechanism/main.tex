@@ -1,4 +1,4 @@
-\documentclass[a4paper,fleqn]{cas-sc}
+\documentclass[a4paper,fleqn,doubleblind]{cas-sc}
 
 \usepackage[numbers,sort&compress]{natbib}
 \usepackage{enumitem}
@@ -41,21 +41,22 @@
 \let\WriteBookmarks\relax
 
 \shorttitle{Encoder Memory Distortion and Query-Selection Diagnostics in RT-DETR}
-\shortauthors{V.-A. Le et~al.}
+\shortauthors{}
 
 \title[mode=title]{Encoder Memory Distortion and Query-Selection Diagnostics Under White-Box Perturbations in Real-Time Detection Transformers}
 
+% First-page author metadata hidden via [doubleblind] option; uncomment \ead/\cortext when unmasking
 \author[1]{Viet-Anh Le}
-\cormark[1]
-\ead{levietanhtrump@gmail.com}
+%\cormark[1]
+%\ead{levietanhtrump@gmail.com}
 \credit{Conceptualization, Methodology, Software, Formal analysis, Investigation, Data curation, Visualization, Writing -- original draft}
 
 \author[1]{Thuy-Quynh Thi Dao}
-\ead{quynhdtt@ptit.edu.vn}
+%\ead{quynhdtt@ptit.edu.vn}
 \credit{Conceptualization, Supervision, Project administration, Writing -- review \& editing}
 
 \author[1]{Trong-Khanh Nguyen}
-\ead{khanhnt@ptit.edu.vn}
+%\ead{khanhnt@ptit.edu.vn}
 \credit{Methodology, Validation, Supervision, Writing -- review \& editing}
 
 \affiliation[1]{organization={Faculty of Information Technology 1, Posts and Telecommunications Institute of Technology},
@@ -64,7 +65,7 @@
             postcode={100000},
             country={Vietnam}}
 
-\cortext[cor1]{Corresponding author.}
+%\cortext[cor1]{Corresponding author.}
 
 \begin{abstract}
 Real-Time Detection Transformers (RT-DETR) replace Non-Maximum Suppression with dynamic $8,400\to 300$ encoder-to-decoder query selection, raising whether selection-stage telemetry tracks adversarial accuracy loss independently of upstream encoder feature distortion. Evaluating all $5,000$ COCO \texttt{val2017} scenes ($N=4,500$ evaluation, $N_{\mathrm{cal}}=500$ calibration) on RT-DETR-R18VD and RT-DETR-R50VD---extended across seven checkpoints and an 11-family, six-budget sweep ($N=500$) including TOG-Vanishing, DAG Mislabeling, adapted Encoder Attention Disruption, and an objective-matched encoder BCE baseline---yields three findings. First, encoder-memory drift and selection turnover are moderately correlated ($r=0.50$--$0.82$, $\mathrm{VIF}=1.34$--$3.03$), and adding turnover to memory drift in image-grouped per-image regression adds minimal incremental $R^2_{\mathrm{cv}}$ (indistinguishable from zero at unsaturated $\epsilon=0.5/255$, $\le +0.013$ otherwise), while scalar telemetry leaves $43\%$--$71\%$ of per-image variance unexplained even under nonlinear gradient boosting. Second, selection turnover fails to order accuracy reliably across distinct attack objectives---both across and within surfaces: at a $\ge 2$ pp margin, $16\%$--$20\%$ of all $330$ within-budget pairs ($53/330$ R18VD; $67/330$ R50VD) and $40\%$--$60\%$ among five published/objective-matched attacks ($24/60$; $36/60$) invert ordering, including $6/6$ same-surface inversions between decoder TOG-Vanishing and DAG, whereas matching the exact BCE objective across encoder and decoder yields $0/6$ (R18VD) and $2/6$ (R50VD) inversions. Third, under frozen memory, exact reference-box IoU-drop matching ($\Delta\mathrm{IoU}_{\mathrm{ref}}\in[0.10,0.90]$, $N=4,500$) confirms consistently larger absolute mAP@50 losses from center translation than scale shifts once errors exceed local refinement ($\Delta\mathrm{IoU}_{\mathrm{ref}}=0.80$: $+10.96$ and $+7.68$ pp pooled gaps).
