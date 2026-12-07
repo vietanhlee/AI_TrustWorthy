@@ -162,8 +162,8 @@
             <div class="flex flex-wrap justify-center gap-3 max-w-3xl mx-auto mb-10">
                 <a href="https://github.com/vietanhlee/AI_TrustWorthy/blob/master/SUBMISSION_PDFS/1_Paper_AQSM_Mechanism_Elsevier_Neurocomputing.pdf" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl font-semibold text-sm bg-sky-600 text-white hover:bg-sky-700 transition shadow-sm shadow-sky-600/20">
                     <i class="fa-solid fa-file-pdf text-base"></i>
-                    <span class="lang-en">Paper PDF (21 pp.)</span>
-                    <span class="lang-vi">Bài báo PDF (21 trang)</span>
+                    <span class="lang-en">Paper PDF (22 pp.)</span>
+                    <span class="lang-vi">Bài báo PDF (22 trang)</span>
                 </a>
                 <a href="https://github.com/vietanhlee/AI_TrustWorthy/blob/master/SUBMISSION_PDFS/1_Paper_AQSM_Mechanism_Supplementary_Material.pdf" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl font-semibold text-sm bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 transition shadow-sm">
                     <i class="fa-solid fa-paperclip text-base text-sky-600"></i>
@@ -200,18 +200,18 @@
                     </div>
                     <div class="text-2xl font-extrabold text-slate-900 font-heading">24.5%–31.0%</div>
                     <p class="text-xs text-slate-500 mt-1">
-                        <span class="lang-en">Symmetric 2-pp inversions (27.8% paired bootstrap); 6/6 TOG vs. DAG; enc. BCE +3–24 pp turnover</span>
-                        <span class="lang-vi">Đảo đối xứng 2 pp (27,8% bootstrap ghép cặp); 6/6 TOG vs. DAG; BCE encoder +3–24 pp turnover</span>
+                        <span class="lang-en">Paired bootstrap (108 pairs): 27.8% unw., 28.7%–30.6% DCG, 33.3%–35.2% top-15 vs. 2.8%–12.0% cos.</span>
+                        <span class="lang-vi">Bootstrap ghép cặp (108 cặp): 27,8% unw., 28,7%–30,6% DCG, 33,3%–35,2% top-15 vs. 2,8%–12,0% cos.</span>
                     </p>
                 </div>
                 <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-xs">
                     <div class="text-xs font-semibold text-amber-600 uppercase tracking-wider mb-1">
                         <span class="lang-en">Asymmetric R&sup2; (RQ1)</span><span class="lang-vi">Bất đối xứng R&sup2; (RQ1)</span>
                     </div>
-                    <div class="text-2xl font-extrabold text-slate-900 font-heading">+0.10–0.12 vs. &approx;0</div>
+                    <div class="text-2xl font-extrabold text-slate-900 font-heading">+0.10–0.13 vs. &approx;0</div>
                     <p class="text-xs text-slate-500 mt-1">
-                        <span class="lang-en">Fixed &epsilon;=0.5/255: &Delta;(Mem|Turn)=+0.104/+0.123 vs. &Delta;(Turn|Mem)&approx;0 (HGB+Clean: 0.34–0.39)</span>
-                        <span class="lang-vi">Tại &epsilon;=0,5/255: &Delta;(Mem|Turn)=+0,104/+0,123 vs. &Delta;(Turn|Mem)&approx;0 (HGB+Clean: 0,34–0,39)</span>
+                        <span class="lang-en">Both OLS &amp; HGB at &epsilon;=0.5/255: &Delta;(Mem|Turn)=+0.10–0.13 vs. &Delta;(Turn|Mem)&approx;0 (HGB+Cl: 0.34–0.39)</span>
+                        <span class="lang-vi">Cả OLS &amp; HGB tại &epsilon;=0,5/255: &Delta;(Mem|Turn)=+0,10–0,13 vs. &Delta;(Turn|Mem)&approx;0 (HGB+Cl: 0,34–0,39)</span>
                     </p>
                 </div>
                 <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-xs">
@@ -220,8 +220,8 @@
                     </div>
                     <div class="text-2xl font-extrabold text-slate-900 font-heading">+10.96 / +7.68 pp</div>
                     <p class="text-xs text-slate-500 mt-1">
-                        <span class="lang-en">Pooled gap at &Delta;IoU=0.80; 6-layer R50VD absorbs &Delta;IoU&le;0.50 (&le;1.1 pp vs. 5.4 pp on R18VD)</span>
-                        <span class="lang-vi">Chênh lệch tại &Delta;IoU=0,80; R50VD 6 tầng hấp thụ &Delta;IoU&le;0,50 (&le;1,1 pp vs. 5,4 pp ở R18VD)</span>
+                        <span class="lang-en">Pooled gap at &Delta;IoU=0.80; R50VD absorbs &Delta;IoU&le;0.50 (&le;1.1 pp vs. 5.4 pp center loss on R18VD)</span>
+                        <span class="lang-vi">Chênh lệch tại &Delta;IoU=0,80; R50VD hấp thụ &Delta;IoU&le;0,50 (&le;1,1 pp vs. 5,4 pp dịch tâm ở R18VD)</span>
                     </p>
                 </div>
             </div>
@@ -245,10 +245,10 @@
 
                 <div class="text-sm text-slate-600 leading-relaxed mb-6 space-y-2.5">
                     <p class="lang-en">
-                        Real-Time Detection Transformers (RT-DETR) replace Non-Maximum Suppression with dynamic $8,400 \to 300$ encoder-to-decoder query selection. If selection-stage turnover reliably tracked accuracy loss independently of upstream encoder distortion, it could serve as a lightweight, label-free proxy for perturbation screening and bottleneck diagnosis. We test this hypothesis on $N = 4,500$ COCO <code>val2017</code> scenes across <strong>RT-DETR-R18VD</strong> (3 decoder layers) and <strong>RT-DETR-R50VD</strong> (6 decoder layers), <strong>five dynamic-selection checkpoints plus two reference baselines</strong> ($N = 4,500$), and a <strong>six-budget unsaturated sweep</strong> ($N = 500$, $\epsilon \in \{0.5, 1, 2, 4, 8, 16\}/255$) over nine adversarial attacks (including adapted Encoder Attention Disruption, TOG-Vanishing, DAG Mislabeling, and an objective-matched encoder BCE baseline) plus two non-adversarial controls.
+                        Real-Time Detection Transformers (RT-DETR) replace Non-Maximum Suppression with dynamic $8,400 \to 300$ encoder-to-decoder query selection. While qualitative coupling between shared encoder memory $\mathbf{M}$ and top-$K$ selection follows from the architecture, the empirical magnitude of memory-versus-selection effects, how attack surfaces separate from loss objectives, and how deformable decoders tolerate geometric reference errors remain unquantified. We present a quantitative mechanistic study on $N = 4,500$ COCO <code>val2017</code> scenes across <strong>RT-DETR-R18VD</strong> and <strong>RT-DETR-R50VD</strong>, <strong>five dynamic-selection checkpoints plus two reference baselines</strong> ($N = 4,500$), and a <strong>six-budget unsaturated sweep</strong> ($N = 500$) over nine adversarial attacks---including an <em>objective-matched</em> encoder BCE baseline paired with adapted decoder TOG-Vanishing---plus two controls.
                     </p>
                     <p class="lang-vi">
-                        Real-Time Detection Transformers (RT-DETR) thay thế Non-Maximum Suppression bằng cơ chế chọn lọc truy vấn động $8.400 \to 300$ từ encoder sang decoder. Nếu độ xáo trộn khâu chọn lọc (selection turnover) phản ánh tin cậy suy giảm độ chính xác độc lập với biến dạng bộ nhớ encoder, nó có thể làm proxy nhẹ, không cần nhãn để sàng lọc nhiễu và chẩn đoán nút cổ chai. Chúng tôi kiểm định giả thuyết này trên $N = 4.500$ ảnh COCO <code>val2017</code> với <strong>RT-DETR-R18VD</strong> (3 tầng decoder) và <strong>RT-DETR-R50VD</strong> (6 tầng decoder), <strong>5 checkpoint chọn lọc động + 2 baseline tham chiếu</strong> ($N = 4.500$), cùng <strong>sweep 6 mức ngân sách chưa bão hòa</strong> ($N = 500$) trên 9 tấn công đối kháng (gồm bản thích ứng của Encoder Attention Disruption, TOG-Vanishing, DAG Mislabeling và baseline Encoder BCE khớp mục tiêu) cộng 2 đối chứng không tấn công.
+                        Real-Time Detection Transformers (RT-DETR) thay thế Non-Maximum Suppression bằng cơ chế chọn lọc truy vấn động $8.400 \to 300$ từ encoder sang decoder. Tuy sự liên kết định tính giữa bộ nhớ encoder dùng chung $\mathbf{M}$ và bước chọn top-$K$ là hệ quả kiến trúc, quy mô định lượng giữa tác động bộ nhớ và chọn lọc, cách tách bề mặt tấn công khỏi hàm mục tiêu, và độ bền hình học của decoder vẫn chưa được đo lường hệ thống. Chúng tôi thực hiện nghiên cứu định lượng cơ chế trên $N = 4.500$ ảnh COCO <code>val2017</code> với <strong>RT-DETR-R18VD</strong> và <strong>RT-DETR-R50VD</strong>, <strong>5 checkpoint chọn lọc động + 2 baseline tham chiếu</strong>, cùng <strong>sweep 6 mức ngân sách chưa bão hòa</strong> ($N = 500$) trên 9 tấn công đối kháng (gồm baseline <em>Encoder BCE khớp đúng hàm mục tiêu</em> với TOG-Vanishing) và 2 đối chứng.
                     </p>
                 </div>
 
@@ -316,8 +316,8 @@
                 <figure class="text-center">
                     <img src="assets/images/fig1_system_architecture.png" alt="RT-DETR inference pipeline and coupled AQSM encoder-interface probe" class="zoomable-fig w-full rounded-xl border border-slate-200/70 bg-white" onclick="openLightbox(this.src, this.alt)">
                     <figcaption class="text-xs text-slate-500 mt-3 text-left leading-relaxed">
-                        <span class="lang-en"><strong>Figure 1:</strong> Programmatic vector schematic of the RT-DETR inference pipeline and perturbation interfaces ($N_a = 8,400$ multi-scale anchors across $S_3, S_4, S_5 \to N_q = 300$ dynamic queries, Eq. 1), contrasting encoder-interface probes (AQSM, objective-matched encoder BCE, controls) against decoder/end-to-end attacks across the shared-memory cross-attention highway $\mathbf{M}$. <em>(Click figure to zoom.)</em></span>
-                        <span class="lang-vi"><strong>Hình 1:</strong> Sơ đồ vector sinh thuần bằng mã nguồn của luồng suy luận RT-DETR và các bề mặt nhiễu ($N_a = 8.400$ anchor đa tỷ lệ qua $S_3, S_4, S_5 \to N_q = 300$ truy vấn động, CT 1), đối chiếu nhóm phép dò encoder (AQSM, Encoder BCE khớp mục tiêu, đối chứng) với nhóm tấn công decoder/end-to-end qua xa lộ cross-attention dùng chung bộ nhớ $\mathbf{M}$. <em>(Nhấn vào hình để phóng to.)</em></span>
+                        <span class="lang-en"><strong>Figure 1:</strong> Author-drawn schematic of the RT-DETR inference pipeline and coupled encoder-interface probe ($N_a = 8,400$ multi-scale anchors across $S_3, S_4, S_5 \to N_q = 300$ dynamic queries, Eq. 1) across the shared-memory cross-attention pathway $\mathbf{M}$. <em>(Click figure to zoom.)</em></span>
+                        <span class="lang-vi"><strong>Hình 1:</strong> Sơ đồ do tác giả thiết kế minh họa luồng suy luận RT-DETR và phép dò giao diện encoder ($N_a = 8.400$ anchor đa tỷ lệ qua $S_3, S_4, S_5 \to N_q = 300$ truy vấn động, CT 1) qua luồng cross-attention dùng chung bộ nhớ $\mathbf{M}$. <em>(Nhấn vào hình để phóng to.)</em></span>
                     </figcaption>
                 </figure>
 

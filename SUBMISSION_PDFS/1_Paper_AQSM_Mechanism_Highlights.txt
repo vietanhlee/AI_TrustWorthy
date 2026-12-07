@@ -1,5 +1,5 @@
-Encoder memory drift strictly subsumes selection turnover in AP-drop prediction.
-Class-blind turnover inverts attack severity in 24.5%-31.0% of attack pairs.
-Under identical BCE loss, encoder attacks still inflate turnover by 3-24 pp.
-Under frozen memory, 6-layer R50VD absorbs local reference IoU drops up to 0.50.
-Beyond IoU drop 0.50, center shifts cause deeper mAP loss than scale shifts.
+Adding selection turnover to memory drift gives near-zero AP-drop gain (OLS/HGB).
+Selection metrics invert severity in 28%-35% of pairs vs. 3%-12% for cosine drift.
+Under identical BCE loss, encoder attacks still inflate turnover by +3 to +24 pp.
+Under frozen memory, R50VD absorbs local reference IoU drops <=0.50 within 1.1 pp.
+At matched IoU drops >=0.65, center shifts cause deeper mAP loss than scaling.
