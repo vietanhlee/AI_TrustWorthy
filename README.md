@@ -12,8 +12,8 @@ Repository được cấu trúc thành **3 bài báo khoa học độc lập**, 
 * **Thư mục làm việc**: [`paper_1_aqsm_mechanism/`](paper_1_aqsm_mechanism/)
 * **Tiêu đề**: *Mechanistic Breakdown of Dynamic Query Selection in Real-Time Detection Transformers*
 * **Tạp chí mục tiêu**: *Engineering Applications of Artificial Intelligence (Elsevier EAAI)*
-* **Định dạng & PDF Đầu Ra**:
-  * Bản Elsevier Preprint (26 trang): [`SUBMISSION_PDFS/1_Paper_AQSM_Mechanism_Elsevier_EAAI.pdf`](SUBMISSION_PDFS/1_Paper_AQSM_Mechanism_Elsevier_EAAI.pdf)
+* **Mã nguồn LaTeX**:
+  * Bản Elsevier Preprint (26 trang): [`paper_1_aqsm_mechanism/main.tex`](paper_1_aqsm_mechanism/main.tex)
 * **Trọng tâm khoa học**:
   * **Causal Mechanism Surgery (2×2 Factorial Tensor-Swap)**: Phẫu thuật hoán đổi tensor tại ranh giới Encoder $\to$ Decoder (Memory $M$ vs. Query Prior $Q$), chứng minh $M$ là động lực chi phối làm sụt giảm mAP ($\eta_p^2 = 0.902$), trong khi $Q$ đóng vai trò khuếch đại không gian ($\eta_p^2 = 0.820$).
   * **Động lực học tuyển chọn Query (Top-K Perturbation Dynamics)**: AQSM phân hạng bù trừ làm xáo trộn nghiêm trọng thứ tự $K=300$ đề xuất (Top-15 eviction $>93\%$, tương quan Spearman $\rho \approx 0.35$).
@@ -30,8 +30,8 @@ Repository được cấu trúc thành **3 bài báo khoa học độc lập**, 
 ### 2. Bài 2: Tấn Công Tạo Bão Query Ma Trên Mô Hình Không Dùng NMS (Phantom Queries & Fabrication)
 * **Thư mục làm việc**: [`paper_2_phantom_fabrication/`](paper_2_phantom_fabrication/)
 * **Tiêu đề**: *Phantom Queries: Exploiting NMS-Free Set Prediction for Adversarial Object Fabrication in Real-Time Transformers*
-* **Định dạng & PDF Đầu Ra**:
-  * Bản Elsevier Preprint (13 trang): [`SUBMISSION_PDFS/3_Paper_Phantom_Queries_Fabrication_Elsevier.pdf`](SUBMISSION_PDFS/3_Paper_Phantom_Queries_Fabrication_Elsevier.pdf)
+* **Mã nguồn LaTeX**:
+  * Bản Elsevier Preprint (13 trang): [`paper_2_phantom_fabrication/main_phantom.tex`](paper_2_phantom_fabrication/main_phantom.tex)
 * **Trọng tâm khoa học**:
   * **Nghịch lý An ninh NMS-Free (NMS-Free Security Paradox)**: Việc loại bỏ NMS giúp RT-DETR triệt tiêu các cuộc tấn công trễ tính toán, nhưng đồng thời tước bỏ lớp lọc không gian đầu ra, khiến $100\%$ các query ma lọt thẳng vào downstream controllers (YOLOv8 + NMS lọc được $78.4\%$ box ma nhưng bị vọt trễ $+242\%$).
   * **2 Véc-tơ Tấn công Chuyên sâu**: EQF (Encoder Query Fabrication) và DQF (Decoder Query Fabrication) đạt $\mathrm{ASR}_{\mathrm{fab}} \ge 99.7\%$.
@@ -42,8 +42,8 @@ Repository được cấu trúc thành **3 bài báo khoa học độc lập**, 
 ### 3. Bài 3: Hệ Thống Phòng Thủ Đa Tầng Bằng Guardrail Phân Vị (Split-Percentile Defense)
 * **Thư mục làm việc**: [`paper_3_defense_guardrail/`](paper_3_defense_guardrail/)
 * **Tiêu đề**: *Split-Percentile Multi-Scale Latency Guardrails for Real-Time Edge Vision Transformers*
-* **Định dạng & PDF Đầu Ra**:
-  * Bản Elsevier Preprint (22 trang): [`SUBMISSION_PDFS/4_Paper_Defense_Split_Percentile_Guardrails.pdf`](SUBMISSION_PDFS/4_Paper_Defense_Split_Percentile_Guardrails.pdf)
+* **Mã nguồn LaTeX**:
+  * Bản Elsevier Preprint (22 trang): [`paper_3_defense_guardrail/main_defense.tex`](paper_3_defense_guardrail/main_defense.tex)
 * **Trọng tâm khoa học**:
   * Kiến trúc phòng thủ chủ động kiểm soát phân vị đa thang đo (Split-Percentile Guardrail) giám sát năng lượng đặc trưng và độ tin cậy query của RT-DETR theo thời gian thực.
 

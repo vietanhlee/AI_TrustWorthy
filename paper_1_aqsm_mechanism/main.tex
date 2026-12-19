@@ -87,7 +87,7 @@ Real-time object detection underpins perception in autonomous vehicles, mobile r
 
 \begin{figure}[pos=t,align=\centering]
 \centering
-\includegraphics[width=0.96\textwidth]{fig/fig1_system_architecture.pdf}
+\includegraphics[width=0.96\textwidth]{fig/fig1_system_architecture}
 \caption{Schematic of the RT-DETR inference pipeline and coupled encoder-interface probe: perturbed input ($X+\delta$), CNN backbone, multi-scale hybrid encoder ($\mathbf{M}=\{S_3,S_4,S_5\}$, $N_a=8,400$), dynamic $8,400\to 300$ top-$K$ query selection (Eq.~\eqref{eq:query_selection_intro}), shared-memory cross-attention pathway ($\mathbf{M}$ read at every decoder layer), deformable decoder, and NMS-free set predictions. Street-scene thumbnails are author-drawn schematic illustrations.}
 \label{fig:fig1_system_architecture}
 \end{figure}
@@ -411,7 +411,7 @@ Table~\ref{tab:tab7_attention_telemetry} and Figure~\ref{fig:fig8_attention} sum
 
 \begin{figure}[pos=!htbp,align=\centering]
 \centering
-\includegraphics[width=0.76\textwidth]{fig/fig6_attention_scattering_comparison.pdf}
+\includegraphics[width=0.76\textwidth]{fig/fig6_attention_scattering_comparison}
 \caption{RT-DETR-R18VD deformable cross-attention telemetry ($N=4,500$): (a) Layer-1 normalized Shannon entropy and (b) spatial ground-truth hit rate of decoder sampling points (mean $\pm$ SD).}
 \label{fig:fig8_attention}
 \end{figure}
@@ -449,7 +449,7 @@ To eliminate norm-unit differences between center and scale shifts, Figure~\ref{
 
 \begin{figure}[pos=!htbp,align=\centering]
 \centering
-\includegraphics[width=0.98\textwidth]{fig/fig_iou_matched_sensitivity.pdf}
+\includegraphics[width=0.98\textwidth]{fig/fig_iou_matched_sensitivity}
 \caption{Exact reference-box IoU-drop-matched center-only $(c_x,c_y)$ versus scale-only $(w,h)$ sensitivity under frozen clean encoder memory and query content across all $N=4,500$ COCO \texttt{val2017} scenes: (a) RT-DETR-R18VD (3 decoder layers) and (b) RT-DETR-R50VD (6 decoder layers) pooled mAP@50 across $\Delta\mathrm{IoU}_{\mathrm{ref}}\in[0.00, 0.90]$, highlighting the local refinement zone ($\le 0.50$) and pooled gaps at $\Delta\mathrm{IoU}_{\mathrm{ref}}=0.80$; (c) paired per-image scale-minus-center accuracy gap ($\Delta\mathrm{AP}_{\mathrm{S}-\mathrm{C}}$, pp) with 1,000-resample percentile-bootstrap 95\% confidence intervals.}
 \label{fig:fig_iou_matched}
 \end{figure}
@@ -491,7 +491,7 @@ To evaluate unsaturated regimes without step-budget confounding, we sweep six pe
 
 \begin{figure}[pos=!htbp,align=\centering]
 \centering
-\includegraphics[width=0.76\textwidth]{fig/fig7_matched_budget_sweep.pdf}
+\includegraphics[width=0.76\textwidth]{fig/fig7_matched_budget_sweep}
 \caption{Fixed-step ($T=20$) six-budget sweep across $\epsilon \in \{0.5, 1, 2, 4, 8, 16\}/255$ on RT-DETR-R18VD ($N=500$, $640\times640$): (a) mAP@50 and (b) mAP@50:95.}
 \label{fig:fig7_matched_budget}
 \end{figure}
@@ -506,7 +506,7 @@ For per-image prediction of $y_i = AP_i^{\mathrm{clean}} - AP_i^{\mathrm{adv}}$ 
 
 \begin{figure}[pos=!htbp,align=\centering]
 \centering
-\includegraphics[width=0.96\textwidth]{fig/fig_sweep_family_correlation.pdf}
+\includegraphics[width=0.96\textwidth]{fig/fig_sweep_family_correlation}
 \caption{Multi-family unsaturated diagnostic telemetry on RT-DETR-R18VD ($N=500$, $T=20$, six budgets $\epsilon\in[0.5,16]/255$) across all nine adversarial attacks plus two non-adversarial controls (including adapted TOG-Vanishing, DAG Mislabeling, Encoder Attention Disruption, and Objective-Matched Encoder BCE), contrasting selection turnover and encoder cosine similarity against mAP@50.}
 \label{fig:fig_sweep_family_corr}
 \end{figure}

@@ -98,7 +98,7 @@ In this paper, we investigate the spatial candidate geometry created by the elim
 
 \begin{figure*}[!htbp]
 \centering
-\includegraphics[width=\textwidth]{fig/fig1_nms_free_paradox.pdf}
+\includegraphics[width=\textwidth]{fig/fig1_nms_free_paradox}
 \caption{Empirical verification of computational latency invariance and spatial filtering characteristics evaluated at native $640\times 640$ resolution across five independent random-start seeds ($N=2{,}000$ official COCO \texttt{val2017} images/seed). (a) Latency and active box comparison across detectors, confirming RT-DETR's invariant static execution graph under adversarial excitation. (b) Downstream spatial filtering vs.\ unsuppressed phantom queries: in YOLOv8s, heuristic NMS collapses dense candidate clusters ($61.86 \to 10.59$ boxes, $82.88\%$ reduction, $3.40$ residual phantoms), whereas RT-DETR's absence of spatial exclusion allows $26.18 \pm 0.04$ phantoms under EQF and $22.56 \pm 0.08$ under DQF ($\mathrm{ASR}_{\mathrm{fab}} = 99.97\%$) to pass unfiltered.}
 \label{fig:nms_free_paradox}
 \end{figure*}
@@ -362,7 +362,7 @@ EQF simultaneously collapses legitimate multi-class $\mathrm{mAP}_{50}$ from $56
 
 \begin{figure*}[!htbp]
 \centering
-\includegraphics[width=\textwidth]{fig/fig2_displacement_tradeoff.pdf}
+\includegraphics[width=\textwidth]{fig/fig2_displacement_tradeoff}
 \caption{Empirical verification of co-located geometry and Foreground Proposal Displacement on the geometry/downstream cohort ($N=1{,}000$, Seed 42, $T=8$). (a) Pairwise center distance vs.\ pairwise IoU between fabricated phantoms, confirming that $85.53\%$ of co-located EQF pairs ($D_{\mathrm{center}} < 0.15$) exhibit $\mathrm{IoU} < 0.25$ and $94.86\%$ evade $\tau_{\mathrm{NMS}} = 0.50$. (b) ECDF of foreground proposal displacement on the $N=1{,}000$ ($T=8$) cohort (means: $75.5\%$ Untargeted PGD vs.\ $69.0\%$ EQF; consistent with the $N=2{,}000 \times 5$-seed $T=10$ benchmark in Table~\ref{tab:fabrication_benchmarks}: $76.93\%$ vs.\ $69.76\%$).}
 \label{fig:displacement_tradeoff}
 \end{figure*}
@@ -395,7 +395,7 @@ To move beyond observational correlation and isolate the mechanism of phantom fa
 
 \begin{figure*}[!htbp]
 \centering
-\includegraphics[width=\textwidth]{fig/fig6_causal_surgery_factorial.pdf}
+\includegraphics[width=\textwidth]{fig/fig6_causal_surgery_factorial}
 \caption{Paired $2\times 2$ causal surgery on RT-DETR-R18VD ($N=1{,}000$ images) decomposing Encoder Memory ($M$) and Top-$K$ Query Selection ($Q$). Hijacking query selection alone $(0,1)$ produces near-zero phantoms ($0.01$ EQF, $0.01$ DQF), whereas combining perturbed memory and hijacked queries $(1,1)$ triggers a strong synergistic interaction ($M\times Q = +22.25$ EQF, $+15.06$ DQF; $p < 10^{-150}$).}
 \label{fig:causal_surgery}
 \end{figure*}
@@ -625,14 +625,14 @@ To benchmark SQD-Filter against existing mitigation strategies on the exact same
 
 \begin{figure*}[!htbp]
 \centering
-\includegraphics[width=\textwidth]{fig/fig4_sqd_filter_defense.pdf}
+\includegraphics[width=\textwidth]{fig/fig4_sqd_filter_defense}
 \caption{Empirical mitigation evaluation across eight post-processing defense paradigms (plus raw baseline) on RT-DETR-R18VD ($N=2{,}000$ images/seed across 5 seeds, matching Table~\ref{tab:defense_comparison}). (a) Detection box composition before and after mitigation: SQD-Filter ($d=0.15$) reduces EQF phantoms from $26.18$ to $11.50$ and DQF from $22.56$ to $7.11$ while preserving $66.19\%$ of clean detections. (b) Rejection rate vs.\ total CPU latency: standard NMS rejects only $4.64\%$ of EQF phantoms ($0.598$~ms), whereas SQD-Filter reaches $56.10\%$ (EQF) and $68.50\%$ (DQF) at $0.358$~ms ($0.064$~ms isolated overhead), avoiding DBSCAN's $0.929$~ms latency and severe $-17.56\text{ pp}$ clean $\mathrm{mAP}_{50}$ loss.}
 \label{fig:sqd_filter_defense}
 \end{figure*}
 
 \begin{figure*}[!htbp]
 \centering
-\includegraphics[width=\textwidth]{fig/fig5_defense_pareto_frontier.pdf}
+\includegraphics[width=\textwidth]{fig/fig5_defense_pareto_frontier}
 \caption{Clean object retention vs.\ EQF phantom rejection Pareto frontier evaluated on a held-out randomly sampled cohort ($N=500$, \texttt{dataset\_seed=2024}, distinct from the sequential $N=2{,}000 \times 5$-seed cohort of Table~\ref{tab:defense_comparison}), yielding $64.56\%$ clean retention and $53.49\%$ EQF rejection at $d=0.15$ (vs.\ $66.19\%$ and $56.10\%$ in Table~\ref{tab:defense_comparison}) and illustrating the shared trade-off between nearby clutter removal and dense-crowd retention.}
 \label{fig:defense_pareto}
 \end{figure*}

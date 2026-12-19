@@ -149,7 +149,7 @@ As summarized in Table~\ref{tab:related_comparison}, existing monitoring approac
 
 \begin{figure}[!htbp]
 \centering
-\includegraphics[width=0.98\textwidth]{fig/fig6_attack_taxonomy.pdf}
+\includegraphics[width=0.98\textwidth]{fig/fig6_attack_taxonomy}
 \caption{Adversarial attack taxonomy and operational surfaces across the RT-DETR edge detection pipeline evaluated against the proposed guardrail framework: Tier 0 (Input Surface), Tier 1 (Encoder Query Selection Interface), Tier 2 (Deformable Decoder Output Space), and Tier 3 (System-Level Defense-Aware Adaptive Evasion).}
 \label{fig:attack_taxonomy}
 \end{figure}
@@ -231,7 +231,7 @@ with differentiable surrogate $\tilde{r}_{\mathrm{act}} = \frac{1}{N_q} \sum_{i=
 
 \begin{figure}[!htbp]
 \centering
-\includegraphics[width=0.98\textwidth]{fig/fig1_system_architecture.pdf}
+\includegraphics[width=0.98\textwidth]{fig/fig1_system_architecture}
 \caption{System architecture of the proposed lightweight guardrail monitoring framework for RT-DETR on edge devices. Internal query selection dynamics, deep layer representations, and output query statistics are extracted with $3.05\%$ idle Edge CPU overhead ($11.00$ ms) and routed to the Calibrated Max-OR Gate.}
 \label{fig:system_architecture}
 \end{figure}
@@ -275,7 +275,7 @@ where $s_{(k)}^{\mathrm{enc}}$ denotes the $k$-th order statistic of candidate c
 
 \begin{figure}[!htbp]
 \centering
-\includegraphics[width=0.98\textwidth]{fig/fig7_calibration_mechanism.pdf}
+\includegraphics[width=0.98\textwidth]{fig/fig7_calibration_mechanism}
 \caption{Underlying mechanisms of calibration in the proposed framework: (a) Empirical clean $r_{\mathrm{act}}$ distribution on $N_{\mathrm{cal}}=1200$ showing why symmetric mean/std bounds fail vs.\ non-oracle split-percentile bounds; (b) False alarm resolution comparing Boole union bound ($23.2\%$), uncalibrated naive OR ($15.5\%$ [$12.7\%, 18.6\%$]), Bonferroni ($3.8\%$), and Calibrated Max-OR ($5.2\%$ [$3.5\%, 7.3\%$], $N_{\mathrm{test}}=600$).}
 \label{fig:calibration_mechanism}
 \end{figure}
@@ -391,7 +391,7 @@ On the independent clean test set ($N_{\mathrm{test}}=600$), our Calibrated Max-
 
 \begin{figure}[!htbp]
 \centering
-\includegraphics[width=0.88\textwidth]{fig/fig5_fpr_drift_stability.pdf}
+\includegraphics[width=0.88\textwidth]{fig/fig5_fpr_drift_stability}
 \caption{Empirical False Positive Rate (FPR, \%) stability across clean unseen test data and four natural shift / negative control conditions. Calibrated Max-OR reliably maintains false alarm rates within the nominal 5\% corridor.}
 \label{fig:fpr_stability}
 \end{figure}
@@ -401,7 +401,7 @@ Table~\ref{tab:main_results} presents the comparative evaluation across ten oper
 
 \begin{figure}[!htbp]
 \centering
-\includegraphics[width=0.96\textwidth]{fig/fig2_roc_curves.pdf}
+\includegraphics[width=0.96\textwidth]{fig/fig2_roc_curves}
 \caption{Receiver Operating Characteristic (ROC) curves across four representative attack vectors: (a) Query Selection Manipulation (AQSM), (b) Query Vanishing, (c) Query Fabrication, and (d) Localized Gradient Patch ($48 \times 48$). The nominal 5.0\% FPR operating threshold is marked with vertical dashed lines.}
 \label{fig:roc_curves}
 \end{figure}
@@ -462,7 +462,7 @@ Table~\ref{tab:main_results} presents the comparative evaluation across ten oper
 
 \begin{figure}[!htbp]
 \centering
-\includegraphics[width=0.92\textwidth]{fig/fig11_qualitative_detections.pdf}
+\includegraphics[width=0.92\textwidth]{fig/fig11_qualitative_detections}
 \caption{Qualitative detection visualizations and quantitative Calibrated Max-OR guardrail states on COCO \texttt{val2017} test image \texttt{ID 159791} ($\epsilon=16/255$, $T=15$, $\tau_{\mathrm{OR}}=0.984$). (a)~Clean Baseline ($4$ real detections; $r_{\mathrm{act}}=1.33\%$, $q_{\mathrm{OR}}=0.378$ [PASS]); (b)~AQSM eliminates true objects leaving spurious detections, intercepted at $q_{\mathrm{OR}}=0.997$ [ALERT]; (c)~Query Vanishing extinguishes boxes, intercepted at $q_{\mathrm{OR}}=1.000$ [ALERT]; (d)~DQF injects $17$ boxes, intercepted at $q_{\mathrm{OR}}=0.988$ [ALERT]; (e)~Gradient Patch ($48\times 48$) evades global detection ($q_{\mathrm{OR}}=0.440$ [PASS]); (f)~Adaptive 1D Evasion ($\lambda=0.5$) circumvents 1D counters while constraining $r_{\mathrm{act}}=4.00\%$, passing Max-OR ($q_{\mathrm{OR}}=0.940 < 0.984$ [PASS]).}
 \label{fig:qualitative_detections}
 \end{figure}
@@ -472,7 +472,7 @@ Figure~\ref{fig:cross_channel_correlation} visualizes the cross-channel correlat
 
 \begin{figure}[!htbp]
 \centering
-\includegraphics[width=0.92\textwidth]{fig/fig8_cross_channel_correlation.pdf}
+\includegraphics[width=0.92\textwidth]{fig/fig8_cross_channel_correlation}
 \caption{Cross-channel correlation matrix and 2D decision boundary visualization between active query ratio ($r_{\mathrm{act}}$), proposal confidence ($\bar{p}_{\mathrm{top1}}$), layer-wise Mahalanobis distance ($D_M^2$), and extreme-value fused score ($S_{\mathrm{fused}}$). Deep layer Mahalanobis distance exhibits near-zero orthogonal correlation ($r_s \in [0.04, 0.07]$), confirming architectural complementarity.}
 \label{fig:cross_channel_correlation}
 \end{figure}
@@ -575,13 +575,13 @@ As illustrated in Figure~\ref{fig:patch_size_sweep}, this exposes an intrinsic \
 \centering
 \begin{subfigure}[t]{0.48\textwidth}
     \centering
-    \includegraphics[width=\linewidth]{fig/fig4_patch_size_sweep.pdf}
+    \includegraphics[width=\linewidth]{fig/fig4_patch_size_sweep}
     \caption{Localized Patch Dimension Sweep}
     \label{fig:patch_size_sweep}
 \end{subfigure}\hfill
 \begin{subfigure}[t]{0.48\textwidth}
     \centering
-    \includegraphics[width=\linewidth]{fig/fig3_adaptive_tradeoff.pdf}
+    \includegraphics[width=\linewidth]{fig/fig3_adaptive_tradeoff}
     \caption{Adaptive Evasion Trade-off Curve}
     \label{fig:adaptive_tradeoff}
 \end{subfigure}
@@ -598,7 +598,7 @@ Table~\ref{tab:runtime_overhead} and Figure~\ref{fig:latency_breakdown} report e
 
 \begin{figure}[!htbp]
 \centering
-\includegraphics[width=0.88\textwidth]{fig/fig10_latency_breakdown.pdf}
+\includegraphics[width=0.88\textwidth]{fig/fig10_latency_breakdown}
 \caption{Execution latency breakdown of RT-DETR and individual guardrail components on idle Edge CPU (Intel Core i5-12600H, 4 PyTorch threads, $320 \times 320$). Total monitoring overhead is $11.00$ ms ($3.05\%$ relative overhead), sustaining $2.69$ FPS.}
 \label{fig:latency_breakdown}
 \end{figure}

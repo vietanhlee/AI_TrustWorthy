@@ -11,6 +11,9 @@ env/
 
 # 2. Python Cache & Build Artifacts
 __pycache__/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
 *.py[cod]
 *$py.class
 *.egg-info/
@@ -43,7 +46,19 @@ adv_cache/
 cache/
 **/cache/
 
-# 5. LaTeX Auxiliary Build Files
+# 5. Compiled papers, submission exports & LaTeX build files
+*.pdf
+SUBMISSION_PDFS/*.docx
+**/submission_docs/*.docx
+**/*_submission/*.docx
+*.synctex
+*.run.xml
+*.bcf
+*.nav
+*.snm
+*.lof
+*.lot
+*.abs
 *.aux
 *.log
 *.bbl
@@ -68,6 +83,8 @@ Thumbs.db
 *.swp
 
 # 7. Temporary Visual Verification Folders
+/tmp/
+/tmp_paper_review.txt
 verify_pdf_render/
 verify_bao_cao_proto/
 test_dry_run_telemetry.json

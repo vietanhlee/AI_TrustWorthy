@@ -87,7 +87,7 @@ Real-time object detection underpins perception in autonomous vehicles, mobile r
 
 \begin{figure}[pos=t,align=\centering]
 \centering
-\includegraphics[width=0.96\textwidth]{fig/fig1_system_architecture.pdf}
+\includegraphics[width=0.96\textwidth]{fig/fig1_system_architecture}
 \caption{Schematic of the RT-DETR inference pipeline and coupled encoder-interface probe: perturbed input ($X+\delta$), CNN backbone, multi-scale hybrid encoder ($\mathbf{M}=\{S_3,S_4,S_5\}$, $N_a=8,400$), dynamic $8,400\to 300$ top-$K$ query selection (Eq.~\eqref{eq:query_selection_intro}), shared-memory cross-attention pathway ($\mathbf{M}$ read at every decoder layer), deformable decoder, and NMS-free set predictions. Street-scene thumbnails are author-drawn schematic illustrations.}
 \label{fig:fig1_system_architecture}
 \end{figure}
@@ -142,7 +142,7 @@ Our primary high-severity stress setting evaluates $\epsilon = 16/255$ with sing
 \subsection{Perturbation Surfaces and Diagnostic Formulations}
 \begin{figure}[pos=t,align=\centering]
 \centering
-\includegraphics[width=0.92\textwidth]{fig/fig2_threat_taxonomy.pdf}
+\includegraphics[width=0.92\textwidth]{fig/fig2_threat_taxonomy}
 \caption{Comparison of white-box perturbation surfaces across detection paradigms: (a) dense-head CNNs with NMS post-processing (Tier A), (b) static-query DETR decoder prediction heads (Tier B), and (c) dynamic $8,400\to 300$ encoder-to-decoder query routing coupled with shared memory $\mathbf{M}$ in RT-DETR (Tier C) (schematic diagram generated with AI-assisted diagramming tools and verified by the authors).}
 \label{fig:fig2_threat_taxonomy}
 \end{figure}
@@ -307,7 +307,7 @@ Table~\ref{tab:tab1_ablation} compares AQSM against encoder-side baselines and p
 Figure~\ref{fig:fig4_encoder_dynamics} plots the RT-DETR-R18VD encoder proposal-score profile across the top-300 selected ranks ($N=4,500$). Under AQSM, the mean top-ranked encoder score drops from $0.8345$ to $0.7832$ on R18VD ($0.8739$ to $0.7899$ on R50VD) while the 300th-ranked cutoff score rises sharply from $0.0342$ to $0.1029$ on R18VD ($0.0274$ to $0.0632$ on R50VD); correspondingly, Dropoff Ratio $D(X)$ compresses from $36.95$ to $10.59$ on R18VD (with top-to-cutoff Score Gap $G(X)$ narrowing from $0.8003$ to $0.6803$) and from $49.39$ to $17.83$ on R50VD ($G(X): 0.8465\to 0.7267$; Table~\ref{tab:tab7_attention_telemetry}), flattening the top-$K$ admission boundary without zeroing out encoder confidences.
 \begin{figure}[pos=!htbp,align=\centering]
 \centering
-\includegraphics[width=0.88\textwidth]{fig/fig3_proposal_score_spectrum.pdf}
+\includegraphics[width=0.88\textwidth]{fig/fig3_proposal_score_spectrum}
 \caption{RT-DETR-R18VD encoder proposal-score spectra ($N=4,500$): (a) sorted top-300 admission profile and (b) zoom over ranks 1--50.}
 \label{fig:fig4_encoder_dynamics}
 \end{figure}
@@ -376,7 +376,7 @@ Table~\ref{tab:tab5_memory_scales} and Figure~\ref{fig:fig5_multiscale_overlap}(
 
 \begin{figure}[pos=!htbp,align=\centering]
 \centering
-\includegraphics[width=0.78\textwidth]{fig/fig5_multiscale_cosine_and_overlap.pdf}
+\includegraphics[width=0.78\textwidth]{fig/fig5_multiscale_cosine_and_overlap}
 \caption{RT-DETR-R18VD encoder-memory and selection telemetry ($N=4,500$): (a) multi-scale feature cosine similarity across $S_3, S_4, S_5$; (b) top-300 index overlap, top-15 clean-score proxy eviction, and geometric ground-truth proposal coverage.}
 \label{fig:fig5_multiscale_overlap}
 \end{figure}
@@ -438,7 +438,7 @@ Table~\ref{tab:tab7_attention_telemetry} and Figure~\ref{fig:fig8_attention} sum
 
 \begin{figure}[pos=!htbp,align=\centering]
 \centering
-\includegraphics[width=0.76\textwidth]{fig/fig6_attention_scattering_comparison.pdf}
+\includegraphics[width=0.76\textwidth]{fig/fig6_attention_scattering_comparison}
 \caption{RT-DETR-R18VD deformable cross-attention telemetry ($N=4,500$): (a) Layer-1 normalized Shannon entropy and (b) spatial ground-truth hit rate of decoder sampling points (mean $\pm$ SD).}
 \label{fig:fig8_attention}
 \end{figure}
@@ -476,7 +476,7 @@ To eliminate norm-unit differences between center and scale shifts, Figure~\ref{
 
 \begin{figure}[pos=!htbp,align=\centering]
 \centering
-\includegraphics[width=0.98\textwidth]{fig/fig_iou_matched_sensitivity.pdf}
+\includegraphics[width=0.98\textwidth]{fig/fig_iou_matched_sensitivity}
 \caption{Exact reference-box IoU-drop-matched center-only $(c_x,c_y)$ versus scale-only $(w,h)$ sensitivity under frozen clean encoder memory and query content across all $N=4,500$ COCO \texttt{val2017} scenes: (a) RT-DETR-R18VD (3 decoder layers) and (b) RT-DETR-R50VD (6 decoder layers) pooled mAP@50 across $\Delta\mathrm{IoU}_{\mathrm{ref}}\in[0.00, 0.90]$, highlighting the local refinement zone ($\le 0.50$) and pooled gaps at $\Delta\mathrm{IoU}_{\mathrm{ref}}=0.80$; (c) paired per-image scale-minus-center accuracy gap ($\Delta\mathrm{AP}_{\mathrm{S}-\mathrm{C}}$, pp) with 1,000-resample percentile-bootstrap 95\% confidence intervals.}
 \label{fig:fig_iou_matched}
 \end{figure}
@@ -518,7 +518,7 @@ To evaluate unsaturated regimes without step-budget confounding, we sweep six pe
 
 \begin{figure}[pos=!htbp,align=\centering]
 \centering
-\includegraphics[width=0.76\textwidth]{fig/fig7_matched_budget_sweep.pdf}
+\includegraphics[width=0.76\textwidth]{fig/fig7_matched_budget_sweep}
 \caption{Fixed-step ($T=20$) six-budget sweep across $\epsilon \in \{0.5, 1, 2, 4, 8, 16\}/255$ on RT-DETR-R18VD ($N=500$, $640\times640$): (a) mAP@50 and (b) mAP@50:95.}
 \label{fig:fig7_matched_budget}
 \end{figure}
@@ -573,7 +573,7 @@ For per-image prediction of $y_i = AP_i^{\mathrm{clean}} - AP_i^{\mathrm{adv}}$ 
 
 \begin{figure}[pos=!htbp,align=\centering]
 \centering
-\includegraphics[width=0.96\textwidth]{fig/fig_sweep_family_correlation.pdf}
+\includegraphics[width=0.96\textwidth]{fig/fig_sweep_family_correlation}
 \caption{Multi-family unsaturated diagnostic telemetry on RT-DETR-R18VD ($N=500$, $T=20$, six budgets $\epsilon\in[0.5,16]/255$) across all 11 active perturbation families (including TOG-Vanishing, DAG Mislabeling, adapted Encoder Attention Disruption, and Objective-Matched Encoder BCE), contrasting selection turnover and encoder cosine similarity against mAP@50.}
 \label{fig:fig_sweep_family_corr}
 \end{figure}
@@ -702,7 +702,7 @@ Appending $N_{\mathrm{static}} = 30$ uniform-grid static queries ($N_q = 330$; F
 
 \begin{figure}[pos=!htbp,align=\centering]
 \centering
-\includegraphics[height=4.0cm,keepaspectratio]{fig/fig8_defense_evaluation.pdf}
+\includegraphics[height=4.0cm,keepaspectratio]{fig/fig8_defense_evaluation}
 \caption{RT-DETR-R18VD runtime-monitor and zero-shot SQA checks ($N_{\mathrm{cal}}=500$ disjoint calibration, $N_{\mathrm{test}}=4,500$ stationary evaluation, $N=500$ adaptive evasion sweep): (a) stationary ESM detection TPR, (b) adaptive ESM evasion across $\lambda$, and (c) stationary and adaptive SQA controls (full numbers in Tables~\ref{tab:tab11_defense_results}--\ref{tab:appendix_sqa_validation}).}
 \label{fig:fig10_defense}
 \end{figure}
