@@ -7,267 +7,112 @@
 <meta name="author" content="Viet-Anh Le, Thuy-Quynh Thi Dao, Trong-Khanh Nguyen">
 <meta name="description" content="Which RT-DETR signals track detection loss? Compare encoder memory drift, query turnover and reference-box geometry on COCO val2017 under white-box perturbations.">
 <link rel="icon" href="assets/favicon.svg">
-<style>
-:root { --ink:#111e36; --muted:#51617a; --blue:#2255c4; --rule:#dbe2ed; --paper:#f5f8fd; --serif:Georgia,'Times New Roman',serif; }
-* { box-sizing:border-box }
-html { scroll-padding-top:88px; scroll-behavior:smooth }
-html[lang=en] [lang=vi], html[lang=vi] [lang=en]:not(.title) { display:none }
-body { margin:0; color:var(--ink); font:16px/1.65 'Segoe UI',Arial,sans-serif; -webkit-font-smoothing:antialiased }
-h1,h2,h3,p,figure,pre { margin:0 }
-a { text-decoration:none; color:var(--blue) }
-a:hover { text-decoration:underline; text-underline-offset:4px }
-button { font:inherit; color:inherit; border:0; background:none; cursor:pointer; padding:0 }
-button,a { touch-action:manipulation }
-:focus-visible { outline:3px solid #598ff5; outline-offset:4px }
-svg { width:19px; height:19px; flex:none; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round }
-.wrap { width:min(1120px,92%); margin:auto }
-header { background:#fff; position:sticky; top:0; z-index:5; border-bottom:1px solid var(--rule) }
-.bar,.brand,nav,.row,.btn,.switch,.authors,.actions,.topline,footer { display:flex; align-items:center }
-.bar,.topline,footer { justify-content:space-between; gap:14px }
-.bar { min-height:68px }
-.brand { gap:10px; font-size:18px; font-weight:700; letter-spacing:-.5px; color:var(--ink) }
-.brand:hover,.btn:hover { text-decoration:none }
-.brand svg { width:32px; height:32px; stroke:none }
-nav { gap:32px }
-nav a { color:var(--muted); font-weight:500; font-size:14px }
-nav a:hover { color:var(--blue) }
-.row { gap:12px }
-.switch { gap:2px; padding:3px; background:#eef2f8; border-radius:8px; font-size:13px; line-height:1.4; font-weight:600; white-space:nowrap }
-.switch button { padding:5px 13px; border-radius:6px; color:var(--muted) }
-.switch button:hover { color:var(--ink) }
-.switch button[aria-pressed=true] { color:var(--blue); background:white; box-shadow:0 1px 4px #14295924 }
-#languages button { padding:5px 10px }
-#menu { display:none }
-.hero { position:relative; isolation:isolate; padding:48px 0 34px; text-align:center }
-.hero::before,.hero::after { content:""; position:absolute; inset:0; z-index:-1; pointer-events:none }
-.hero::before { background:linear-gradient(#f0f5ff, #fff 95%) }
-.hero::after { background-image:linear-gradient(#3462ac0e 1px,transparent 1px),linear-gradient(90deg,#3462ac0e 1px,transparent 1px); background-size:40px 40px; mask-image:linear-gradient(#000,transparent 95%) }
-h1 { font:500 clamp(34px,4.05vw,50px)/1.12 var(--serif); letter-spacing:-.03em; hyphens:none; text-wrap:balance; max-width:1100px; margin:0 auto }
-.authors,.actions { justify-content:center; flex-wrap:wrap }
-.authors { gap:2px 26px; margin:23px auto 6px; font-weight:600; font-size:18px }
-sup { line-height:0 }
-.affiliation,.contact { color:var(--muted); font-size:15px; text-wrap:balance }
-.contact { margin-top:3px; font-size:14px }
-.contact a { font-weight:500 }
-.actions { gap:12px; margin-top:22px }
-.btn { justify-content:center; gap:9px; color:var(--ink); background:white; border:1px solid #cbd5e3; padding:0 18px; height:42px; font-size:14px; font-weight:600; border-radius:9px; box-shadow:0 2px 4px #172a4b08 }
-.btn:hover { background:#edf3ff; border-color:#a9bddc }
-.primary { color:white; background:var(--ink); border-color:var(--ink) }
-.primary:hover { background:#24395d; border-color:#24395d }
-.icon { width:36px; height:36px; padding:0 }
-.showcase { padding:18px 22px 20px; border:1px solid var(--rule); border-radius:18px; box-shadow:0 8px 35px #1a38520b,0 2px 7px #22395b08; background:white }
-.showcase .topline { margin-bottom:16px }
-.showcase h2 { font:600 18px/1.3 'Segoe UI',Arial,sans-serif; letter-spacing:-.3px; display:flex; gap:10px; align-items:center }
-.showcase h2 svg { color:var(--blue); width:22px; height:22px }
-.panels { cursor:zoom-in; display:grid; grid-template-columns:repeat(3,1fr); gap:16px; width:100%; text-align:left }
-.panel { display:block; min-width:0 }
-/* Three viewports into the two rows of the original 2834 x 899 Figure 5. */
-.crop { display:block; position:relative; overflow:hidden; aspect-ratio:486 / 322; border-radius:9px; background:#e2ebf7 }
-.crop img { width:583.12757%; height:auto; position:absolute; top:-15.53%; left:var(--x) }
-#comparison[data-scene="b"] img { top:-165.53% }
-/* The last confidence label extends into the original figure's gutter. */
-#comparison[data-scene="a"] .panel:first-child .crop::after {
-  content:""; position:absolute; right:0; top:83.85%; width:26.75%; height:8.08%;
-  background:url("assets/images/fig_qualitative_dag_tog_dilution.png") 17.8639% 36.6552% / 2180% 3457.69%;
-}
-.label { display:flex; align-items:center; gap:9px; font-weight:600; font-size:15px; margin-top:10px }
-.label::before { content:''; width:9px; height:9px; border-radius:50%; background:var(--dot); flex:none }
-.metric { margin-left:auto; color:var(--muted); font:13px Consolas,monospace }
-.showcase figcaption { margin-top:15px; padding-top:13px; border-top:1px solid var(--rule) }
-figcaption,.note { color:var(--muted); font-size:14px; line-height:1.6 }
-figcaption strong,.note strong { color:var(--ink) }
-.article { max-width:980px; margin:auto }
-section { padding:54px 0; border-bottom:1px solid var(--rule) }
-.eyebrow { font:600 12px/1.4 Consolas,monospace; color:var(--blue); text-transform:uppercase; letter-spacing:1.35px; margin-bottom:11px }
-h2 { font:500 clamp(32px,3vw,42px)/1.15 var(--serif); letter-spacing:-.03em; text-wrap:balance }
-h3 { font-size:21px; line-height:1.35; letter-spacing:-.5px; margin:32px 0 10px }
-section p { margin-top:14px; color:#33435b; text-wrap:pretty }
-.lead { font-size:19px; line-height:1.65 }
-.stats { display:grid; grid-template-columns:repeat(3,1fr); margin-top:30px; gap:20px }
-.stats div { border-left:2px solid #92b6ff; padding-left:18px; font-size:14px; color:var(--muted) }
-.stats b { display:block; color:var(--ink); font:36px/1.1 var(--serif); margin-bottom:7px }
-.tablewrap { margin:22px 0 10px; border:1px solid var(--rule); border-radius:12px; overflow:hidden }
-table { width:100%; border-spacing:0; text-align:right; font-size:15px; font-variant-numeric:tabular-nums }
-th,td { padding:11px 20px; border-bottom:1px solid #e7ecf2 }
-th:first-child { text-align:left }
-tbody th { font-weight:500 }
-thead { background:var(--paper) }
-tr:last-child > * { border-bottom:0 }
-.highlight { color:#1747aa; background:#eaf2ff; font-weight:700 }
-.highlight th { font-weight:700 }
-details { margin-top:18px; padding:14px 19px; background:var(--paper); border-radius:10px }
-summary { cursor:pointer; color:var(--blue); font-weight:600 }
-details p { margin:10px 0 3px }
-.plot { margin-top:26px }
-.zoom { display:block; position:relative; width:100%; cursor:zoom-in }
-.plot .zoom { padding:16px; border:1px solid var(--rule); border-radius:12px }
-.zoom:hover { border-color:#93b2ee }
-.plot img { display:block; width:100%; height:auto }
-.plot figcaption { margin:10px 3px 0 }
-#bibtex .topline { margin-bottom:18px }
-pre { background:var(--paper); border-radius:12px; font:14px/1.7 Consolas,monospace; padding:22px; color:#263e65; white-space:pre-wrap; overflow-wrap:anywhere }
-footer { padding:24px 0 38px; color:var(--muted); font-size:14px; flex-wrap:wrap }
-dialog { width:96vw; max-width:1700px; border:none; border-radius:12px; padding:14px; color:var(--ink) }
-dialog::backdrop { background:#0a142bd9 }
-body:has(dialog[open]) { overflow:hidden }
-dialog .topline { margin-bottom:12px; font-weight:600; font-size:14px }
-dialog .row { margin-left:auto }
-#viewport { overflow:auto; max-height:78dvh }
-#full { display:block; width:100%; max-height:77dvh; object-fit:contain }
-#viewport.expanded #full { width:auto; max-width:none; max-height:none }
-@media(max-width:900px){
-  nav { gap:18px }
-  .panels { gap:10px }
-  .label { font-size:14px; flex-wrap:wrap; gap:3px 7px }
-  .metric { width:100%; margin-left:16px }
-  .hero { padding-top:36px }
-}
-@media(max-width:760px){
-  .bar { min-height:59px }
-  .brand { font-size:16px; gap:7px }
-  .brand svg { width:27px; height:27px }
-  #menu { display:flex }
-  nav { display:none; position:absolute; top:100%; left:0; width:100%; background:white; box-shadow:0 8px 16px #13284718; padding:10px 5% }
-  nav.open { display:grid; gap:0 }
-  nav a { padding:10px }
-  .bar .row,.showcase .row { gap:7px }
-  h1 { font-size:clamp(30px,6.25vw,40px) }
-  .authors { font-size:16px; column-gap:16px; margin-top:18px }
-  .affiliation,.contact { font-size:13px }
-  .showcase { padding:14px }
-  .showcase h2 { font-size:16px }
-  .showcase h2 svg { display:none }
-  .switch button { padding:5px 8px }
-  .panels { grid-template-columns:1fr 1fr }
-  .panel:last-child { grid-column:1/-1; display:flex; gap:14px; align-items:center }
-  .panel:last-child .crop { width:calc(50% - 5px); flex:none }
-  .panel:last-child .label { margin-top:0 }
-  .label { line-height:1.35; margin-top:7px; font-size:13px }
-  .metric { font-size:12px }
-  section { padding:36px 0 }
-  .lead { font-size:17px }
-  .stats { grid-template-columns:1fr; gap:16px }
-  .stats b { font-size:28px; margin-bottom:3px }
-  th,td { padding:10px 7px; font-size:13px }
-  pre { font-size:12px; padding:14px }
-  .plot .zoom { padding:5px }
-  .btn { font-size:13px; padding:0 12px }
-  .icon { padding:0; flex:none }
-  figcaption,.note { font-size:13px }
-}
-@media(max-width:480px){
-  .hero { padding:28px 0 25px }
-  .showcase .topline { gap:6px }
-  .showcase h2 { font-size:14px }
-  .showcase .switch { font-size:12px }
-  #languages button { padding:5px 7px }
-  .label { font-size:12px; gap:4px }
-  .metric { margin-left:13px }
-  .brand { font-size:14px }
-  footer { flex-direction:column }
-}
-@media(prefers-reduced-motion:reduce){ html { scroll-behavior:auto } }
-</style>
+<link rel="stylesheet" href="assets/style.css">
+<script defer src="assets/library.js"></script>
 </head>
 <body id="top">
-<svg aria-hidden="true" style="display:none" xmlns="http://www.w3.org/2000/svg">
-  <symbol id="expand" viewBox="0 0 24 24"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m6 0h5v-5"/></symbol>
-  <symbol id="copy" viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M15 5V3H3v12h2"/></symbol>
+<svg aria-hidden="true" style="display:none">
+  <symbol id="ico-book" viewBox="0 0 24 24"><path d="M12 6C9 4 5 4 2 5v14c3-1 7-1 10 1 3-2 7-2 10-1V5c-3-1-7-1-10 1v14"/></symbol>
+  <symbol id="ico-overview" viewBox="0 0 24 24"><path d="M3 4h7v7H3zM14 4h7v7h-7zM3 15h7v5H3zM14 15h7v5h-7z"/></symbol>
+  <symbol id="ico-figure" viewBox="0 0 24 24"><path d="M3 4h18v16H3z M3 16l5-5 5 5 3-3 5 5 M15 9a1.3 1.3 0 1 0 0-.1"/></symbol>
+  <symbol id="ico-table" viewBox="0 0 24 24"><path d="M3 4h18v16H3zM3 9h18M3 14h18M10 9v11"/></symbol>
+  <symbol id="ico-supp" viewBox="0 0 24 24"><path d="M6 3h8l5 5v13H6zM14 3v6h5M9 12h7M9 16h5"/></symbol>
+  <symbol id="ico-prev" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
+  <symbol id="ico-next" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol>
+  <symbol id="ico-arrow" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></symbol>
+  <symbol id="ico-expand" viewBox="0 0 24 24"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m6 0h5v-5"/></symbol>
+  <symbol id="ico-copy" viewBox="0 0 24 24"><path d="M8 8h12v13H8zM15 5V3H3v12h2"/></symbol>
+  <symbol id="ico-cite" viewBox="0 0 24 24"><path d="M4 14h6V7H4v7q0 4 5 5m5-5h6V7h-6v7q0 4 5 5"/></symbol>
+  <symbol id="ico-close" viewBox="0 0 24 24"><path d="M6 6l12 12M6 18 18 6"/></symbol>
+  <symbol id="ico-search" viewBox="0 0 24 24"><path d="M10 17a7 7 0 1 1 .01 0M15 15l6 6"/></symbol>
+  <symbol id="ico-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+  <symbol id="ico-plus" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></symbol>
 </svg>
-<header>
-  <div class="wrap bar">
-    <a class="brand" href="#top">
+<header class="wrap bar">
+  <a class="brand" href="#top">
       <svg viewBox="0 0 32 32" aria-hidden="true"><path fill="#1c49b9" d="M1 22l15-8 15 8-15 8z"/><path fill="#6296ff" stroke="white" d="M1 16l15-8 15 8-15 8z"/><path fill="#245de2" stroke="white" d="M1 10l15-8 15 8-15 8z"/></svg>
       RT-DETR Diagnostics
     </a>
-    <nav id="navigation">
-      <a href="#overview"><span lang="en">Overview</span><span lang="vi">Tổng quan</span></a>
-      <a href="#results"><span lang="en">Results</span><span lang="vi">Kết quả</span></a>
-      <a href="#figures"><span lang="en">Figures</span><span lang="vi">Hình ảnh</span></a>
-      <a href="#bibtex"><span lang="en">Citation</span><span lang="vi">Trích dẫn</span></a>
-    </nav>
-    <div class="row">
-      <div class="switch" id="languages">
+
+  <div class="row">
+    <a class="code" href="https://github.com/vietanhlee/AI_TrustWorthy" target="_blank" rel="noopener noreferrer">
+      <svg viewBox="0 0 24 24" aria-hidden="true" style="fill:currentColor;stroke:none"><path d="M12 .7a11.6 11.6 0 0 0-3.67 22.6c.58.11.79-.25.79-.56v-2.16c-3.23.7-3.91-1.37-3.91-1.37-.53-1.34-1.29-1.7-1.29-1.7-1.05-.72.08-.71.08-.71 1.17.08 1.78 1.19 1.78 1.19 1.03 1.78 2.71 1.26 3.38.97.1-.75.4-1.26.74-1.55-2.58-.3-5.29-1.29-5.29-5.74 0-1.27.45-2.31 1.19-3.12-.12-.29-.52-1.47.12-3.08 0 0 .97-.31 3.19 1.19a11.1 11.1 0 0 1 5.8 0c2.22-1.5 3.19-1.19 3.19-1.19.64 1.61.24 2.79.12 3.08.74.81 1.19 1.85 1.19 3.12 0 4.46-2.72 5.44-5.31 5.73.42.36.79 1.07.79 2.16v3.18c0 .31.21.68.8.56A11.6 11.6 0 0 0 12 .7Z"/></svg>
+          GitHub
+    </a>
+    <div class="switch" id="languages">
         <button aria-pressed="true" data-lang="en" aria-label="English">EN</button>
         <button aria-pressed="false" data-lang="vi" aria-label="Tiếng Việt">VI</button>
       </div>
-      <button id="menu" class="icon btn" aria-label="Menu" aria-controls="navigation" aria-expanded="false">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
-      </button>
-    </div>
+
   </div>
 </header>
 <main>
   <div class="hero">
-    <div class="wrap">
-      <h1 class="title" lang="en">Encoder Memory Distortion and Query-Selection Diagnostics Under White-Box Perturbations in Real-Time Detection Transformers</h1>
+    <div class="wrap intro">
+      <div>
+        <div class="eyebrow"><i></i><span lang="en">Research preprint</span><span lang="vi">Bản thảo nghiên cứu</span> <em> / </em> COCO val2017</div>
+        <h1 class="title" lang="en">Encoder Memory Distortion and <span>Query-Selection</span> Diagnostics Under <span>White-Box</span> Perturbations in <span>Real-Time</span> Detection Transformers</h1>
       <div class="authors">
         <a href="mailto:anhlv.b23kh002@stu.ptit.edu.vn">Viet-Anh Le</a>
         <a href="mailto:quynhdtt@ptit.edu.vn">Thuy-Quynh Thi Dao</a>
         <a href="mailto:khanhnt@ptit.edu.vn">Trong-Khanh Nguyen<sup>*</sup></a>
       </div>
       <p class="affiliation">
-        <span lang="en">Faculty of Information Technology 1, Posts and Telecommunications Institute of Technology, Hanoi, Vietnam</span>
-        <span lang="vi">Khoa Công nghệ Thông tin 1, Học viện Công nghệ Bưu chính Viễn thông, Hà Nội, Việt Nam</span>
+        <span lang="en">Faculty of Information Technology 1, Posts and Telecommunications Institute of Technology (PTIT), Hanoi, Vietnam</span>
+        <span lang="vi">Khoa Công nghệ Thông tin 1, Học viện Công nghệ Bưu chính Viễn thông (PTIT), Hà Nội, Việt Nam</span>
       </p>
       <p class="contact">* <span lang="en">Corresponding author</span><span lang="vi">Tác giả liên hệ</span> &nbsp;·&nbsp; <a href="mailto:khanhnt@ptit.edu.vn">khanhnt@ptit.edu.vn</a></p>
-      <div class="actions">
-        <a class="btn primary" href="https://github.com/vietanhlee/AI_TrustWorthy" target="_blank" rel="noopener noreferrer">
-          <svg viewBox="0 0 24 24" aria-hidden="true" style="fill:currentColor;stroke:none"><path d="M12 .7a11.6 11.6 0 0 0-3.67 22.6c.58.11.79-.25.79-.56v-2.16c-3.23.7-3.91-1.37-3.91-1.37-.53-1.34-1.29-1.7-1.29-1.7-1.05-.72.08-.71.08-.71 1.17.08 1.78 1.19 1.78 1.19 1.03 1.78 2.71 1.26 3.38.97.1-.75.4-1.26.74-1.55-2.58-.3-5.29-1.29-5.29-5.74 0-1.27.45-2.31 1.19-3.12-.12-.29-.52-1.47.12-3.08 0 0 .97-.31 3.19 1.19a11.1 11.1 0 0 1 5.8 0c2.22-1.5 3.19-1.19 3.19-1.19.64 1.61.24 2.79.12 3.08.74.81 1.19 1.85 1.19 3.12 0 4.46-2.72 5.44-5.31 5.73.42.36.79 1.07.79 2.16v3.18c0 .31.21.68.8.56A11.6 11.6 0 0 0 12 .7Z"/></svg>
-          <span lang="en">View code</span><span lang="vi">Mã nguồn</span>
-        </a>
-        <a class="btn" href="#bibtex">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v12H9l-5 4zM9 9h1v2H8V9l1-2m6 2h1v2h-2V9l1-2"/></svg>
-          <span lang="en">Cite this work</span><span lang="vi">Trích dẫn</span>
-        </a>
-      </div>
-    </div>
-  </div>
-  <div class="wrap">
-    <figure class="showcase" id="comparison" data-scene="a">
-      <div class="topline">
-        <h2>
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m8 0h5v-5"/><rect x="7" y="8" width="10" height="8" rx="1"/></svg>
-          <span lang="en">Detection comparison</span><span lang="vi">So sánh dự đoán</span>
-        </h2>
-        <div class="row">
-          <div class="switch">
-            <button data-scene="a" aria-pressed="true"><span lang="en">Scene A</span><span lang="vi">Cảnh A</span></button>
-            <button data-scene="b" aria-pressed="false"><span lang="en">Scene B</span><span lang="vi">Cảnh B</span></button>
-          </div>
-          <button class="btn icon" data-full data-en="View full figure" data-vi="Xem hình đầy đủ" aria-label="View full figure"><svg aria-hidden="true"><use href="#expand"/></svg></button>
+
+        <div class="actions">
+          <a class="btn primary" href="#overview"><svg aria-hidden="true"><use href="#ico-book"/></svg><span lang="en">Read paper</span><span lang="vi">Đọc bài báo</span></a>
+          <a class="btn" href="#bibtex"><svg aria-hidden="true"><use href="#ico-cite"/></svg><span lang="en">Cite this work</span><span lang="vi">Trích dẫn</span></a>
         </div>
       </div>
-      <button class="panels" data-full data-en="View all five panels of Figure 5" data-vi="Xem cả năm phần của Hình 5" aria-label="View all five panels of Figure 5">
-        <span class="panel" style="--x:-20.78%; --dot:#19965a">
-          <span class="crop"><img src="assets/images/fig_qualitative_dag_tog_dilution.png" alt="COCO scenes under clean, DAG, TOG and encoder BCE conditions, with DAG memory drift maps"></span>
-          <span class="label"><span lang="en">Clean baseline</span><span lang="vi">Ảnh gốc</span><span class="metric">APᵢ 100%</span></span>
-        </span>
-        <span class="panel" style="--x:-127.57%; --dot:#dd484b">
-          <span class="crop"><img src="assets/images/fig_qualitative_dag_tog_dilution.png" alt=""></span>
-          <span class="label"><span lang="en">DAG mislabeling</span><span lang="vi">DAG đổi nhãn</span><span class="metric">APᵢ 0%</span></span>
-        </span>
-        <span class="panel" style="--x:-447.74%; --dot:#9255d9">
-          <span class="crop"><img src="assets/images/fig_qualitative_dag_tog_dilution.png" alt=""></span>
-          <span class="label"><span lang="en">Encoder memory drift</span><span lang="vi">Độ lệch bộ nhớ encoder</span><span class="metric">S₃ · 80×80</span></span>
-        </span>
-      </button>
-      <figcaption aria-live="polite">
-        <span id="scene-a">
-          <span lang="en"><strong>Fig. 5 · COCO #44699.</strong> Under DAG, the detector labels sheep as cows and an elephant. The heatmap shows more drift in the background (0.35) than inside the annotated boxes (0.27).</span>
-          <span lang="vi"><strong>Hình 5 · COCO #44699.</strong> Với DAG, mô hình nhận nhầm cừu thành bò và voi. Bản đồ nhiệt cho thấy độ lệch ở nền (0,35) lớn hơn bên trong các khung gán nhãn (0,27).</span>
-        </span>
-        <span id="scene-b" hidden>
-          <span lang="en"><strong>Fig. 5 · COCO #15338.</strong> Under DAG, buses become trains in the predictions. The annotated boxes cover just 7% of the map, with similar drift inside (0.26) and outside (0.24).</span>
-          <span lang="vi"><strong>Hình 5 · COCO #15338.</strong> Với DAG, mô hình nhận nhầm xe buýt thành tàu hỏa. Các khung gán nhãn chỉ chiếm 7% bản đồ, với độ lệch gần bằng nhau ở bên trong (0,26) và bên ngoài (0,24).</span>
-        </span>
-        <span lang="en">Cyan outlines mark ground truth.</span><span lang="vi">Viền xanh lam nét đứt đánh dấu khung chuẩn.</span>
-        <br>RT-DETR-R18VD &nbsp;·&nbsp; ε = 4/255 &nbsp;·&nbsp; <span lang="en">Displayed confidence ≥ 0.35</span><span lang="vi">Ngưỡng hiển thị ≥ 0,35</span>
-      </figcaption>
-    </figure>
-    <div class="article">
-      <section id="overview">
-        <div class="eyebrow"><span lang="en">01 / Overview</span><span lang="vi">01 / Tổng quan</span></div>
+      <figure id="demo" data-scene="a">
+        <div class="row tools">
+          <div class="switch">
+            <button data-mode="dag" aria-pressed="true"><span lang="en">Predictions</span><span lang="vi">Dự đoán</span></button>
+            <button data-mode="drift" aria-pressed="false"><span lang="en">Memory drift</span><span lang="vi">Độ lệch</span></button>
+          </div>
+          <button id="view-demo" class="btn icon" data-en="View Figure 5" data-vi="Xem Hình 5"><svg aria-hidden="true"><use href="#ico-expand"/></svg></button>
+        </div>
+        <div class="compare" style="--cut:60%">
+          <div class="crop clean"><img src="assets/images/fig_qualitative_dag_tog_dilution.png" alt="Clean COCO detections"></div>
+          <div class="crop changed"><img src="assets/images/fig_qualitative_dag_tog_dilution.png" alt="DAG perturbation"></div>
+          <span class="tag left"><span lang="en">Clean</span><span lang="vi">Ảnh gốc</span></span><span class="tag right">DAG</span>
+          <div class="divider"><span><svg aria-hidden="true"><use href="#ico-prev"/></svg><svg aria-hidden="true"><use href="#ico-next"/></svg></span></div>
+          <input type="range" min="0" max="100" value="60" id="split" data-en="Share of clean image" data-vi="Tỷ lệ hiển thị ảnh gốc">
+        </div>
+        <figcaption class="row">
+          <div aria-live="polite">
+            <strong id="scene">COCO #44699</strong> <span class="small">· RT-DETR-R18VD · ε = 4/255</span>
+            <p id="observation"></p>
+          </div>
+          <div class="row arrows"><button id="back-scene" class="btn icon" data-en="Previous scene" data-vi="Cảnh trước"><svg aria-hidden="true"><use href="#ico-prev"/></svg></button><button id="next-scene" class="btn icon" data-en="Next scene" data-vi="Cảnh sau"><svg aria-hidden="true"><use href="#ico-next"/></svg></button></div>
+        </figcaption>
+      </figure>
+    </div>
+  </div>
+
+<nav id="tabs"><div class="wrap">
+<a href="#overview"><svg aria-hidden="true"><use href="#ico-overview"/></svg><span lang="en">Overview</span><span lang="vi">Tổng quan</span></a>
+<a href="#results"><svg aria-hidden="true"><use href="#ico-table"/></svg><span lang="en">Findings</span><span lang="vi">Kết quả</span></a>
+<a href="#figures"><svg aria-hidden="true"><use href="#ico-figure"/></svg><span lang="en">Figures</span><span lang="vi">Hình</span></a>
+<a href="#supplement"><svg aria-hidden="true"><use href="#ico-supp"/></svg><span lang="en">Supplement</span><span lang="vi">Phụ lục</span></a>
+<a href="#bibtex"><svg aria-hidden="true"><use href="#ico-cite"/></svg><span lang="en">Citation</span><span lang="vi">Trích dẫn</span></a>
+</div></nav>
+<div class="wrap content">
+<div class="layout" id="overview">
+<aside class="outline"><div class="eyebrow"><span lang="en">On this page</span><span lang="vi">Mục lục</span></div>
+<a href="#abstract"><span lang="en">Study overview</span><span lang="vi">Tổng quan</span></a>
+<a href="#results"><span lang="en">Per-image AP</span><span lang="vi">AP từng ảnh</span></a>
+<a href="#rq2"><span lang="en">Attack rankings</span><span lang="vi">Xếp hạng tấn công</span></a>
+<a href="#geometry"><span lang="en">Decoder geometry</span><span lang="vi">Hình học decoder</span></a>
+<a href="#generalization"><span lang="en">Other detectors</span><span lang="vi">Mô hình khác</span></a>
+<a href="#additional"><span lang="en">Supplementary results</span><span lang="vi">Kết quả phụ lục</span></a>
+</aside><article>
+      <section id="abstract">
+        <div class="eyebrow"><span lang="en">01 / Study overview</span><span lang="vi">01 / Tổng quan</span></div>
         <h2><span lang="en">What tracks the loss of detection accuracy?</span><span lang="vi">Tín hiệu nào phản ánh mức giảm độ chính xác?</span></h2>
         <p class="lead" lang="en">RT-DETR selects 300 queries from 8,400 encoder proposals. A query can keep its place in that set even when its predicted class changes. Counting replacements alone can therefore miss a severe detection failure.</p>
         <p class="lead" lang="vi">RT-DETR chọn 300 truy vấn từ 8.400 đề xuất của encoder. Một truy vấn có thể vẫn nằm trong tập được chọn dù nhãn dự đoán đã thay đổi. Nếu chỉ đếm số truy vấn bị thay thế, ta có thể bỏ sót những sai lệch nghiêm trọng.</p>
@@ -284,6 +129,7 @@ dialog .row { margin-left:auto }
           <p lang="vi">Hai mô hình chính là RT-DETR-R18VD và RT-DETR-R50VD, cùng xử lý ảnh 640 × 640. Khảo sát chính gồm chín tấn công và hai đối chứng ở sáu mức nhiễu từ 0,5/255 đến 16/255. Khảo sát mở rộng gồm 12 tấn công và hai đối chứng nhiễu. Tập con gồm 500 ảnh đầu theo thứ tự chú thích và có độ chính xác trên ảnh gốc cao hơn một chút.</p>
           <p class="note">§4.1–4.2 · <span lang="en">Tables 1, S.8 &amp; S.10</span><span lang="vi">Bảng 1, S.8 và S.10</span></p>
         </details>
+
       </section>
       <section id="results">
         <div class="eyebrow"><span lang="en">02 / Results</span><span lang="vi">02 / Kết quả</span></div>
@@ -309,12 +155,18 @@ dialog .row { margin-left:auto }
         </div>
         <p class="note" lang="en"><strong>Tables 8A and S.12A.</strong> Selected signals from stages 0–6. Higher cross-validated R² means better prediction of per-image AP loss. Five decoder-side attacks, ε = 4/255, random starts, 20 steps and 496 annotated scenes.</p>
         <p class="note" lang="vi"><strong>Bảng 8A và S.12A.</strong> Một số tín hiệu ở các giai đoạn 0–6. R² kiểm định chéo càng cao thì dự đoán mức giảm AP từng ảnh càng tốt. Kết quả dựa trên năm tấn công phía decoder, ε = 4/255, khởi tạo ngẫu nhiên, 20 bước và 496 ảnh có nhãn.</p>
+
         <h3 id="rq2"><span lang="en">Ranking attacks across budgets</span><span lang="vi">Xếp hạng tấn công ở các mức nhiễu</span></h3>
         <p lang="en">An inversion occurs when a diagnostic ranks two attacks in the opposite order to the measured AP loss. With zero starts at ε ∈ {0.5, 4, 16}/255, uniform memory drift agreed with AP loss in <strong>66–71%</strong> of comparisons and reversed the order in <strong>2–7%</strong>. Selection metrics reversed it in 19–33%. The remaining comparisons were ties after Holm correction.</p>
         <p lang="vi">Đảo hạng xảy ra khi một tín hiệu xếp hai tấn công theo thứ tự ngược với mức giảm AP đo được. Với nhiễu khởi tạo bằng 0 ở ba mức 0,5/255, 4/255 và 16/255, độ lệch bộ nhớ với trọng số đều cho thứ tự đúng trong <strong>66–71%</strong> số cặp và đảo hạng trong <strong>2–7%</strong>. Các chỉ số thay thế truy vấn đảo hạng trong 19–33% số cặp. Các cặp còn lại được tính là hòa sau hiệu chỉnh Holm.</p>
         <p lang="en">When the encoder and decoder objectives were matched under the same random-start protocol (Pair 2), uniform drift gave seven agreements, five ties and <strong>zero inversions in 12 comparisons</strong>. Unweighted turnover gave four inversions.</p>
         <p lang="vi">Khi ghép hai hàm mục tiêu tương ứng ở encoder và decoder theo cùng quy trình khởi tạo ngẫu nhiên (cặp 2), độ lệch bộ nhớ với trọng số đều cho bảy cặp đúng thứ tự, năm cặp hòa và <strong>không có cặp đảo hạng trong 12 lần so sánh</strong>. Tỷ lệ thay thế không trọng số cho bốn cặp đảo hạng.</p>
         <p class="note"><span lang="en">Tables 8B, S.5C and S.12C</span><span lang="vi">Bảng 8B, S.5C và S.12C</span></p>
+
+        <h3 id="geometry"><span lang="en">How much can the decoder correct?</span><span lang="vi">Decoder có thể hiệu chỉnh đến mức nào?</span></h3>
+        <p lang="en">When the memory and query content stay clean, a large error in the center of a reference box costs more accuracy than changing its size at the same IoU loss. At a drop of 0.80, the gap reaches 10.96 mAP@50 points on R18VD and 7.68 on R50VD. Intermediate decoder outputs suggest depth accounts for roughly 26–65% of the difference in recovery.</p>
+        <p lang="vi">Khi giữ nguyên bộ nhớ và nội dung truy vấn của ảnh gốc, dịch tâm khung tham chiếu quá xa gây mất độ chính xác nhiều hơn đổi kích thước ở cùng mức giảm IoU. Với mức giảm 0,80, chênh lệch mAP@50 là 10,96 điểm phần trăm trên R18VD và 7,68 trên R50VD. Kết quả ở các lớp trung gian cho thấy độ sâu decoder giải thích khoảng 26–65% chênh lệch về khả năng khôi phục.</p>
+        <a class="inline" href="#figure-3"><span lang="en">Xem Hình 3</span><span lang="vi">Xem Hình 3</span></a>
         <div id="implications">
         <h3 id="generalization"><span lang="en">What carries over to other detectors?</span><span lang="vi">Kết quả có lặp lại trên mô hình khác?</span></h3>
         <p lang="en">Across eight attacks at ε = 4/255, memory drift predicted AP loss better than rank-weighted turnover on RT-DETRv2-R18VD (R² of 0.105 vs. 0.021) and D-FINE-S (0.117 vs. 0.045). Both models still showed modest predictive power on individual images.</p>
@@ -323,48 +175,83 @@ dialog .row { margin-left:auto }
         <p class="note" lang="vi"><strong>Phạm vi · Bảng S.11 và mục 6.3.</strong> Các phép đo ngoại tuyến này cần một lượt suy luận trên ảnh gốc và quyền truy cập white-box. Nên dùng chúng cùng COCO AP. Nghiên cứu chưa đánh giá tấn công vật lý hoặc hộp đen.</p>
         </div>
       </section>
-      <section id="figures">
-        <div class="eyebrow"><span lang="en">03 / Figures</span><span lang="vi">03 / Hình ảnh</span></div>
-        <h2><span lang="en">From encoder features to box predictions</span><span lang="vi">Từ đặc trưng encoder đến khung dự đoán</span></h2>
-        <p class="note"><span lang="en">Select a figure to enlarge it.</span><span lang="vi">Chọn hình để phóng to.</span></p>
-        <figure class="plot">
-          <button class="zoom" data-full>
-            <img loading="lazy" src="assets/images/fig1_system_architecture.png" alt="RT-DETR pipeline with shared memory and dynamic top-300 selection">
-          </button>
-          <figcaption>
-            <span lang="en"><strong>Fig. 1 · Shared encoder memory.</strong> The decoder receives 300 selected queries and reads from all 8,400 memory tokens. The expanded analysis adds input perturbation energy at stage 0 to the six internal stages shown here.</span>
-            <span lang="vi"><strong>Hình 1 · Bộ nhớ chung của encoder.</strong> Decoder nhận 300 truy vấn được chọn và truy cập toàn bộ 8.400 token bộ nhớ. Phân tích mở rộng bổ sung năng lượng nhiễu đầu vào ở giai đoạn 0 vào sáu giai đoạn trong hình.</span>
-          </figcaption>
-        </figure>
-        <figure class="plot">
-          <button class="zoom" data-full>
-            <img loading="lazy" src="assets/images/fig6_attention_scattering_comparison.png" alt="RT-DETR-R18VD first-layer attention entropy and sampling hit rate">
-          </button>
-          <figcaption>
-            <span lang="en"><strong>Table S.4 · Where attention samples land.</strong> For R18VD, first-layer entropy changes little under AQSM (0.8248 to 0.8204), yet the share of samples inside ground-truth boxes falls from 62.99% to 43.80% across 4,500 scenes.</span>
-            <span lang="vi"><strong>Bảng S.4 · Vị trí lấy mẫu của cơ chế chú ý.</strong> Trên R18VD với AQSM, entropy ở lớp đầu chỉ thay đổi từ 0,8248 xuống 0,8204. Tuy nhiên, tỷ lệ điểm lấy mẫu nằm trong khung chuẩn giảm từ 62,99% còn 43,80% trên 4.500 cảnh.</span>
-          </figcaption>
-        </figure>
-        <figure class="plot" id="rq3">
-          <button class="zoom" data-full>
-            <img loading="lazy" src="assets/images/fig_iou_matched_sensitivity.png" alt="Accuracy under matched changes to the center and scale of reference boxes">
-          </button>
-          <figcaption>
-            <span lang="en"><strong>Fig. 3 · Center shifts and box scaling.</strong> With clean memory and query content fixed, large center shifts hurt more than matched scale changes. At a reference IoU drop of 0.80, the pooled mAP@50 gaps are 10.96 points on R18VD and 7.68 on R50VD. The L1–L6 analysis links decoder depth to roughly 26–65% of the difference in center recovery (Table S.7).</span>
-            <span lang="vi"><strong>Hình 3 · Dịch tâm và đổi kích thước khung.</strong> Khi giữ nguyên bộ nhớ và nội dung truy vấn của ảnh gốc, dịch tâm lớn làm giảm độ chính xác nhiều hơn đổi kích thước ở cùng mức giảm IoU. Khi IoU của khung tham chiếu giảm 0,80, chênh lệch mAP@50 là 10,96 điểm phần trăm trên R18VD và 7,68 trên R50VD. Phân tích L1–L6 liên hệ độ sâu decoder với khoảng 26–65% chênh lệch về khả năng khôi phục tâm (Bảng S.7).</span>
-          </figcaption>
-        </figure>
-        <figure class="plot">
-          <button class="zoom" data-full>
-            <img loading="lazy" src="assets/images/fig_sweep_family_correlation.png" alt="R18VD accuracy against budget, post-encoder cosine similarity and top-300 turnover">
-          </button>
-          <figcaption>
-            <span lang="en"><strong>Fig. 4 · Eleven perturbation families.</strong> On R18VD at ε = 4/255, DAG replaces fewer queries than TOG-Vanishing (59.50% vs. 73.17%) while leaving lower mAP@50 (0.24% vs. 5.64%). The mean objectness on the original top 15 stays higher under DAG (0.1814 vs. 0.0250), even as class predictions change (Table S.9).</span>
-            <span lang="vi"><strong>Hình 4 · Mười một nhóm nhiễu.</strong> Trên R18VD ở ε = 4/255, DAG thay thế ít truy vấn hơn TOG-Vanishing (59,50% so với 73,17%) nhưng mAP@50 lại thấp hơn (0,24% so với 5,64%). Với DAG, điểm objectness trung bình trên 15 vị trí đứng đầu của ảnh gốc vẫn cao hơn (0,1814 so với 0,0250) dù nhãn dự đoán thay đổi (Bảng S.9).</span>
-          </figcaption>
-        </figure>
+
+      <section id="additional">
+        <div class="eyebrow"><span lang="en">03 / Supplementary results</span><span lang="vi">03 / Kết quả bổ sung</span></div>
+        <h2><span lang="en">What the supplementary tests show</span><span lang="vi">Các phép kiểm tra trong phụ lục</span></h2>
+        <h3><span lang="en">Memory regularization</span><span lang="vi">Điều chuẩn bộ nhớ</span></h3>
+        <p lang="en">With the memory penalty set to 50, the AQSM probe leaves mAP@50 at 56.06% on R18VD and 65.30% on R50VD. The unregularized probe leaves 3.25% and 6.49%. The penalty constrains the perturbation during evaluation. These numbers do not measure a trained defense.</p>
+        <p lang="vi">Khi hệ số phạt độ lệch bộ nhớ bằng 50, mAP@50 với AQSM đạt 56,06% trên R18VD và 65,30% trên R50VD. Khi bỏ thành phần phạt, hai giá trị lần lượt là 3,25% và 6,49%. Hệ số này ràng buộc cách tạo nhiễu trong thí nghiệm. Các số liệu chưa đánh giá một mô hình được huấn luyện để phòng vệ.</p>
+
+        <h3><span lang="en">Class changes can hide behind high scores</span><span lang="vi">Điểm cao vẫn có thể đi kèm nhãn sai</span></h3>
+        <p lang="en">At ε = 4/255 on R18VD, DAG replaces 59.50% of the top 300 queries and TOG-Vanishing replaces 73.17%. Yet DAG leaves just 0.24% mAP@50 compared with 5.64% for TOG. The mean objectness of the clean top 15 remains much higher under DAG (0.1814 vs. 0.0250).</p>
+        <p lang="vi">Ở ε = 4/255 trên R18VD, DAG thay thế 59,50% trong 300 truy vấn, còn TOG-Vanishing thay thế 73,17%. Dù vậy, mAP@50 với DAG chỉ còn 0,24% so với 5,64% với TOG. Điểm objectness trung bình của 15 vị trí đứng đầu trên ảnh gốc vẫn cao hơn nhiều với DAG (0,1814 so với 0,0250).</p>
+
+        <h3><span lang="en">Where inference time goes</span><span lang="vi">Thời gian suy luận theo giai đoạn</span></h3>
+        <p lang="en">Across 4,500 single-image runs on an RTX 4090, R18VD averaged 17.70 ms per forward pass and R50VD averaged 27.82 ms. The stages before decoding accounted for 67.07% and 60.43% of those totals, respectively.</p>
+        <p lang="vi">Qua 4.500 lượt chạy từng ảnh trên RTX 4090, mỗi lượt suy luận mất trung bình 17,70 ms với R18VD và 27,82 ms với R50VD. Các bước trước giải mã lần lượt chiếm 67,07% và 60,43% tổng thời gian.</p>
+
       </section>
-      <section id="bibtex">
+      </article></div>
+<section id="figures" class="wide">
+<div class="eyebrow"><span lang="en">04 / Main paper</span><span lang="vi">04 / Bài chính</span></div>
+<h2><span lang="en">Six figures, from mechanism to diagnosis</span><span lang="vi">Sáu hình từ cơ chế đến chẩn đoán</span></h2>
+<p class="section-intro"><span lang="en">Each figure below comes from the main manuscript. Select a figure for a closer view.</span><span lang="vi">Các hình dưới đây lấy từ bài chính. Chọn hình để xem rõ hơn.</span></p>
+<div class="figure-grid"><figure class="figure-card" id="figure-1">
+<div class="figure-head"><span class="eyebrow"><span lang="en">Figure 1</span><span lang="vi">Hình 1</span></span><h3><span lang="en">Architecture and query selection</span><span lang="vi">Kiến trúc và chọn truy vấn</span></h3></div>
+<button class="figure-open" data-image="assets/images/fig1_system_architecture.png" aria-label="Open Figure 1"><img loading="lazy" src="assets/images/fig1_system_architecture.png" alt="Architecture and query selection"></button>
+<figcaption><span lang="en">The decoder starts from 300 proposals and continues to read all 8,400 memory tokens.</span><span lang="vi">Decoder khởi tạo từ 300 đề xuất và tiếp tục đọc toàn bộ 8.400 token bộ nhớ.</span></figcaption>
+</figure>
+<figure class="figure-card" id="figure-2">
+<div class="figure-head"><span class="eyebrow"><span lang="en">Figure 2</span><span lang="vi">Hình 2</span></span><h3><span lang="en">Cross-attention and sampling drift</span><span lang="vi">Chú ý chéo và độ lệch lấy mẫu</span></h3></div>
+<button class="figure-open" data-image="assets/images/fig2_paired_attention.png" aria-label="Open Figure 2"><img loading="lazy" src="assets/images/fig2_paired_attention.png" alt="Cross-attention and sampling drift"></button>
+<figcaption><span lang="en">The change in entropy can be small even when the fraction of samples inside ground-truth boxes drops sharply.</span><span lang="vi">Entropy có thể thay đổi ít ngay cả khi tỷ lệ điểm lấy mẫu trong khung chuẩn giảm mạnh.</span></figcaption>
+</figure>
+<figure class="figure-card" id="figure-3">
+<div class="figure-head"><span class="eyebrow"><span lang="en">Figure 3</span><span lang="vi">Hình 3</span></span><h3><span lang="en">Reference-box geometry</span><span lang="vi">Hình học khung tham chiếu</span></h3></div>
+<button class="figure-open" data-image="assets/images/fig_iou_matched_sensitivity.png" aria-label="Open Figure 3"><img loading="lazy" src="assets/images/fig_iou_matched_sensitivity.png" alt="Reference-box geometry"></button>
+<figcaption><span lang="en">At a reference IoU drop of 0.80, shifting centers costs 10.96 more mAP@50 points than scaling on R18VD and 7.68 more on R50VD.</span><span lang="vi">Khi IoU giảm 0,80, dịch tâm làm giảm mAP@50 nhiều hơn đổi kích thước 10,96 điểm phần trăm trên R18VD và 7,68 trên R50VD.</span></figcaption>
+</figure>
+<figure class="figure-card" id="figure-4">
+<div class="figure-head"><span class="eyebrow"><span lang="en">Figure 4</span><span lang="vi">Hình 4</span></span><h3><span lang="en">Eleven perturbation families</span><span lang="vi">Mười một nhóm nhiễu</span></h3></div>
+<button class="figure-open" data-image="assets/images/fig_sweep_family_correlation.png" aria-label="Open Figure 4"><img loading="lazy" src="assets/images/fig_sweep_family_correlation.png" alt="Eleven perturbation families"></button>
+<figcaption><span lang="en">Each curve follows one family across six budgets on R18VD. At similar turnover rates, the detector can retain very different levels of accuracy.</span><span lang="vi">Mỗi đường biểu diễn một nhóm nhiễu qua sáu mức trên R18VD. Độ chính xác có thể rất khác nhau dù tỷ lệ thay thế truy vấn tương tự.</span></figcaption>
+</figure>
+<figure class="figure-card" id="figure-5">
+<div class="figure-head"><span class="eyebrow"><span lang="en">Figure 5</span><span lang="vi">Hình 5</span></span><h3><span lang="en">DAG, TOG and encoder BCE</span><span lang="vi">DAG, TOG và BCE ở encoder</span></h3></div>
+<button class="figure-open" data-image="assets/images/fig_qualitative_dag_tog_dilution.png" aria-label="Open Figure 5"><img loading="lazy" src="assets/images/fig_qualitative_dag_tog_dilution.png" alt="DAG, TOG and encoder BCE"></button>
+<figcaption><span lang="en">Both scenes reach 0% per-image AP under DAG. Boxes are shown at confidence ≥ 0.35, while AP uses the top 100 predictions without that display threshold.</span><span lang="vi">AP từng ảnh đều về 0% với DAG. Hình chỉ hiện khung có độ tin cậy ≥ 0,35, còn AP dùng 100 dự đoán đứng đầu mà không áp ngưỡng hiển thị.</span></figcaption>
+</figure>
+<figure class="figure-card" id="figure-6">
+<div class="figure-head"><span class="eyebrow"><span lang="en">Figure 6</span><span lang="vi">Hình 6</span></span><h3><span lang="en">Pipeline stages 0–6</span><span lang="vi">Các giai đoạn 0–6</span></h3></div>
+<button class="figure-open" data-image="assets/images/fig_pipeline_ladder_spatial_dilution.png" aria-label="Open Figure 6"><img loading="lazy" src="assets/images/fig_pipeline_ladder_spatial_dilution.png" alt="Pipeline stages 0–6"></button>
+<figcaption><span lang="en">Weighting encoder memory by squared clean objectness improves prediction of AP loss and matched-object accuracy on both models.</span><span lang="vi">Dùng bình phương điểm objectness trên ảnh gốc làm trọng số giúp dự đoán mức giảm AP và độ chính xác trên vật thể ghép cặp tốt hơn ở cả hai mô hình.</span></figcaption>
+</figure></div>
+</section>
+<section id="supplement" class="wide">
+<div class="eyebrow"><span lang="en">05 / Supplementary material</span><span lang="vi">05 / Phụ lục</span></div>
+<h2><span lang="en">What the 15 supplementary tables add</span><span lang="vi">15 bảng phụ lục bổ sung điều gì</span></h2>
+<p class="section-intro"><span lang="en">The supplementary material provides complete numerical breakdowns and methods behind the main findings. The summary below follows its two sections.</span><span lang="vi">Phụ lục lưu các bảng số liệu đầy đủ và phương pháp đứng sau kết quả chính. Phần tóm tắt dưới đây theo đúng hai mục của phụ lục.</span></p>
+<div class="supp-grid">
+<div class="supp-group"><h3><span lang="en">S1 · Extended diagnostics</span><span lang="vi">S1 · Chẩn đoán mở rộng</span></h3><ol><li><b>S.1</b><div><strong><span lang="en">AQSM ablations</span><span lang="vi">Phân tích thành phần AQSM</span></strong><p><span lang="en">Individual losses, paired losses and memory regularization</span><span lang="vi">Từng hàm mất mát, tổ hợp từng cặp và điều chuẩn bộ nhớ</span></p></div></li>
+<li><b>S.2</b><div><strong><span lang="en">Six-budget baselines</span><span lang="vi">Đối chứng ở sáu mức nhiễu</span></strong><p><span lang="en">mAP@50, mAP@50:95, relative drop and top-300 turnover</span><span lang="vi">mAP@50, mAP@50:95, mức giảm tương đối và tỷ lệ thay thế top 300</span></p></div></li>
+<li><b>S.3</b><div><strong><span lang="en">Multi-scale memory</span><span lang="vi">Bộ nhớ đa tỉ lệ</span></strong><p><span lang="en">Hybrid-swap attribution and feature drift across S3, S4 and S5</span><span lang="vi">Đóng góp của phép hoán đổi và độ lệch đặc trưng ở S3, S4 và S5</span></p></div></li>
+<li><b>S.4</b><div><strong><span lang="en">Cross-attention</span><span lang="vi">Chú ý chéo</span></strong><p><span lang="en">Entropy, sampling hit rates, attention mass and per-head variation</span><span lang="vi">Entropy, tỷ lệ lấy mẫu trúng, phân bổ trọng số và biến thiên từng đầu chú ý</span></p></div></li>
+<li><b>S.5</b><div><strong><span lang="en">Regression and rank tests</span><span lang="vi">Hồi quy và kiểm định thứ hạng</span></strong><p><span lang="en">Clustered confidence intervals and Holm concordance, ties and inversions</span><span lang="vi">Khoảng tin cậy theo cụm và số cặp thuận, hòa, đảo hạng sau hiệu chỉnh Holm</span></p></div></li>
+<li><b>S.6</b><div><strong><span lang="en">Seven detectors</span><span lang="vi">Bảy mô hình phát hiện</span></strong><p><span lang="en">Five dynamic selectors, two reference models and batched latency</span><span lang="vi">Năm mô hình chọn động, hai mô hình tham chiếu và độ trễ theo lô</span></p></div></li>
+<li><b>S.7</b><div><strong><span lang="en">Decoder depth</span><span lang="vi">Độ sâu decoder</span></strong><p><span lang="en">R50VD layers L1–L6 and normalized center displacement</span><span lang="vi">Các lớp L1–L6 của R50VD và độ dịch tâm chuẩn hóa</span></p></div></li>
+<li><b>S.8</b><div><strong><span lang="en">Eleven-family sweep</span><span lang="vi">Khảo sát 11 nhóm</span></strong><p><span lang="en">All six budgets across nine attacks and two controls</span><span lang="vi">Cả sáu mức nhiễu cho chín tấn công và hai đối chứng</span></p></div></li>
+<li><b>S.9</b><div><strong><span lang="en">Encoder logits</span><span lang="vi">Logit của encoder</span></strong><p><span lang="en">Top-15 objectness, retention and class changes under DAG, TOG and encoder BCE</span><span lang="vi">Điểm objectness top 15, tỷ lệ giữ lại và đổi lớp với DAG, TOG và BCE</span></p></div></li>
+<li><b>S.10</b><div><strong><span lang="en">Fourteen-family sweep</span><span lang="vi">Khảo sát 14 nhóm</span></strong><p><span lang="en">Pre-decoder drift, proposal coverage, All-Class F1 and matched pair 2</span><span lang="vi">Độ lệch trước decoder, độ bao phủ, F1 toàn bộ lớp và cặp mục tiêu thứ hai</span></p></div></li>
+<li><b>S.11</b><div><strong><span lang="en">RT-DETRv2 and D-FINE-S</span><span lang="vi">RT-DETRv2 và D-FINE-S</span></strong><p><span lang="en">Eight attacks with random starts at ε = 4/255</span><span lang="vi">Tám tấn công khởi tạo ngẫu nhiên ở ε = 4/255</span></p></div></li>
+<li><b>S.12</b><div><strong><span lang="en">Pipeline and convergence</span><span lang="vi">Các giai đoạn và hội tụ</span></strong><p><span lang="en">Stages 0–6, Hungarian matching, PGD convergence and pair 2</span><span lang="vi">Giai đoạn 0–6, ghép cặp Hungarian, hội tụ PGD và cặp mục tiêu thứ hai</span></p></div></li>
+</ol></div>
+<div class="supp-group"><h3><span lang="en">S2 · Latency and reproducibility</span><span lang="vi">S2 · Độ trễ và tái lập</span></h3><ol><li><b>S.13</b><div><strong><span lang="en">Single-image latency</span><span lang="vi">Độ trễ từng ảnh</span></strong><p><span lang="en">RTX 4090, FP32, batch size 1 and 4,500 runs</span><span lang="vi">RTX 4090, FP32, mỗi lượt một ảnh và 4.500 lần chạy</span></p></div></li>
+<li><b>S.14</b><div><strong><span lang="en">Statistical methods</span><span lang="vi">Phương pháp thống kê</span></strong><p><span lang="en">Paired tests, bootstrap intervals and grouped cross-validation</span><span lang="vi">Kiểm định theo cặp, khoảng tin cậy bootstrap và kiểm định chéo theo nhóm</span></p></div></li>
+<li><b>S.15</b><div><strong><span lang="en">Reproducibility</span><span lang="vi">Tái lập kết quả</span></strong><p><span lang="en">Software, checkpoints, preprocessing, cache provenance, schedules and commands</span><span lang="vi">Phần mềm, checkpoint, tiền xử lý, nguồn bộ nhớ đệm, lịch chạy và lệnh thực thi</span></p></div></li></ol></div>
+</div>
+</section>
+<div class="layout cite-layout"><aside></aside><article><section id="bibtex">
         <div class="eyebrow"><span lang="en">04 / Citation</span><span lang="vi">04 / Trích dẫn</span></div>
         <div class="topline">
           <h2>BibTeX</h2>
@@ -379,108 +266,9 @@ dialog .row { margin-left:auto }
 }</code></pre>
         <div class="note" id="copy-status" role="status"></div>
       </section>
-      <footer>
-        <a href="mailto:khanhnt@ptit.edu.vn">khanhnt@ptit.edu.vn</a>
-        <a href="#top"><span lang="en">Back to top ↑</span><span lang="vi">Về đầu trang ↑</span></a>
-      </footer>
-    </div>
-  </div>
-</main>
-<dialog aria-labelledby="figure-name">
-  <div class="topline">
-    <span id="figure-name"></span>
-    <div class="row">
-      <button class="btn icon" id="magnify" aria-pressed="false" data-en="Original size" data-vi="Kích thước gốc">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6M7 10h6m-3-3v6"/></svg>
-      </button>
-      <button class="btn icon" id="close" data-en="Close" data-vi="Đóng"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6"/></svg></button>
-    </div>
-  </div>
-  <div id="viewport"><img id="full" alt=""></div>
-</dialog>
-<script>
-const $ = selector => document.querySelector(selector);
-const lang = () => document.documentElement.lang;
-function setLanguage(value) {
-  document.documentElement.lang = value === 'vi' ? 'vi' : 'en';
-  document.querySelectorAll('[data-lang]').forEach(button => {
-    button.setAttribute('aria-pressed', button.dataset.lang === lang());
-  });
-  document.querySelectorAll('[data-en]').forEach(button => {
-    button.setAttribute('aria-label', button.dataset[lang()]);
-    button.title = button.dataset[lang()];
-  });
-  $('#copy-status').textContent = '';
-}
-try { setLanguage(localStorage.getItem('site_lang')); } catch { setLanguage('en'); }
-document.querySelectorAll('[data-lang]').forEach(button => {
-  button.onclick = () => {
-    setLanguage(button.dataset.lang);
-    try { localStorage.setItem('site_lang', lang()); } catch { /* Storage is optional. */ }
-  };
-});
-function toggleMenu(open) {
-  $('#navigation').classList.toggle('open', open);
-  $('#menu').setAttribute('aria-expanded', open);
-}
-$('#menu').onclick = () => toggleMenu(!$('#navigation').classList.contains('open'));
-document.addEventListener('click', event => {
-  if (!event.target.closest('#menu')) toggleMenu(false);
-});
-document.addEventListener('keydown', event => {
-  if (event.key === 'Escape') toggleMenu(false);
-});
 
-const scenes = document.querySelectorAll('button[data-scene]');
-scenes.forEach(button => {
-  button.onclick = () => {
-    $('#comparison').dataset.scene = button.dataset.scene;
-    scenes.forEach(item => {
-      item.setAttribute('aria-pressed', item === button);
-      $('#scene-' + item.dataset.scene).hidden = item !== button;
-    });
-  };
-});
-
-const dialog = $('dialog');
-const viewport = $('#viewport');
-function resizeFigure(expanded) {
-  viewport.classList.toggle('expanded', expanded);
-  $('#magnify').setAttribute('aria-pressed', expanded);
-  viewport.scrollTo(0, 0);
-}
-document.querySelectorAll('[data-full]').forEach(button => {
-  button.onclick = () => {
-    const figure = button.closest('figure');
-    const img = figure.querySelector('img');
-    const heading = figure.querySelector('h2') || figure.querySelector('strong:lang(' + lang() + ')');
-    $('#figure-name').textContent = heading.innerText;
-    $('#full').src = img.src;
-    $('#full').alt = img.alt;
-    dialog.showModal();
-    resizeFigure(false);
-  };
-});
-$('#magnify').onclick = () => resizeFigure(!viewport.classList.contains('expanded'));
-$('#close').onclick = () => dialog.close();
-dialog.onclick = event => { if (event.target === dialog) dialog.close(); };
-
-$('#copy-bib').onclick = async () => {
-  const code = $('#bibtex-code');
-  let copied = false;
-  try {
-    await navigator.clipboard.writeText(code.textContent);
-    copied = true;
-  } catch {
-    const selection = window.getSelection();
-    selection.selectAllChildren(code);
-    try { copied = document.execCommand('copy'); } catch { /* Keep text selected. */ }
-    if (copied) selection.removeAllRanges();
-  }
-  $('#copy-status').textContent = lang() === 'vi'
-    ? (copied ? 'Đã sao chép BibTeX.' : 'Đã chọn văn bản. Nhấn Ctrl+C hoặc ⌘C để sao chép.')
-    : (copied ? 'BibTeX copied.' : 'Text selected. Press Ctrl+C or ⌘C to copy.');
-};
-</script>
-</body>
-</html>
+      </article></div>
+<footer><a href="mailto:khanhnt@ptit.edu.vn">khanhnt@ptit.edu.vn</a><a href="#top"><span lang="en">Back to top ↑</span><span lang="vi">Về đầu trang ↑</span></a></footer>
+</div></main>
+<dialog aria-labelledby="viewer-title"><div class="topline"><strong id="viewer-title"></strong><button class="btn icon" id="close" data-en="Close" data-vi="Đóng"><svg aria-hidden="true"><use href="#ico-close"/></svg></button></div><div id="viewport"><img id="full-image" alt=""></div></dialog>
+</body></html>
