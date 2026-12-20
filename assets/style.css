@@ -61,6 +61,8 @@ sup { line-height:0 }
 .crop { position:absolute; inset:0; overflow:hidden }
 .crop img { width:583.12757%; position:absolute; top:-15.53%; left:-20.78% }
 #demo[data-scene="b"] .crop img { top:-165.53% }
+.clean img { left:-20.78%; top:-15.53% }
+#demo[data-scene="b"] .clean img { top:-165.53% }
 .changed { clip-path:inset(0 0 0 var(--cut)) }
 .changed img { left:-127.57% }
 #demo[data-mode="drift"] .changed img { left:-447.74% }
