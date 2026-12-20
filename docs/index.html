@@ -97,7 +97,6 @@
 <nav id="tabs"><div class="wrap">
 <a href="#overview"><svg aria-hidden="true"><use href="#ico-overview"/></svg><span lang="en">Overview</span><span lang="vi">Tổng quan</span></a>
 <a href="#results"><svg aria-hidden="true"><use href="#ico-table"/></svg><span lang="en">Findings</span><span lang="vi">Kết quả</span></a>
-<a href="#figures"><svg aria-hidden="true"><use href="#ico-figure"/></svg><span lang="en">Figures</span><span lang="vi">Hình</span></a>
 <a href="#supplement"><svg aria-hidden="true"><use href="#ico-supp"/></svg><span lang="en">Supplement</span><span lang="vi">Phụ lục</span></a>
 <a href="#bibtex"><svg aria-hidden="true"><use href="#ico-cite"/></svg><span lang="en">Citation</span><span lang="vi">Trích dẫn</span></a>
 </div></nav>
@@ -130,12 +129,23 @@
           <p class="note">§4.1–4.2 · <span lang="en">Tables 1, S.8 &amp; S.10</span><span lang="vi">Bảng 1, S.8 và S.10</span></p>
         </details>
 
+        <figure class="inline-figure" id="inline-figure-1">
+          <div class="figure-head"><span class="eyebrow"><span lang="en">Figure 1</span><span lang="vi">Hình 1</span></span><h3><span lang="en">Architecture and query selection</span><span lang="vi">Kiến trúc và chọn truy vấn</span></h3></div>
+          <button class="figure-open" data-image="assets/images/fig1_system_architecture.png" aria-label="Open Figure 1"><img loading="lazy" src="assets/images/fig1_system_architecture.png" alt="Architecture and query selection"></button>
+          <figcaption><span lang="en">The decoder starts from 300 proposals and continues to read all 8,400 memory tokens.</span><span lang="vi">Decoder khởi tạo từ 300 đề xuất và tiếp tục đọc toàn bộ 8.400 token bộ nhớ.</span></figcaption>
+        </figure>
+
       </section>
       <section id="results">
         <div class="eyebrow"><span lang="en">02 / Results</span><span lang="vi">02 / Kết quả</span></div>
         <h2><span lang="en">Predicting AP loss on individual images</span><span lang="vi">Dự đoán mức giảm AP trên từng ảnh</span></h2>
         <p lang="en">Background regions dominate the feature map in both scenes above. To reduce their influence, we weight each location’s cosine drift by the square of its clean objectness score. The score comes from the model, so the weighting requires no ground-truth labels.</p>
         <p lang="vi">Nền chiếm phần lớn bản đồ đặc trưng trong cả hai cảnh trên. Để giảm ảnh hưởng của nền, chúng tôi lấy bình phương điểm tin cậy có vật thể trên ảnh gốc làm trọng số cho độ lệch cosine tại từng vị trí. Điểm này do mô hình dự đoán nên bước tính trọng số không cần nhãn chuẩn.</p>
+        <figure class="inline-figure" id="inline-figure-2">
+          <div class="figure-head"><span class="eyebrow"><span lang="en">Figure 2</span><span lang="vi">Hình 2</span></span><h3><span lang="en">Cross-attention and sampling drift</span><span lang="vi">Chú ý chéo và độ lệch lấy mẫu</span></h3></div>
+          <button class="figure-open" data-image="assets/images/fig2_paired_attention.png" aria-label="Open Figure 2"><img loading="lazy" src="assets/images/fig2_paired_attention.png" alt="Cross-attention and sampling drift"></button>
+          <figcaption><span lang="en">Entropy can change little even when the fraction of samples inside ground-truth boxes drops sharply.</span><span lang="vi">Entropy có thể thay đổi ít ngay cả khi tỷ lệ điểm lấy mẫu trong khung chuẩn giảm mạnh.</span></figcaption>
+        </figure>
         <div class="tablewrap" id="rq1">
           <table>
             <thead><tr><th scope="col"><span lang="en">Diagnostic signal</span><span lang="vi">Tín hiệu chẩn đoán</span> · R²<sub>cv</sub></th><th scope="col">R18VD</th><th scope="col">R50VD</th></tr></thead>
@@ -156,17 +166,32 @@
         <p class="note" lang="en"><strong>Tables 8A and S.12A.</strong> Selected signals from stages 0–6. Higher cross-validated R² means better prediction of per-image AP loss. Five decoder-side attacks, ε = 4/255, random starts, 20 steps and 496 annotated scenes.</p>
         <p class="note" lang="vi"><strong>Bảng 8A và S.12A.</strong> Một số tín hiệu ở các giai đoạn 0–6. R² kiểm định chéo càng cao thì dự đoán mức giảm AP từng ảnh càng tốt. Kết quả dựa trên năm tấn công phía decoder, ε = 4/255, khởi tạo ngẫu nhiên, 20 bước và 496 ảnh có nhãn.</p>
 
+        <figure class="inline-figure" id="inline-figure-6">
+          <div class="figure-head"><span class="eyebrow"><span lang="en">Figure 6</span><span lang="vi">Hình 6</span></span><h3><span lang="en">Pipeline stages 0–6</span><span lang="vi">Các giai đoạn 0–6</span></h3></div>
+          <button class="figure-open" data-image="assets/images/fig_pipeline_ladder_spatial_dilution.png" aria-label="Open Figure 6"><img loading="lazy" src="assets/images/fig_pipeline_ladder_spatial_dilution.png" alt="Pipeline stages 0–6"></button>
+          <figcaption><span lang="en">Weighting encoder memory by squared clean objectness improves prediction of AP loss and matched-object accuracy on both models.</span><span lang="vi">Dùng bình phương điểm objectness trên ảnh gốc làm trọng số giúp dự đoán mức giảm AP và độ chính xác trên vật thể ghép cặp tốt hơn ở cả hai mô hình.</span></figcaption>
+        </figure>
+
         <h3 id="rq2"><span lang="en">Ranking attacks across budgets</span><span lang="vi">Xếp hạng tấn công ở các mức nhiễu</span></h3>
         <p lang="en">An inversion occurs when a diagnostic ranks two attacks in the opposite order to the measured AP loss. With zero starts at ε ∈ {0.5, 4, 16}/255, uniform memory drift agreed with AP loss in <strong>66–71%</strong> of comparisons and reversed the order in <strong>2–7%</strong>. Selection metrics reversed it in 19–33%. The remaining comparisons were ties after Holm correction.</p>
         <p lang="vi">Đảo hạng xảy ra khi một tín hiệu xếp hai tấn công theo thứ tự ngược với mức giảm AP đo được. Với nhiễu khởi tạo bằng 0 ở ba mức 0,5/255, 4/255 và 16/255, độ lệch bộ nhớ với trọng số đều cho thứ tự đúng trong <strong>66–71%</strong> số cặp và đảo hạng trong <strong>2–7%</strong>. Các chỉ số thay thế truy vấn đảo hạng trong 19–33% số cặp. Các cặp còn lại được tính là hòa sau hiệu chỉnh Holm.</p>
         <p lang="en">When the encoder and decoder objectives were matched under the same random-start protocol (Pair 2), uniform drift gave seven agreements, five ties and <strong>zero inversions in 12 comparisons</strong>. Unweighted turnover gave four inversions.</p>
         <p lang="vi">Khi ghép hai hàm mục tiêu tương ứng ở encoder và decoder theo cùng quy trình khởi tạo ngẫu nhiên (cặp 2), độ lệch bộ nhớ với trọng số đều cho bảy cặp đúng thứ tự, năm cặp hòa và <strong>không có cặp đảo hạng trong 12 lần so sánh</strong>. Tỷ lệ thay thế không trọng số cho bốn cặp đảo hạng.</p>
         <p class="note"><span lang="en">Tables 8B, S.5C and S.12C</span><span lang="vi">Bảng 8B, S.5C và S.12C</span></p>
+        <figure class="inline-figure" id="inline-figure-4">
+          <div class="figure-head"><span class="eyebrow"><span lang="en">Figure 4</span><span lang="vi">Hình 4</span></span><h3><span lang="en">Perturbation families and ranking</span><span lang="vi">Các nhóm nhiễu và thứ hạng</span></h3></div>
+          <button class="figure-open" data-image="assets/images/fig_sweep_family_correlation.png" aria-label="Open Figure 4"><img loading="lazy" src="assets/images/fig_sweep_family_correlation.png" alt="Perturbation families and ranking"></button>
+          <figcaption><span lang="en">At similar query turnover rates, the detector can retain very different levels of accuracy.</span><span lang="vi">Độ chính xác có thể rất khác nhau dù tỷ lệ thay thế truy vấn tương tự.</span></figcaption>
+        </figure>
 
         <h3 id="geometry"><span lang="en">How much can the decoder correct?</span><span lang="vi">Decoder có thể hiệu chỉnh đến mức nào?</span></h3>
         <p lang="en">When the memory and query content stay clean, a large error in the center of a reference box costs more accuracy than changing its size at the same IoU loss. At a drop of 0.80, the gap reaches 10.96 mAP@50 points on R18VD and 7.68 on R50VD. Intermediate decoder outputs suggest depth accounts for roughly 26–65% of the difference in recovery.</p>
         <p lang="vi">Khi giữ nguyên bộ nhớ và nội dung truy vấn của ảnh gốc, dịch tâm khung tham chiếu quá xa gây mất độ chính xác nhiều hơn đổi kích thước ở cùng mức giảm IoU. Với mức giảm 0,80, chênh lệch mAP@50 là 10,96 điểm phần trăm trên R18VD và 7,68 trên R50VD. Kết quả ở các lớp trung gian cho thấy độ sâu decoder giải thích khoảng 26–65% chênh lệch về khả năng khôi phục.</p>
-        <a class="inline" href="#figure-3"><span lang="en">Xem Hình 3</span><span lang="vi">Xem Hình 3</span></a>
+        <figure class="inline-figure" id="inline-figure-3">
+          <div class="figure-head"><span class="eyebrow"><span lang="en">Figure 3</span><span lang="vi">Hình 3</span></span><h3><span lang="en">Reference-box geometry</span><span lang="vi">Hình học khung tham chiếu</span></h3></div>
+          <button class="figure-open" data-image="assets/images/fig_iou_matched_sensitivity.png" aria-label="Open Figure 3"><img loading="lazy" src="assets/images/fig_iou_matched_sensitivity.png" alt="Reference-box geometry"></button>
+          <figcaption><span lang="en">At a reference IoU drop of 0.80, shifting centers costs 10.96 more mAP@50 points than scaling on R18VD and 7.68 more on R50VD.</span><span lang="vi">Khi IoU giảm 0,80, dịch tâm làm giảm mAP@50 nhiều hơn đổi kích thước 10,96 điểm phần trăm trên R18VD và 7,68 trên R50VD.</span></figcaption>
+        </figure>
         <div id="implications">
         <h3 id="generalization"><span lang="en">What carries over to other detectors?</span><span lang="vi">Kết quả có lặp lại trên mô hình khác?</span></h3>
         <p lang="en">Across eight attacks at ε = 4/255, memory drift predicted AP loss better than rank-weighted turnover on RT-DETRv2-R18VD (R² of 0.105 vs. 0.021) and D-FINE-S (0.117 vs. 0.045). Both models still showed modest predictive power on individual images.</p>
@@ -186,6 +211,11 @@
         <h3><span lang="en">Class changes can hide behind high scores</span><span lang="vi">Điểm cao vẫn có thể đi kèm nhãn sai</span></h3>
         <p lang="en">At ε = 4/255 on R18VD, DAG replaces 59.50% of the top 300 queries and TOG-Vanishing replaces 73.17%. Yet DAG leaves just 0.24% mAP@50 compared with 5.64% for TOG. The mean objectness of the clean top 15 remains much higher under DAG (0.1814 vs. 0.0250).</p>
         <p lang="vi">Ở ε = 4/255 trên R18VD, DAG thay thế 59,50% trong 300 truy vấn, còn TOG-Vanishing thay thế 73,17%. Dù vậy, mAP@50 với DAG chỉ còn 0,24% so với 5,64% với TOG. Điểm objectness trung bình của 15 vị trí đứng đầu trên ảnh gốc vẫn cao hơn nhiều với DAG (0,1814 so với 0,0250).</p>
+        <figure class="inline-figure" id="inline-figure-5">
+          <div class="figure-head"><span class="eyebrow"><span lang="en">Figure 5</span><span lang="vi">Hình 5</span></span><h3><span lang="en">DAG, TOG and encoder BCE</span><span lang="vi">DAG, TOG và BCE ở encoder</span></h3></div>
+          <button class="figure-open" data-image="assets/images/fig_qualitative_dag_tog_dilution.png" aria-label="Open Figure 5"><img loading="lazy" src="assets/images/fig_qualitative_dag_tog_dilution.png" alt="DAG, TOG and encoder BCE"></button>
+          <figcaption><span lang="en">Both scenes reach 0% per-image AP under DAG, even though the visible boxes and objectness scores tell a more nuanced story.</span><span lang="vi">AP từng ảnh đều về 0% với DAG, dù các khung hiển thị và điểm objectness cho thấy một câu chuyện tinh tế hơn.</span></figcaption>
+        </figure>
 
         <h3><span lang="en">Where inference time goes</span><span lang="vi">Thời gian suy luận theo giai đoạn</span></h3>
         <p lang="en">Across 4,500 single-image runs on an RTX 4090, R18VD averaged 17.70 ms per forward pass and R50VD averaged 27.82 ms. The stages before decoding accounted for 67.07% and 60.43% of those totals, respectively.</p>

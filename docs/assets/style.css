@@ -133,6 +133,13 @@ footer { border-top:1px solid var(--rule) }
 .section-intro { max-width:770px; font-size:18px; color:var(--muted); margin:14px 0 28px }
 .figure-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:24px }
 .figure-card { padding:19px; border:1px solid var(--rule); border-radius:14px; background:white; min-width:0 }
+.inline-figure { margin:28px 0 12px; padding:18px; border:1px solid var(--rule); border-radius:14px; background:white }
+.inline-figure .figure-head { display:flex; align-items:baseline; gap:12px; margin-bottom:12px }
+.inline-figure .figure-head .eyebrow { margin:0; flex:none }
+.inline-figure .figure-head h3 { margin:0; font-size:20px }
+.inline-figure .figure-open img { height:auto; max-height:380px; object-fit:contain }
+.inline-figure figcaption { margin-top:12px }
+#figures { display:none }
 .figure-card .eyebrow { margin:0 0 3px }
 .figure-card h3 { margin:0 0 14px; font-size:20px }
 .figure-open { display:block; width:100%; background:#f5f7fb; border:1px solid var(--rule); border-radius:8px; overflow:hidden; cursor:zoom-in }
@@ -195,5 +202,8 @@ dialog .topline { padding:10px 14px; border-bottom:1px solid var(--rule) }
  pre { font-size:12px; padding:14px }
  .figure-grid,.supp-grid { grid-template-columns:1fr }
  .figure-open img { height:auto; max-height:260px }
+ .inline-figure { padding:12px }
+ .inline-figure .figure-head { display:block }
+ .inline-figure .figure-head h3 { margin-top:4px; font-size:18px }
  footer { flex-direction:column }
 }
